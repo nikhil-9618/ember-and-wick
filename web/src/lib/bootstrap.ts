@@ -229,7 +229,8 @@ const DEMO_ACCOUNTS = [
 ] as const;
 
 async function seedDemoAccounts(store: Store): Promise<void> {
-  const explicit = (process.env.SEED_DEMO_ACCOUNTS ?? "") === "1";
+  const explicit =
+    (process.env.SEED_DEMO_ACCOUNTS ?? "") === "1" || (process.env.BOOTSTRAP_DB ?? "") === "1";
   // A database with no users at all cannot be signed in to, so a fresh install
   // gets the documented demo logins on its first request. An install that
   // already has users is only touched when SEED_DEMO_ACCOUNTS=1 asks for it.
