@@ -229,7 +229,11 @@ const DEMO_ACCOUNTS = [
 ] as const;
 
 async function seedDemoAccounts(store: Store): Promise<void> {
-  if ((process.env.SEED_DEMO_ACCOUNTS ?? "") !== "1") return;
+  const explicit = (process.env.SEED_DEMO_ACCOUNTS ?? "") === "1";
+  // A database with no users at all cannot be signed in to, so a fresh install
+  // gets the documented demo logins on its first request. An install that
+  // already has users is only touched when SEED_DEMO_ACCOUNTS=1 asks for it.
+  if (!explicit && (await store.users.countDocuments({})) > 0) return;
   const schema = await store.settings.findOne({ _id: "schema_version" });
   if (!schema?.value) return;
   const now = new Date().toISOString();

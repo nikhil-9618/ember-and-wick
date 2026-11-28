@@ -87,7 +87,7 @@ Set these in the Sites panel (Preview and Production separately), never in the r
 | `RAZORPAY_KEY_SECRET` | yes (live) | Server-side signing; never exposed |
 | `RAZORPAY_WEBHOOK_SECRET` | yes | Webhook HMAC verification |
 | `PAYMENT_PROVIDER` | no | `test` for the automated suite only, and it is refused when `NODE_ENV=production`. Omit it in a real store: with the Razorpay keys present the mode is `razorpay` |
-| `SEED_DEMO_ACCOUNTS` | demo only | `1` creates the demo admin/manager/customer accounts on the first request |
+| `SEED_DEMO_ACCOUNTS` | demo only | `1` also creates the demo accounts on a database that already has users; a database with no users at all always gets them on its first request |
 | `RESEND_API_KEY` or `BREVO_API_KEY` | yes | Free-tier email delivery for sign-up verification codes; without one, sign-up returns 503 |
 | `OTP_FROM_EMAIL` | yes | Sender address **on the store's own domain**, e.g. `no-reply@emberandwick.com`, authenticated with the provider. Personal mailboxes (gmail/outlook/yahoo and friends) are rejected at runtime with `503 email_not_configured` |
 | `EMAIL_FROM_NAME` | no | Display name on the envelope, defaults to `Ember & Wick` |
@@ -131,8 +131,9 @@ pretending to charge.
 | Second admin (approves refunds at/above the threshold) | `manager@emberandwick.in` | `ManagerPass123!` |
 | Customer | `customer@example.com` | `Customer123!` |
 
-These accounts exist only because `SEED_DEMO_ACCOUNTS=1` is set. Remove that variable (and the
-accounts) before the store takes real orders.
+These accounts are created on the first request against a database that has no users, and
+`SEED_DEMO_ACCOUNTS=1` recreates any that are missing. Remove the variable and change or delete
+the accounts before the store takes real orders.
 
 ### Going live
 
