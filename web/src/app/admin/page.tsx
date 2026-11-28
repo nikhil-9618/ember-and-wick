@@ -4,9 +4,11 @@ import { getDashboard } from "@/lib/services/analytics";
 import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
 
+import { requireAdminPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Admin dashboard", robots: { index: false, follow: false } };
 
 export default async function AdminDashboardPage() {
+  await requireAdminPage();
   const data = await getDashboard();
   const maxRevenue = Math.max(1, ...data.daily.map((day) => day.revenue));
   const statusCount = (status: string) => data.orderCounts.find((row) => row.status === status)?.count ?? 0;
@@ -66,7 +68,7 @@ export default async function AdminDashboardPage() {
             <h2 id="low-stock-heading" className="text-lg">
               Low stock
             </h2>
-            <Link href="/admin/products" className="text-xs text-clay hover:underline">
+            <Link href="/admin/inventory" className="text-xs text-clay hover:underline">
               Manage inventory
             </Link>
           </div>

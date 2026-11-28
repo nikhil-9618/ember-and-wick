@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND, POLICIES } from "@/lib/brand";
+import { ManagedPageView } from "@/components/site/managed-page";
+import { getPage } from "@/lib/services/content";
 
 export const metadata: Metadata = {
   title: "Returns & refunds",
@@ -8,7 +10,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/refund-policy" },
 };
 
-export default function RefundPolicyPage() {
+export default async function RefundPolicyPage() {
+  const override = await getPage("refund-policy");
+  if (override?.overridden && override.body.trim()) {
+    return <ManagedPageView page={override} eyebrow="Legal" />;
+  }
+
   return (
     <article className="shell max-w-3xl py-12 md:py-16">
       <p className="eyebrow">Legal</p>

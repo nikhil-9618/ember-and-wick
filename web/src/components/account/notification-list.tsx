@@ -12,7 +12,7 @@ interface Item {
   createdAt: string;
 }
 
-export function NotificationList({ initial }: { initial: Item[] }) {
+export function NotificationList({ initial, limit = 8 }: { initial: Item[]; limit?: number }) {
   const [items, setItems] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const unread = items.filter((item) => !item.readAt).length;
@@ -40,7 +40,7 @@ export function NotificationList({ initial }: { initial: Item[] }) {
         </button>
       ) : null}
       <ul className="divide-y divide-line border-y border-line">
-        {items.slice(0, 8).map((item) => (
+        {items.slice(0, limit).map((item) => (
           <li key={item.id} className={`py-3 text-sm ${item.readAt ? "opacity-70" : ""}`}>
             <p className="font-medium">{item.title}</p>
             <p className="mt-0.5 text-ink-soft">{item.body}</p>

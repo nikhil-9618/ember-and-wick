@@ -2,63 +2,130 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { ProfileForm, PasswordForm } from "@/components/account/profile-form";
-import { NotificationList } from "@/components/account/notification-list";
+import { getDb } from "@/lib/db";
+import { listUserOrders } from "@/lib/services/orders";
 import { listNotifications } from "@/lib/services/notify";
-import { SignOutButton } from "@/components/account/sign-out-button";
+import { formatMoney } from "@/lib/money";
+import { ORDER_STATUS_LABELS } from "@/lib/orders";
 
-export const metadata: Metadata = { title: "Profile", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Overview", robots: { index: false, follow: false } };
 
-export default async function AccountPage() {
+export default async function AccountOverviewPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/account");
 
-  const notifications = await listNotifications(user.id);
+  const db = await getDb();
+  const [orders, notifications, wishlistCount, addressCount] = await Promise.all([
+    listUserOrders(user.id),
+    listNotifications(user.id),
+    db.wishlist_items.countDocuments({ user_id: user.id }),
+    db.addresses.countDocuments({ user_id: user.id }),
+  ]);
+
+  const recent = orders.slice(0, 3);
+  const unread = notifications.filter((item) => !item.readAt).length;
+  const spent = orders.filter((order) => order.paymentStatus === "paid").reduce((sum, order) => sum + order.total, 0);
+  const inFlight = orders.filter((order) => ["paid", "processing", "packed", "shipped"].includes(order.status)).length;
 
   return (
-    <div className="grid gap-12 lg:grid-cols-[1.3fr_1fr]">
-      <div className="space-y-12">
-        <section aria-labelledby="profile-heading">
-          <h2 id="profile-heading" className="text-xl">
-            Profile
+    <div className="space-y-10">
+      <section aria-labelledby="hello-heading">
+        <h2 id="hello-heading" className="text-2xl">
+          Hello, {user.name.split(" ")[0]}.
+        </h2>
+        <p className="mt-1 text-sm text-ink-soft">
+          Member since {new Date(user.created_at).toLocaleDateString("en-IN", { dateStyle: "long" })}.
+        </p>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-4" aria-label="Account summary">
+        <Link href="/account/orders" className="border border-line bg-sand/30 p-4 transition-colors hover:border-ink">
+          <p className="eyebrow">Orders</p>
+          <p className="mt-1 text-2xl">{orders.length}</p>
+          <p className="text-xs text-ink-soft">{inFlight} in progress</p>
+        </Link>
+        <Link href="/account/wishlist" className="border border-line bg-sand/30 p-4 transition-colors hover:border-ink">
+          <p className="eyebrow">Wishlist</p>
+          <p className="mt-1 text-2xl">{wishlistCount}</p>
+          <p className="text-xs text-ink-soft">saved candles</p>
+        </Link>
+        <Link href="/account/addresses" className="border border-line bg-sand/30 p-4 transition-colors hover:border-ink">
+          <p className="eyebrow">Addresses</p>
+          <p className="mt-1 text-2xl">{addressCount}</p>
+          <p className="text-xs text-ink-soft">saved for checkout</p>
+        </Link>
+        <Link href="/account/notifications" className="border border-line bg-sand/30 p-4 transition-colors hover:border-ink">
+          <p className="eyebrow">Updates</p>
+          <p className="mt-1 text-2xl">{unread}</p>
+          <p className="text-xs text-ink-soft">unread</p>
+        </Link>
+      </section>
+
+      <section aria-labelledby="recent-heading">
+        <div className="flex items-baseline justify-between">
+          <h2 id="recent-heading" className="text-xl">
+            Recent orders
           </h2>
-          <p className="mt-1 mb-5 text-sm text-ink-soft">
-            Member since {new Date(user.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}.
-          </p>
-          <ProfileForm name={user.name} phone={user.phone} />
-        </section>
-
-        <section aria-labelledby="security-heading" className="border-t border-line pt-8">
-          <h2 id="security-heading" className="text-xl">
-            Password
-          </h2>
-          <div className="mt-5">
-            <PasswordForm />
-          </div>
-        </section>
-
-        <section className="border-t border-line pt-8">
-          <h2 className="text-xl">Session</h2>
-          <p className="mt-1 mb-4 text-sm text-ink-soft">
-            Signed in as {user.email}. Signing out ends this session on this device.
-          </p>
-          <SignOutButton />
-        </section>
-      </div>
-
-      <aside className="space-y-8">
-        <section aria-labelledby="notifications-heading">
-          <div className="flex items-baseline justify-between">
-            <h2 id="notifications-heading" className="text-xl">
-              Updates
-            </h2>
-            <Link href="/account/orders" className="text-xs text-clay hover:underline">
-              All orders
+          <Link href="/account/orders" className="text-xs text-clay hover:underline">
+            All orders →
+          </Link>
+        </div>
+        {recent.length === 0 ? (
+          <div className="mt-4 border border-line bg-sand/30 p-8 text-center">
+            <p className="text-sm text-ink-soft">No orders yet. Your first candle is waiting.</p>
+            <Link href="/shop" className="mt-4 inline-block bg-ink px-5 py-2.5 text-sm text-ivory">
+              Shop candles
             </Link>
           </div>
-          <NotificationList initial={notifications} />
-        </section>
-      </aside>
+        ) : (
+          <ul className="mt-4 divide-y divide-line border-y border-line">
+            {recent.map((order) => (
+              <li key={order.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
+                <div>
+                  <Link href={`/account/orders/${order.number}`} className="hover:text-clay">
+                    {order.number}
+                  </Link>
+                  <p className="text-xs text-ink-soft">
+                    {new Date(order.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })} ·{" "}
+                    {order.items.map((item) => item.productName).join(", ")}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm">{formatMoney(order.total)}</p>
+                  <p className="text-xs text-sage">{ORDER_STATUS_LABELS[order.status] ?? order.status}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {spent > 0 ? (
+          <p className="mt-3 text-xs text-ink-soft">Lifetime spend with the studio: {formatMoney(spent)}.</p>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="shortcuts-heading">
+        <h2 id="shortcuts-heading" className="text-xl">
+          Shortcuts
+        </h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Link href="/account/track" className="border border-line p-4 text-sm transition-colors hover:border-ink">
+            Track a parcel
+            <span className="mt-1 block text-xs text-ink-soft">See the live status and courier for any order.</span>
+          </Link>
+          <Link href="/account/returns" className="border border-line p-4 text-sm transition-colors hover:border-ink">
+            Returns &amp; refunds
+            <span className="mt-1 block text-xs text-ink-soft">Check a refund or start a return.</span>
+          </Link>
+          <Link href="/account/profile" className="border border-line p-4 text-sm transition-colors hover:border-ink">
+            Edit your profile
+            <span className="mt-1 block text-xs text-ink-soft">Name, phone and contact details.</span>
+          </Link>
+          <Link href="/account/password" className="border border-line p-4 text-sm transition-colors hover:border-ink">
+            Change password
+            <span className="mt-1 block text-xs text-ink-soft">Signs out every other device.</span>
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

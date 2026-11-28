@@ -1,0 +1,122 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { getOrderForUser, listUserOrders } from "@/lib/services/orders";
+import { formatMoney } from "@/lib/money";
+import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
+
+export const metadata: Metadata = { title: "Track order", robots: { index: false, follow: false } };
+
+export default async function TrackOrderPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ number?: string }>;
+}) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/account/track");
+
+  const params = await searchParams;
+  const number = params.number?.trim().toUpperCase() ?? "";
+  const order = number ? await getOrderForUser(user.id, number) : null;
+  const recent = number && !order ? [] : (await listUserOrders(user.id)).slice(0, 5);
+
+  return (
+    <div>
+      <h2 className="text-xl">Track order</h2>
+      <p className="mt-1 text-sm text-ink-soft">Enter the order number from your confirmation email.</p>
+
+      <form action="/account/track" method="get" className="mt-5 flex flex-wrap gap-2">
+        <input
+          name="number"
+          defaultValue={number}
+          placeholder="EW-2026-000123"
+          className="w-64 border border-line bg-ivory px-3 py-2 text-sm"
+          aria-label="Order number"
+        />
+        <button type="submit" className="bg-ink px-5 py-2 text-sm text-ivory hover:bg-clay-dark">
+          Track
+        </button>
+      </form>
+
+      {number && !order ? (
+        <p className="mt-4 border border-clay/40 bg-clay/10 px-3 py-2 text-sm text-clay-dark">
+          We couldn&apos;t find that order on your account. Check the number and try again, or{" "}
+          <Link href="/account/support" className="underline">
+            write to support
+          </Link>
+          .
+        </p>
+      ) : null}
+
+      {order ? (
+        <section className="mt-8 border border-line p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-lg">{order.number}</p>
+              <p className="text-xs text-ink-soft">
+                Placed {new Date(order.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })} ·{" "}
+                {formatMoney(order.total)}
+              </p>
+            </div>
+            <span className="bg-sand px-3 py-1 text-xs uppercase tracking-wider text-ink">
+              {ORDER_STATUS_LABELS[order.status] ?? order.status}
+            </span>
+          </div>
+
+          {order.carrier || order.trackingNumber ? (
+            <p className="mt-4 text-sm text-ink-soft">
+              Courier: {order.carrier ?? "—"}
+              {order.trackingNumber ? (
+                <>
+                  {" "}
+                  · tracking <span className="font-mono text-xs">{order.trackingNumber}</span>
+                </>
+              ) : null}
+            </p>
+          ) : (
+            <p className="mt-4 text-sm text-ink-soft">No courier details yet. We add them the moment the parcel is picked up.</p>
+          )}
+
+          {order.statusHistory.length === 0 ? (
+            <p className="mt-4 text-sm text-ink-soft">No status changes recorded yet.</p>
+          ) : (
+            <ol className="mt-5 space-y-4 border-l border-line pl-4">
+              {[...order.statusHistory].reverse().map((entry) => (
+                <li key={entry.id}>
+                  <p className="text-sm">
+                    {ORDER_STATUS_LABELS[entry.toStatus as OrderStatus] ?? entry.toStatus}
+                  </p>
+                  <p className="text-xs text-ink-soft">
+                    {new Date(entry.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                    {entry.reason ? ` · ${entry.reason}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          <Link href={`/account/orders/${order.number}`} className="mt-5 inline-block text-xs text-clay hover:underline">
+            Full order details →
+          </Link>
+        </section>
+      ) : null}
+
+      {!number && recent.length > 0 ? (
+        <section className="mt-8">
+          <h3 className="text-sm uppercase tracking-wider text-ink-soft">Your recent orders</h3>
+          <ul className="mt-2 divide-y divide-line border-y border-line">
+            {recent.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <Link href={`/account/track?number=${encodeURIComponent(item.number)}`} className="hover:text-clay">
+                  {item.number}
+                </Link>
+                <span className="text-xs text-ink-soft">{ORDER_STATUS_LABELS[item.status] ?? item.status}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}

@@ -3,9 +3,11 @@ import Link from "next/link";
 import { listCategories } from "@/lib/services/catalog";
 import { ProductForm } from "@/components/admin/product-form";
 
+import { requireAdminPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "New product", robots: { index: false, follow: false } };
 
 export default async function NewProductPage() {
+  await requireAdminPage();
   const categories = await listCategories();
 
   return (

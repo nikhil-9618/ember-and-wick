@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { getCart } from "@/lib/services/cart";
 import { BRAND } from "@/lib/brand";
+import { getStoreSettings } from "@/lib/services/content";
 import { Icon } from "@/components/ui/icons";
 
 const NAV = [
@@ -14,21 +15,26 @@ const NAV = [
 
 async function headerState() {
   try {
-    const user = await getCurrentUser();
-    if (!user) return { user: null, itemCount: 0 };
+    const [user, settings] = await Promise.all([getCurrentUser(), getStoreSettings()]);
+    if (!user) return { user: null, itemCount: 0, announcement: settings.announcement };
     const cart = await getCart(user.id);
-    return { user, itemCount: cart.itemCount };
+    return { user, itemCount: cart.itemCount, announcement: settings.announcement };
   } catch {
     // Database not reachable (e.g. during build): render a signed-out header.
-    return { user: null, itemCount: 0 };
+    return { user: null, itemCount: 0, announcement: "" };
   }
 }
 
 export async function SiteHeader() {
-  const { user, itemCount } = await headerState();
+  const { user, itemCount, announcement } = await headerState();
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-ivory/90 backdrop-blur">
+      {announcement ? (
+        <p className="bg-ink px-4 py-1.5 text-center text-[0.6875rem] uppercase tracking-[0.14em] text-ivory">
+          {announcement}
+        </p>
+      ) : null}
       <div className="shell flex h-16 items-center justify-between gap-6">
         <Link href="/" className="font-display text-xl tracking-tight text-ink">
           {BRAND.name}

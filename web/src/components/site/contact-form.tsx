@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { api, errorMessage } from "@/lib/client/api";
 
-export function ContactForm() {
-  const [values, setValues] = useState({ name: "", email: "", subject: "", message: "" });
+export function ContactForm({ defaultName = "", defaultEmail = "" }: { defaultName?: string; defaultEmail?: string } = {}) {
+  const [values, setValues] = useState({ name: defaultName, email: defaultEmail, subject: "", message: "" });
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -15,7 +15,7 @@ export function ContactForm() {
     try {
       await api("/api/v1/contact", { method: "POST", body: values });
       setState("sent");
-      setValues({ name: "", email: "", subject: "", message: "" });
+      setValues({ name: defaultName, email: defaultEmail, subject: "", message: "" });
     } catch (issue) {
       setError(errorMessage(issue));
       setState("idle");

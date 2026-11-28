@@ -311,3 +311,15 @@ export async function sendVerificationEmail(to: string, code: string): Promise<v
 export async function sendPasswordResetEmail(to: string, code: string): Promise<void> {
   await deliverEmail(to, passwordResetEmail(code));
 }
+
+/**
+ * Sends a studio campaign through the same configured provider. Campaigns are
+ * subject to the provider's daily free-tier quota, so callers send one message at
+ * a time and record how many succeeded.
+ */
+export async function sendCampaignEmail(
+  to: string,
+  mail: { subject: string; text: string; html: string },
+): Promise<void> {
+  await deliverEmail(to, mail);
+}

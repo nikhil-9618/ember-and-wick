@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { BRAND } from "@/lib/brand";
+import { ManagedPageView } from "@/components/site/managed-page";
+import { getPage } from "@/lib/services/content";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -7,7 +9,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const override = await getPage("privacy");
+  if (override?.overridden && override.body.trim()) {
+    return <ManagedPageView page={override} eyebrow="Legal" />;
+  }
+
   return (
     <article className="shell max-w-3xl py-12 md:py-16">
       <p className="eyebrow">Legal</p>

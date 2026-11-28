@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { getDb } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 
+import { requireAdminPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Customers", robots: { index: false, follow: false } };
 
 export default async function AdminCustomersPage() {
+  await requireAdminPage();
   const db = await getDb();
   const users = await db.users.find({ role: "customer" }).sort({ created_at: -1 }).limit(200).toArray();
   const customerIds = (users as any[]).map((u) => u._id);

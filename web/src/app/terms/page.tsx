@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ManagedPageView } from "@/components/site/managed-page";
+import { getPage } from "@/lib/services/content";
 import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
@@ -7,7 +9,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const override = await getPage("terms");
+  if (override?.overridden && override.body.trim()) {
+    return <ManagedPageView page={override} eyebrow="Legal" />;
+  }
+
   return (
     <article className="shell max-w-3xl py-12 md:py-16">
       <p className="eyebrow">Legal</p>

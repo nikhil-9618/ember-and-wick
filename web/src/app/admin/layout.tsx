@@ -2,18 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { SignOutButton } from "@/components/account/sign-out-button";
-import { Icon, type IconName } from "@/components/ui/icons";
-
-const LINKS: { href: string; label: string; icon: IconName }[] = [
-  { href: "/admin", label: "Dashboard", icon: "chart" },
-  { href: "/admin/products", label: "Products", icon: "package" },
-  { href: "/admin/orders", label: "Orders", icon: "clipboard" },
-  { href: "/admin/customers", label: "Customers", icon: "users" },
-  { href: "/admin/coupons", label: "Coupons", icon: "ticket" },
-  { href: "/admin/refunds", label: "Refunds", icon: "refresh" },
-  { href: "/admin/reviews", label: "Reviews", icon: "message" },
-  { href: "/admin/audit", label: "Audit log", icon: "shield" },
-];
+import { AdminNav } from "@/components/admin/admin-nav";
+import { Icon } from "@/components/ui/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <p className="text-lg">Ember &amp; Wick</p>
         </div>
         <div className="flex items-center gap-4 text-xs">
+          <span className="text-ink-soft">{user.email}</span>
           <Link href="/" className="flex items-center gap-1.5 text-ink-soft hover:text-ink">
             <Icon name="bag" size={14} />
             View storefront
@@ -39,18 +30,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </div>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[13rem_1fr]">
-        <nav aria-label="Admin" className="h-fit">
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm lg:flex-col lg:gap-y-3">
-            {LINKS.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className="flex items-center gap-2 text-ink-soft transition-colors hover:text-ink">
-                  <Icon name={link.icon} size={15} />
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <aside className="h-fit lg:sticky lg:top-24">
+          <AdminNav />
+        </aside>
         <div className="min-w-0">{children}</div>
       </div>
     </div>

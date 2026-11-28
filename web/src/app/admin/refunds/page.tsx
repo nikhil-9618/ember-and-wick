@@ -6,6 +6,7 @@ import { RefundApproveButton } from "@/components/admin/refund-approve-button";
 import { getPaymentConfig, getRefundPolicy } from "@/lib/config";
 import { getCurrentUser } from "@/lib/auth";
 
+import { requireAdminPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Refunds", robots: { index: false, follow: false } };
 
 interface RefundListRow {
@@ -25,6 +26,7 @@ interface RefundListRow {
 }
 
 export default async function AdminRefundsPage() {
+  await requireAdminPage();
   const db = await getDb();
   const [refundRows, paymentConfig, policy, currentUser] = await Promise.all([
     db.refunds.find({}).sort({ created_at: -1 }).limit(100).toArray(),

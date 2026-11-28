@@ -329,6 +329,64 @@ export interface SignupOtpChallengeDoc {
   consumed_at: string | null;
 }
 
+export interface BannerDoc {
+  _id: string;
+  title: string;
+  message: string;
+  href: string | null;
+  position: number;
+  is_active: number;
+  created_at: string;
+}
+
+export interface FaqDoc {
+  _id: string;
+  question: string;
+  answer: string;
+  category: string | null;
+  position: number;
+  is_published: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PageDoc {
+  _id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  body: string;
+  updated_at: string;
+}
+
+export interface CampaignDoc {
+  _id: string;
+  name: string;
+  subject: string;
+  body: string;
+  segment: "all_customers" | "buyers" | "non_buyers";
+  status: "draft" | "sending" | "sent" | "failed";
+  sent_count: number;
+  failed_count: number;
+  error: string | null;
+  sent_at: string | null;
+  created_at: string;
+}
+
+export interface ProductionBatchDoc {
+  _id: string;
+  code: string;
+  product_id: string;
+  variant_id: string;
+  quantity: number;
+  poured_on: string;
+  cure_until: string;
+  status: "curing" | "ready" | "released";
+  notes: string | null;
+  released_at: string | null;
+  created_at: string;
+}
+
 export interface PasswordResetChallengeDoc {
   _id: string;
   user_id: string | null;

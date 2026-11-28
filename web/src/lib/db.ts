@@ -14,6 +14,8 @@ import { ensureDatabaseReady } from "./bootstrap";
 import type {
   AddressDoc,
   AuditLogDoc,
+  BannerDoc,
+  CampaignDoc,
   CartDoc,
   CartItemDoc,
   CategoryDoc,
@@ -26,15 +28,18 @@ import type {
   OrderDoc,
   OrderItemDoc,
   OrderStatusHistoryDoc,
+  PageDoc,
   PasswordResetChallengeDoc,
   PaymentDoc,
   ProductDoc,
   ProductImageDoc,
   ProductVariantDoc,
+  ProductionBatchDoc,
   RateLimitDoc,
   RefundDoc,
   ReviewDoc,
   SessionDoc,
+  FaqDoc,
   SettingDoc,
   SignupOtpChallengeDoc,
   UserDoc,
@@ -164,6 +169,11 @@ export class Store {
   readonly inventory_movements: Scoped<InventoryMovementDoc>;
   readonly signup_otp_challenges: Scoped<SignupOtpChallengeDoc>;
   readonly password_reset_challenges: Scoped<PasswordResetChallengeDoc>;
+  readonly banners: Scoped<BannerDoc>;
+  readonly faqs: Scoped<FaqDoc>;
+  readonly pages: Scoped<PageDoc>;
+  readonly campaigns: Scoped<CampaignDoc>;
+  readonly production_batches: Scoped<ProductionBatchDoc>;
 
   constructor(
     readonly db: Db,
@@ -197,6 +207,11 @@ export class Store {
     this.inventory_movements = scoped(db.collection<InventoryMovementDoc>("inventory_movements"), session);
     this.signup_otp_challenges = scoped(db.collection<SignupOtpChallengeDoc>("signup_otp_challenges"), session);
     this.password_reset_challenges = scoped(db.collection<PasswordResetChallengeDoc>("password_reset_challenges"), session);
+    this.banners = scoped(db.collection<BannerDoc>("banners"), session);
+    this.faqs = scoped(db.collection<FaqDoc>("faqs"), session);
+    this.pages = scoped(db.collection<PageDoc>("pages"), session);
+    this.campaigns = scoped(db.collection<CampaignDoc>("campaigns"), session);
+    this.production_batches = scoped(db.collection<ProductionBatchDoc>("production_batches"), session);
   }
 }
 

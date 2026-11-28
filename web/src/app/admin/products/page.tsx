@@ -3,9 +3,11 @@ import Link from "next/link";
 import { getDb } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 
+import { requireAdminPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Products", robots: { index: false, follow: false } };
 
 export default async function AdminProductsPage() {
+  await requireAdminPage();
   const db = await getDb();
   const prods = await db.products.find({}).sort({ created_at: -1 }).toArray();
   const categoryIds = [...new Set((prods as any[]).map((p) => p.category_id).filter(Boolean))];

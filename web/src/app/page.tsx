@@ -4,11 +4,14 @@ import { ProductCard } from "@/components/site/product-card";
 import { listCategories, listProducts } from "@/lib/services/catalog";
 import { BRAND, POLICIES } from "@/lib/brand";
 import { FREE_SHIPPING_THRESHOLD, formatMoney } from "@/lib/money";
+import { getHomepage, listBanners } from "@/lib/services/content";
 
 export default async function HomePage() {
-  const [featured, categories] = await Promise.all([
+  const [featured, categories, hero, banners] = await Promise.all([
     listProducts({ sort: "featured", page: 1, perPage: 4 }),
     listCategories(),
+    getHomepage(),
+    listBanners(true),
   ]);
 
   return (
@@ -28,31 +31,44 @@ export default async function HomePage() {
 
         <div className="shell absolute inset-0 flex items-center">
           <div className="max-w-xl text-ivory">
-            <p className="eyebrow text-ivory/80">Small-batch · Poured in Bengaluru</p>
-            <h1 className="mt-4 text-4xl leading-[1.05] sm:text-5xl md:text-6xl">
-              Candles that behave like furniture.
-            </h1>
-            <p className="mt-5 max-w-md text-[0.9375rem] leading-relaxed text-ivory/85">
-              Pure beeswax and natural soy, wooden wicks, and steam-distilled essential oils. Poured by
-              hand, cured for a week, and made to burn slowly enough to notice.
-            </p>
+            <p className="eyebrow text-ivory/80">{hero.eyebrow}</p>
+            <h1 className="mt-4 text-4xl leading-[1.05] sm:text-5xl md:text-6xl">{hero.headline}</h1>
+            <p className="mt-5 max-w-md text-[0.9375rem] leading-relaxed text-ivory/85">{hero.subheadline}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                href="/shop"
+                href={hero.primaryHref}
                 className="bg-ivory px-6 py-3 text-[0.8125rem] font-medium tracking-wide text-ink transition-colors hover:bg-sand"
               >
-                Shop the collection
+                {hero.primaryLabel}
               </Link>
-              <Link
-                href="/about"
-                className="border border-ivory/40 px-6 py-3 text-[0.8125rem] font-medium tracking-wide text-ivory transition-colors hover:border-ivory"
-              >
-                Our story
-              </Link>
+              {hero.secondaryLabel ? (
+                <Link
+                  href={hero.secondaryHref || "/about"}
+                  className="border border-ivory/40 px-6 py-3 text-[0.8125rem] font-medium tracking-wide text-ivory transition-colors hover:border-ivory"
+                >
+                  {hero.secondaryLabel}
+                </Link>
+              ) : null}
             </div>
           </div>
         </div>
       </section>
+
+      {banners.length > 0 ? (
+        <section aria-label="Studio announcements" className="border-b border-line bg-clay/10">
+          <div className="shell flex flex-col gap-1 py-2 text-center text-[0.75rem] text-ink-soft sm:flex-row sm:items-center sm:justify-center sm:gap-6">
+            {banners.map((banner) =>
+              banner.href ? (
+                <Link key={banner.id} href={banner.href} className="hover:text-clay hover:underline">
+                  {banner.message}
+                </Link>
+              ) : (
+                <p key={banner.id}>{banner.message}</p>
+              ),
+            )}
+          </div>
+        </section>
+      ) : null}
 
       <section aria-label="What makes our candles different" className="border-b border-line bg-sand/40">
         <div className="shell grid grid-cols-2 gap-4 py-5 text-center text-[0.75rem] uppercase tracking-[0.12em] text-ink-soft md:grid-cols-4">
