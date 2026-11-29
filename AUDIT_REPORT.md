@@ -1,0 +1,94 @@
+# Audit Session — 29 November 2026
+
+Scope: `web/` (Next.js storefront, customer panel, admin panel, API) on the Vercel deployment
+`https://ember-and-wick.vercel.app`, plus the shared MongoDB data layer.
+
+## 1. Reported issue: `/api/v1` did not open
+
+**Symptom.** Opening `https://ember-and-wick.vercel.app/api/v1` returned the storefront's HTML
+"not found" page (and `/api` a plain 404), which looks like the backend is down. Every real
+resource below it (`/api/v1/health`, `/api/v1/products`, …) answered correctly.
+
+**Root cause.** Next.js only routes concrete route files. There was no `route.ts` at
+`src/app/api/v1/`, so the path fell through to the app's 404 page instead of the API.
+
+**Fix.** Added `web/src/app/api/v1/route.ts`, a public JSON index that describes the service,
+authentication and every resource group. It is served with `Cache-Control: public, max-age=30`.
+
+**Verification.** `next start` on 127.0.0.1:3100 → `GET /api/v1` returned `200` with
+`{"service":"Ember & Wick API","version":"v1","status":"ok", …}`.
+
+## 2. Duplicate payment could report itself as new
+
+**Issue.** `markOrderPaid` returned `{ changed: true }` even when its conditional
+`payment_status: { $ne: "paid" }` update matched zero rows (a verify call racing the webhook, or a
+replayed event). `confirmPayment` then answered `alreadyProcessed: false` and the webhook logged
+`order_marked_paid` for a payment that had already been captured.
+
+**Root cause.** The transaction returned early on `modifiedCount === 0`, but the function's return
+value was hardcoded.
+
+**Fix.** `web/src/lib/services/payments.ts` now tracks whether this call actually transitioned the
+order and returns that flag. No money movement changed: the transaction and its guards are intact.
+
+## 3. Order creation had no throttle
+
+**Issue.** An authenticated client could loop `POST /api/v1/orders`, creating orders and reserving
+stock each time (cancellation releases it, but the loop still writes rows and holds inventory).
+
+**Fix.** `web/src/app/api/v1/orders/route.ts` adds two fixed-window limits before `createOrder`:
+30 per 15 minutes per user and 60 per 15 minutes per IP (the existing MongoDB-backed limiter).
+Normal checkout never reaches either limit.
+
+## 4. Documentation correction
+
+`SECURITY_FINDINGS.md` claimed PBKDF2-SHA256 with 210,000 iterations. The shipped code uses
+**100,000**, the maximum Cloudflare Workers accepts; the stored hash records the count, so older
+hashes still verify. The document now matches the code.
+
+## Security review performed (no changes needed)
+
+- **Authorization / IDOR.** All 21 admin route files call `requireAdmin` (38 call sites). Orders,
+  addresses, wishlist, cart and notifications are filtered by `user_id` taken from the session, never
+  from the request. Cross-customer order reads return 404.
+- **Payments.** Amounts are recomputed server-side; the client never sends prices. Razorpay
+  `order_id|payment_id` signatures are checked with HMAC-SHA256 and a constant-time comparison, and
+  the webhook verifies `RAZORPAY_WEBHOOK_SECRET` on the raw body. Replays are stopped by a unique
+  `(provider, event_id)` index, and `payment_id`/`provider_order_id` are uniquely indexed. Test mode
+  is refused when `NODE_ENV=production`.
+- **Authentication.** PBKDF2-SHA256 with a per-password salt; sessions are 32 random bytes stored
+  SHA-256 hashed; cookies are `HttpOnly`, `SameSite=Lax`, `Secure` in production. Login is rate
+  limited per IP and per email, and unknown emails burn comparable hash time. Password reset codes
+  are single-use, expire, lock after five attempts and revoke every other session.
+- **CSRF / headers.** Every cookie-authenticated mutation calls `assertSameOrigin`. Responses carry
+  `X-Content-Type-Options`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`,
+  `Permissions-Policy` and HSTS. There is no permissive CORS header.
+- **Input handling.** All mutation bodies are zod-validated (unknown fields stripped) and capped at
+  100 KB before parsing. Search regexes are escaped; ids are generated server-side.
+
+## Tests executed
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | pass |
+| `npx vitest run` | 73/73 across 9 files |
+| `npm run build` | pass (route table includes `ƒ /api/v1`) |
+| Local smoke of `GET /api/v1` and `/api/v1/health` | 200 JSON |
+| `npm audit --omit=dev` | 1 high advisory in `zod` (see below) |
+
+## Remaining work
+
+1. **Payments are unconfigured on Vercel** — `health.payments = "unconfigured"`. Checkout pauses
+   instead of charging. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`
+   in Vercel (and point the Razorpay webhook at `/api/v1/payments/webhook`).
+2. **Email delivery on Vercel is unverified** — sign-up OTP and password reset need one of
+   `BREVO_API_KEY` / `MAILERSEND_API_KEY` / `RESEND_API_KEY` plus `OTP_FROM_EMAIL`.
+3. **`zod` advisory GHSA-mrhx-c7xc-m3w5** (high). Fixed only in zod 4.6.6+, a breaking major
+   upgrade. Exposure here is bounded by the 100 KB request cap, so it was not upgraded in this
+   session; plan the v4 migration separately.
+4. **Account enumeration on sign-up** — registration answers 409 when a verified address exists.
+   Accepted trade-off for a clear UX; login and password reset are not enumeration oracles.
+5. **No Content-Security-Policy header** — adding one safely needs a nonce/hash pass over the
+   rendered pages; left for a dedicated change.
+6. **Demo accounts remain seeded** (`usr_admin`, `usr_manager`, `usr_demo`). Change or remove them
+   before taking real orders, and unset `BOOTSTRAP_DB`.

@@ -1,10 +1,12 @@
 import { getDb } from "@/lib/db";
-import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
+import { assertSameOrigin, apiRoute, clientIp, json, readJson } from "@/lib/http";
 import { checkoutSchema } from "@/lib/validation";
 import { requireUser } from "@/lib/auth";
 import { createOrder } from "@/lib/services/checkout";
 import { listUserOrders } from "@/lib/services/orders";
 import { sha256Hex } from "@/lib/crypto";
+import { rateLimited } from "@/lib/errors";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const GET = apiRoute(async (request) => {
   const { user } = await requireUser(request);
@@ -16,6 +18,17 @@ export const POST = apiRoute(async (request) => {
   const { user } = await requireUser(request);
   const input = await readJson(request, checkoutSchema);
   const db = await getDb();
+
+  // Order creation reserves stock, so a scripted client must not be able to
+  // spin it in a loop. Normal shoppers never reach this limit.
+  const throttle = await checkRateLimit(db, `checkout:user:${user.id}`, 30, 15 * 60);
+  if (!throttle.allowed) {
+    throw rateLimited("You've started many checkouts recently. Please wait a few minutes and try again.");
+  }
+  const ipThrottle = await checkRateLimit(db, `checkout:ip:${clientIp(request)}`, 60, 15 * 60);
+  if (!ipThrottle.allowed) {
+    throw rateLimited("Too many checkout attempts. Please wait a few minutes and try again.");
+  }
 
   // A retried request (double tap, flaky network) must never create two orders.
   const idempotencyKey = input.idempotencyKey ? `${user.id}:order:${input.idempotencyKey}` : null;

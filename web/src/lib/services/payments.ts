@@ -59,6 +59,10 @@ export async function markOrderPaid(
   }
 
   const now = new Date().toISOString();
+  // Only a row that this call actually transitioned counts as "changed". A
+  // concurrent verify/webhook that lost the race must report already-processed
+  // so callers never treat a duplicate as a fresh capture.
+  let changed = false;
   try {
     await withTransaction(async (tx) => {
       const res = await tx.orders.updateOne(
@@ -66,6 +70,7 @@ export async function markOrderPaid(
         { $set: { status: "paid", payment_status: "paid", paid_at: now, updated_at: now } },
       );
       if ((res as any).modifiedCount === 0) return;
+      changed = true;
 
       if (payment.providerPaymentId) {
         // stamp the newest created/authorized/failed payment
@@ -115,7 +120,7 @@ export async function markOrderPaid(
     throw error;
   }
 
-  return { changed: true };
+  return { changed };
 }
 
 export async function markPaymentFailed(

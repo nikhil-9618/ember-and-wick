@@ -4,7 +4,8 @@ Scope: `web/` (storefront, admin, API) and `mobile/`. Reviewed 22 November 2026.
 
 ## Authentication
 
-- Passwords are hashed with **PBKDF2-SHA256, 210,000 iterations**, 16-byte random salt, stored as
+- Passwords are hashed with **PBKDF2-SHA256, 100,000 iterations** (the highest count Cloudflare
+  Workers accepts), 16-byte random salt, stored as
   `pbkdf2$sha256$<iterations>$<salt>$<hash>`. No plaintext or reversible storage anywhere.
 - Unknown-email and wrong-password responses are identical, so the login endpoint is not a user
   enumeration oracle. Registration necessarily reveals that an email exists.
