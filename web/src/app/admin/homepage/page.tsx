@@ -4,7 +4,7 @@ import { messageFrom } from "@/lib/admin-guard";
 import { getHomepage } from "@/lib/services/content";
 import { saveHomepageAction } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Homepage", robots: { index: false, follow: false } };
 
 export default async function AdminHomepagePage({
@@ -12,7 +12,7 @@ export default async function AdminHomepagePage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("cms", "read");
   const flash = messageFrom(await searchParams);
   const content = await getHomepage();
 

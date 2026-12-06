@@ -4,7 +4,7 @@ import { listAllOrders } from "@/lib/services/orders";
 import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Orders", robots: { index: false, follow: false } };
 
 const FILTERS = [
@@ -25,7 +25,7 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: Promise<{ status?: string; q?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("orders", "read");
   const { status, q } = await searchParams;
   const orders = await listAllOrders({
     status: status && status !== "all" ? status : undefined,

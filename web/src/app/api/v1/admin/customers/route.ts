@@ -1,9 +1,9 @@
 import { getDb } from "@/lib/db";
 import { apiRoute, json } from "@/lib/http";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 
 export const GET = apiRoute(async (request) => {
-  await requireAdmin(request);
+  await requireAdminCapability(request, "customers");
   const db = await getDb();
   const users = await db.users.find({ role: "customer" }).sort({ created_at: -1 }).limit(200).toArray();
   const customerIds = (users as any[]).map((u) => u._id);

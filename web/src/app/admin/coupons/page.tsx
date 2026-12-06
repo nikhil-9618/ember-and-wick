@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { getDb } from "@/lib/db";
 import { CouponManager } from "@/components/admin/coupon-manager";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Coupons", robots: { index: false, follow: false } };
 
 export default async function AdminCouponsPage() {
-  await requireAdminPage();
+  await requireCapabilityPage("coupons", "read");
   const db = await getDb();
   const rows = await db.coupons.find({}).sort({ created_at: -1 }).toArray();
   const coupons = (rows as any[]).map((c) => ({

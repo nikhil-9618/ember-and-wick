@@ -3,7 +3,7 @@ import { randomId } from "@/lib/crypto";
 import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { adminProductSchema } from "@/lib/validation";
 import { conflict, notFound } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 import { auditActor, insertAuditLog } from "@/lib/services/audit";
 
 const updateSchema = adminProductSchema.omit({ variants: true }).partial();
@@ -26,7 +26,7 @@ const COLUMN_MAP: Record<string, string> = {
 
 export const PATCH = apiRoute<{ params: Promise<{ id: string }> }>(async (request, { params }) => {
   assertSameOrigin(request);
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminCapability(request, "products");
   const { id } = await params;
   const input = await readJson(request, updateSchema);
   const db = await getDb();
@@ -81,7 +81,7 @@ export const PATCH = apiRoute<{ params: Promise<{ id: string }> }>(async (reques
 
 export const DELETE = apiRoute<{ params: Promise<{ id: string }> }>(async (request, { params }) => {
   assertSameOrigin(request);
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminCapability(request, "products");
   const { id } = await params;
   const db = await getDb();
   const result = await db.products.updateOne(

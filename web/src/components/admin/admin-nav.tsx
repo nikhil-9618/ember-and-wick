@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { adminCanOpen, type Role } from "@/lib/permissions";
 
 /**
  * Grouped admin navigation.
@@ -82,14 +83,20 @@ export const ADMIN_NAV: NavGroup[] = [
   },
 ];
 
-export function AdminNav() {
+export function AdminNav({ role }: { role: Role }) {
   const pathname = usePathname();
+  // Only areas the role may read are rendered; the page and the API enforce
+  // the same matrix on the server, so a hidden link is never the control.
+  const groups = ADMIN_NAV.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => adminCanOpen(role, item.href)),
+  })).filter((group) => group.items.length > 0);
 
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
   return (
     <nav aria-label="Admin" className="h-fit">
-      {ADMIN_NAV.map((group) => (
+      {groups.map((group) => (
         <div key={group.title} className="mb-5 last:mb-0">
           <p className="text-[0.625rem] uppercase tracking-[0.18em] text-ink-soft/70">{group.title}</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm lg:flex-col lg:gap-y-1">

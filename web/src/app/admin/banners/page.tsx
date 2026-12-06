@@ -9,7 +9,7 @@ import {
   updateBannerAction,
 } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Banners", robots: { index: false, follow: false } };
 
 export default async function AdminBannersPage({
@@ -17,7 +17,7 @@ export default async function AdminBannersPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("cms", "read");
   const flash = messageFrom(await searchParams);
   const banners = await listBanners();
   const live = banners.filter((banner) => banner.isActive);

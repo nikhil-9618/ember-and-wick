@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import { getPaymentConfig } from "@/lib/config";
 import { formatMoney } from "@/lib/money";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Payments", robots: { index: false, follow: false } };
 
 const STATUS_STYLES: Record<string, string> = {
@@ -16,7 +16,7 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export default async function AdminPaymentsPage() {
-  await requireAdminPage();
+  await requireCapabilityPage("payments", "read");
   const db = await getDb();
   const [payments, webhooks, config] = await Promise.all([
     db.payments.find({}).sort({ created_at: -1 }).limit(200).toArray() as Promise<any[]>,

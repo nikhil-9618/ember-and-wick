@@ -1,17 +1,27 @@
 import { getDb } from "@/lib/db";
 import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { adminVariantPatchSchema } from "@/lib/validation";
-import { notFound } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { forbidden, notFound } from "@/lib/errors";
+import { requireStaff } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { insertInventoryMovement } from "@/lib/services/inventory";
 import { insertAuditLog } from "@/lib/services/audit";
 import { auditActor } from "@/lib/services/audit";
 
 export const PATCH = apiRoute<{ params: Promise<{ id: string }> }>(async (request, { params }) => {
   assertSameOrigin(request);
-  const auth = await requireAdmin(request);
+  const auth = await requireStaff(request);
   const { id } = await params;
   const input = await readJson(request, adminVariantPatchSchema);
+  // Price and stock are separate capabilities: the Product Manager owns the
+  // price, the Inventory Manager owns the stock, so each change is checked on
+  // its own and neither role can move the other's number.
+  if ((input.price !== undefined || input.isActive !== undefined) && !can(auth.user.role, "products", "write")) {
+    throw forbidden("Your role cannot change product prices or publication.");
+  }
+  if ((input.stock !== undefined || input.lowStockThreshold !== undefined) && !can(auth.user.role, "stock_adjust", "write")) {
+    throw forbidden("Your role cannot change stock levels.");
+  }
   const db = await getDb();
 
   const existing = await db.product_variants.findOne({ _id: id });

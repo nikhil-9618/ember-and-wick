@@ -5,11 +5,11 @@ import { getStoreSettings } from "@/lib/services/content";
 import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Gifting", robots: { index: false, follow: false } };
 
 export default async function AdminGiftingPage() {
-  await requireAdminPage();
+  await requireCapabilityPage("cms", "read");
   const db = await getDb();
   const [orders, settings] = await Promise.all([
     db.orders

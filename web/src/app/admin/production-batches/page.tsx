@@ -4,7 +4,7 @@ import { messageFrom } from "@/lib/admin-guard";
 import { listBatches } from "@/lib/services/content";
 import { createBatchAction, deleteBatchAction, releaseBatchAction } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Production batches", robots: { index: false, follow: false } };
 
 const STATUS_STYLES: Record<string, string> = {
@@ -18,7 +18,7 @@ export default async function AdminBatchesPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("inventory", "read");
   const flash = messageFrom(await searchParams);
   const db = await getDb();
   const [batches, variants, products] = await Promise.all([

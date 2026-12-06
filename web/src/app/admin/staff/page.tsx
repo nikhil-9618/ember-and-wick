@@ -2,72 +2,222 @@ import type { Metadata } from "next";
 import { getDb } from "@/lib/db";
 import { messageFrom } from "@/lib/admin-guard";
 import { getCurrentUser } from "@/lib/auth";
-import { createStaffAction, demoteStaffAction, promoteStaffAction } from "./actions";
+import {
+  changeStaffRoleAction,
+  createStaffAction,
+  removeStaffAction,
+  revokeStaffSessionsAction,
+} from "./actions";
+import { requireCapabilityPage } from "@/lib/admin-guard";
+import {
+  PERMISSION_MATRIX,
+  ROLE_CATALOGUE,
+  normaliseRole,
+  roleLabel,
+  type Access,
+} from "@/lib/permissions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Staff & roles", robots: { index: false, follow: false } };
+
+const LETTERS: Record<Access, string> = { full: "F", limited: "L", read: "R", none: "N" };
+
+const ROLE_KEYS = ROLE_CATALOGUE.map((definition) => definition.role);
+const STAFF_FILTER = { role: { $in: [...ROLE_KEYS, "admin"] } } as any;
 
 export default async function AdminStaffPage({
   searchParams,
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  await requireAdminPage();
+  const me = await requireCapabilityPage("staff", "read");
   const flash = messageFrom(await searchParams);
-  const [me, db] = [await getCurrentUser(), await getDb()];
-  const admins = (await db.users.find({ role: "admin" }).sort({ created_at: 1 }).toArray()) as any[];
+  const db = await getDb();
+  const staff = (await db.users.find(STAFF_FILTER).sort({ created_at: 1 }).toArray()) as any[];
+
+  const now = new Date().toISOString();
+  const ids = staff.map((member) => member._id);
+  const sessions = ids.length
+    ? ((await db.sessions
+        .find({ user_id: { $in: ids } })
+        .sort({ created_at: -1 })
+        .toArray()) as any[])
+    : [];
+
+  const activity = new Map<string, { last: string | null; active: number }>();
+  for (const id of ids) activity.set(id, { last: null, active: 0 });
+  for (const session of sessions) {
+    const entry = activity.get(session.user_id);
+    if (!entry) continue;
+    if (!entry.last || session.created_at > entry.last) entry.last = session.created_at;
+    if (!session.revoked_at && session.expires_at > now) entry.active += 1;
+  }
+
+  const currentUser = await getCurrentUser();
 
   return (
     <div>
       <h1 className="text-2xl">Staff &amp; roles</h1>
       <p className="mt-1 text-sm text-ink-soft">
-        Admins can open this panel, change orders, issue refunds and edit the storefront. Customers only see their own account.
-        Every admin action is written to the audit log.
+        Authorization is enforced on the server for every area of the permission matrix below. Hiding a
+        link is never the control: each admin page and server action re-checks the role, and the API
+        rejects a request with 403 when the role is not allowed. Every change on this page is written to
+        the audit log.
       </p>
 
-      {flash.notice ? <p className="mt-4 border border-sage/40 bg-sage/10 px-3 py-2 text-sm text-sage">{flash.notice}</p> : null}
-      {flash.error ? <p className="mt-4 border border-clay/40 bg-clay/10 px-3 py-2 text-sm text-clay-dark">{flash.error}</p> : null}
+      {flash.notice ? (
+        <p className="mt-4 border border-sage/40 bg-sage/10 px-3 py-2 text-sm text-sage">{flash.notice}</p>
+      ) : null}
+      {flash.error ? (
+        <p className="mt-4 border border-clay/40 bg-clay/10 px-3 py-2 text-sm text-clay-dark">{flash.error}</p>
+      ) : null}
 
-      <section className="mt-8" aria-labelledby="admins-heading">
-        <h2 id="admins-heading" className="text-lg">
-          Admins ({admins.length})
+      <section className="mt-8" aria-labelledby="staff-heading">
+        <h2 id="staff-heading" className="text-lg">
+          Staff ({staff.length})
         </h2>
-        <table className="mt-3 w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-soft">
-              <th scope="col" className="py-2 font-medium">Name</th>
-              <th scope="col" className="py-2 font-medium">Email</th>
-              <th scope="col" className="py-2 font-medium">Added</th>
-              <th scope="col" className="py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {admins.map((admin) => (
-              <tr key={admin._id} className="border-b border-line/70">
-                <td className="py-2.5">
-                  {admin.name}
-                  {admin._id === me?.id ? <span className="ml-2 text-[0.625rem] uppercase tracking-wider text-ink-soft">you</span> : null}
-                </td>
-                <td className="py-2.5 text-ink-soft">{admin.email}</td>
-                <td className="py-2.5 text-ink-soft">
-                  {new Date(admin.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}
-                </td>
-                <td className="py-2.5 text-right">
-                  {admin._id === me?.id ? (
-                    <span className="text-[0.625rem] uppercase tracking-wider text-ink-soft">current session</span>
-                  ) : (
-                    <form action={demoteStaffAction}>
-                      <input type="hidden" name="id" value={admin._id} />
-                      <button type="submit" className="text-[0.625rem] uppercase tracking-wider text-clay-dark hover:underline">
-                        Remove admin access
-                      </button>
-                    </form>
-                  )}
-                </td>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[46rem] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-soft">
+                <th scope="col" className="py-2 font-medium">Name</th>
+                <th scope="col" className="py-2 font-medium">Role</th>
+                <th scope="col" className="py-2 font-medium">Last activity</th>
+                <th scope="col" className="py-2 font-medium">Sessions</th>
+                <th scope="col" className="py-2 font-medium">Change role</th>
+                <th scope="col" className="py-2" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {staff.map((member) => {
+                const entry = activity.get(member._id);
+                const role = normaliseRole(member.role);
+                return (
+                  <tr key={member._id} className="border-b border-line/70 align-top">
+                    <td className="py-2.5">
+                      {member.name}
+                      {member._id === me.id ? (
+                        <span className="ml-2 text-[0.625rem] uppercase tracking-wider text-ink-soft">you</span>
+                      ) : null}
+                      <span className="block text-xs text-ink-soft">{member.email}</span>
+                    </td>
+                    <td className="py-2.5">
+                      <span className="text-sm">{roleLabel(member.role)}</span>
+                    </td>
+                    <td className="py-2.5 text-ink-soft">
+                      {entry?.last
+                        ? new Date(entry.last).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+                        : "Never signed in"}
+                    </td>
+                    <td className="py-2.5 text-ink-soft">{entry?.active ?? 0} active</td>
+                    <td className="py-2.5">
+                      {member._id === me.id ? (
+                        <span className="text-xs text-ink-soft">your own account</span>
+                      ) : (
+                        <form action={changeStaffRoleAction} className="flex items-center gap-2">
+                          <input type="hidden" name="id" value={member._id} />
+                          <label className="sr-only" htmlFor={`role-${member._id}`}>
+                            Role for {member.email}
+                          </label>
+                          <select
+                            id={`role-${member._id}`}
+                            name="role"
+                            defaultValue={role}
+                            className="border border-line bg-ivory px-2 py-1 text-xs"
+                          >
+                            {ROLE_CATALOGUE.map((definition) => (
+                              <option key={definition.role} value={definition.role}>
+                                {definition.label}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="submit"
+                            className="text-[0.625rem] uppercase tracking-wider text-clay-dark hover:underline"
+                          >
+                            Save
+                          </button>
+                        </form>
+                      )}
+                    </td>
+                    <td className="py-2.5 text-right">
+                      {member._id === me.id ? (
+                        <span className="text-[0.625rem] uppercase tracking-wider text-ink-soft">
+                          current session
+                        </span>
+                      ) : (
+                        <div className="flex flex-col items-end gap-1.5">
+                          <form action={revokeStaffSessionsAction}>
+                            <input type="hidden" name="id" value={member._id} />
+                            <button
+                              type="submit"
+                              className="text-[0.625rem] uppercase tracking-wider text-ink-soft hover:underline"
+                            >
+                              End sessions
+                            </button>
+                          </form>
+                          <form action={removeStaffAction}>
+                            <input type="hidden" name="id" value={member._id} />
+                            <button
+                              type="submit"
+                              className="text-[0.625rem] uppercase tracking-wider text-clay-dark hover:underline"
+                            >
+                              Remove access
+                            </button>
+                          </form>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="mt-10" aria-labelledby="matrix-heading">
+        <h2 id="matrix-heading" className="text-lg">
+          Permission matrix
+        </h2>
+        <p className="mt-1 text-sm text-ink-soft">
+          F = full, L = limited (see the notes under the table), R = read only, N = no access. Every
+          cell is enforced by the server and covered by the authorization tests.
+        </p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[44rem] border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-line text-left uppercase tracking-wider text-ink-soft">
+                <th scope="col" className="py-2 pr-3 font-medium">Capability</th>
+                {ROLE_CATALOGUE.map((definition) => (
+                  <th scope="col" key={definition.role} className="py-2 px-1 font-medium">
+                    {definition.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {PERMISSION_MATRIX.map((row) => (
+                <tr key={row.capability} className="border-b border-line/60">
+                  <th scope="row" className="py-1.5 pr-3 text-left font-normal">
+                    {row.label}
+                  </th>
+                  {row.access.map((access, index) => (
+                    <td key={ROLE_KEYS[index] ?? String(index)} className="px-1 py-1.5 text-ink-soft">
+                      {LETTERS[access]}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="mt-3 space-y-1 text-xs text-ink-soft">
+          <li>Product Manager may submit claims for approval but cannot approve them.</li>
+          <li>Marketing may change image alt text and banner images but not product media order.</li>
+          <li>Fulfilment, Finance and Support may cancel only orders in permitted states and within configured value limits.</li>
+          <li>Support may request a refund; Finance or Super Admin issues it. Support cannot change order amounts.</li>
+          <li>Every role change, session revocation and permission denial is written to the audit log.</li>
+        </ul>
       </section>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-2">
@@ -85,6 +235,19 @@ export default async function AdminStaffPage({
               <input name="email" type="email" required className="mt-1 w-full border border-line bg-ivory px-3 py-2 text-sm" />
             </label>
             <label className="block">
+              <span className="eyebrow">Role</span>
+              <select name="role" required defaultValue="product_manager" className="mt-1 w-full border border-line bg-ivory px-3 py-2 text-sm">
+                {ROLE_CATALOGUE.map((definition) => (
+                  <option key={definition.role} value={definition.role}>
+                    {definition.label}
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1 block text-xs text-ink-soft">
+                {ROLE_CATALOGUE.map((definition) => `${definition.label}: ${definition.summary}`).join(" ")}
+              </span>
+            </label>
+            <label className="block">
               <span className="eyebrow">Temporary password</span>
               <input
                 name="password"
@@ -97,25 +260,31 @@ export default async function AdminStaffPage({
               <span className="mt-1 block text-xs text-ink-soft">8+ characters with a letter and a number.</span>
             </label>
             <button type="submit" className="bg-ink px-4 py-2 text-sm text-ivory hover:bg-clay-dark">
-              Create admin
+              Create staff account
             </button>
           </form>
         </section>
 
-        <section aria-labelledby="promote-heading" className="border border-line p-4">
-          <h2 id="promote-heading" className="text-lg">
-            Promote an existing customer
+        <section aria-labelledby="notes-heading" className="border border-line p-4">
+          <h2 id="notes-heading" className="text-lg">
+            How access works
           </h2>
-          <p className="mt-1 text-sm text-ink-soft">Use this when someone already has a customer account with the store.</p>
-          <form action={promoteStaffAction} className="mt-3 space-y-3">
-            <label className="block">
-              <span className="eyebrow">Customer email</span>
-              <input name="email" type="email" required className="mt-1 w-full border border-line bg-ivory px-3 py-2 text-sm" />
-            </label>
-            <button type="submit" className="border border-ink px-4 py-2 text-sm hover:bg-sand">
-              Give admin access
-            </button>
-          </form>
+          <ul className="mt-3 space-y-2 text-sm text-ink-soft">
+            <li>
+              A new account signs in with the temporary password you set; ask the person to change it from
+              their password page.
+            </li>
+            <li>Changing a role ends that person&apos;s sessions, so new permissions take effect on the next sign-in.</li>
+            <li>Ending sessions signs someone out everywhere without changing their role.</li>
+            <li>Removing access returns the account to a customer and ends its sessions.</li>
+            <li>The store always keeps at least one Super Admin, and nobody can change their own role.</li>
+            <li>Customers can never reach these pages; the admin layout and the API both refuse them.</li>
+          </ul>
+          {currentUser ? (
+            <p className="mt-4 text-xs text-ink-soft">
+              You are signed in as {roleLabel(currentUser.role)} ({currentUser.email}).
+            </p>
+          ) : null}
         </section>
       </div>
     </div>

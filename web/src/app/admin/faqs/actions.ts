@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
-import { backWith, boolField, field, intField, optionalField, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, boolField, field, intField, optionalField, requireCapabilityPage } from "@/lib/admin-guard";
 import { createFaq, deleteFaq, updateFaq } from "@/lib/services/content";
 import { recordAudit } from "@/lib/services/audit";
 
 export async function createFaqAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/faqs");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/faqs");
   const question = field(formData, "question");
   const answer = field(formData, "answer");
   if (question.length < 5) backWith("/admin/faqs", "error", "The question needs at least 5 characters.");
@@ -35,7 +35,7 @@ export async function createFaqAction(formData: FormData) {
 }
 
 export async function updateFaqAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/faqs");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/faqs");
   const id = field(formData, "id");
   const question = field(formData, "question");
   const answer = field(formData, "answer");
@@ -64,7 +64,7 @@ export async function updateFaqAction(formData: FormData) {
 }
 
 export async function deleteFaqAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/faqs");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/faqs");
   const id = field(formData, "id");
   const db = await getDb();
   const faq = await db.faqs.findOne({ _id: id });

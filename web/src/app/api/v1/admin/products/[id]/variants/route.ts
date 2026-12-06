@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { randomId } from "@/lib/crypto";
 import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { conflict, notFound } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 
 const variantSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -16,7 +16,7 @@ const variantSchema = z.object({
 
 export const POST = apiRoute<{ params: Promise<{ id: string }> }>(async (request, { params }) => {
   assertSameOrigin(request);
-  await requireAdmin(request);
+  await requireAdminCapability(request, "products");
   const { id } = await params;
   const input = await readJson(request, variantSchema);
   const db = await getDb();

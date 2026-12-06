@@ -1,11 +1,11 @@
 import { getDb } from "@/lib/db";
 import { apiRoute, json } from "@/lib/http";
 import { notFound } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 import { listVariantMovements } from "@/lib/services/inventory";
 
 export const GET = apiRoute<{ params: Promise<{ id: string }> }>(async (request, { params }) => {
-  await requireAdmin(request);
+  await requireAdminCapability(request, "inventory");
   const { id } = await params;
   const db = await getDb();
   const variant = await db.product_variants.findOne({ _id: id });

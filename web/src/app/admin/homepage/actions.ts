@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { backWith, field, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, field, requireCapabilityPage } from "@/lib/admin-guard";
 import { saveHomepage } from "@/lib/services/content";
 import { recordAudit } from "@/lib/services/audit";
 
 export async function saveHomepageAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/homepage");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/homepage");
   const headline = field(formData, "headline");
   const subheadline = field(formData, "subheadline");
   if (headline.length < 5) backWith("/admin/homepage", "error", "The headline needs at least 5 characters.");

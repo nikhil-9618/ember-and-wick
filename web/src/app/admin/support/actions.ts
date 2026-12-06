@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
-import { backWith, field, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, field, requireCapabilityPage } from "@/lib/admin-guard";
 import { recordAudit } from "@/lib/services/audit";
 
 const STATUSES = ["new", "read", "archived"] as const;
 type MessageStatus = (typeof STATUSES)[number];
 
 export async function setSupportStatusAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/support");
+  const admin = await requireCapabilityPage("support", "write", "/admin/support");
   const id = field(formData, "id");
   const status = field(formData, "status") as MessageStatus;
   if (!STATUSES.includes(status)) backWith("/admin/support", "error", "Unknown message status.");

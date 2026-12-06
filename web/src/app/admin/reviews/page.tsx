@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { ReviewActions } from "@/components/admin/review-actions";
 import { StarRating } from "@/components/site/star-rating";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Reviews", robots: { index: false, follow: false } };
 
 export default async function AdminReviewsPage({
@@ -11,7 +11,7 @@ export default async function AdminReviewsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("cms", "read");
   const { status } = await searchParams;
   const filter = status && ["pending", "published", "rejected"].includes(status) ? status : "pending";
   const db = await getDb();

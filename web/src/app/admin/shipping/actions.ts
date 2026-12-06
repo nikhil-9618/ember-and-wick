@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
-import { backWith, boolField, field, optionalField, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, boolField, field, optionalField, requireCapabilityPage } from "@/lib/admin-guard";
 import { canTransition, ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
 import { insertStatusHistory } from "@/lib/history";
 import { notify } from "@/lib/services/notify";
@@ -14,7 +14,7 @@ import { recordAudit } from "@/lib/services/audit";
  * machine, the customer is notified and the audit log records both changes.
  */
 export async function saveShippingAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/shipping");
+  const admin = await requireCapabilityPage("order_status", "write", "/admin/shipping");
   const number = field(formData, "number");
   const carrier = optionalField(formData, "carrier");
   const tracking = optionalField(formData, "tracking");
@@ -81,7 +81,7 @@ export async function saveShippingAction(formData: FormData) {
 }
 
 export async function markDeliveredAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/shipping");
+  const admin = await requireCapabilityPage("order_status", "write", "/admin/shipping");
   const number = field(formData, "number");
   const db = await getDb();
   const row = await db.orders.findOne({ number });

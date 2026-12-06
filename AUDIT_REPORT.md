@@ -92,3 +92,24 @@ hashes still verify. The document now matches the code.
    rendered pages; left for a dedicated change.
 6. **Demo accounts remain seeded** (`usr_admin`, `usr_manager`, `usr_demo`). Change or remove them
    before taking real orders, and unset `BOOTSTRAP_DB`.
+
+## RBAC and staff management (PRD §5)
+
+Implemented in this pass. The PRD §5 matrix is now the single source of authorization
+truth and is enforced on the server, not by hiding links.
+
+| Area | Change |
+| --- | --- |
+| Role catalogue | `web/src/lib/permissions.ts` — Guest/Customer plus the seven staff roles (Super Admin, Product Manager, Inventory Manager, Fulfilment Manager, Finance Manager, Support Agent, Marketing/Content Manager). `admin` is accepted as the legacy name of Super Admin, so existing accounts keep working. |
+| Matrix | 20 capability rows × 7 roles, transcribed cell for cell from PRD §5 (F/R/L/N), with F/R/L/N mapped to `full` / `read` / `limited` / `none` and `read` < `write` < `manage`. |
+| HTTP | `requireCapability(request, capability, need)` in `web/src/lib/auth.ts`; 16 admin route handlers now ask for their own capability (orders view, order status, refunds `manage`, products, inventory movements, audit, reports, CMS, customers, coupons, dashboard). Price and stock were split: the variant PATCH checks `products` for price/publication and `stock_adjust` for stock, so neither role can move the other's number. |
+| Pages and actions | `requireCapabilityPage(capability, need)` guards every admin page and every server action (the layout admits any staff role, then each page re-checks). The sidebar renders only areas the role can read. |
+| Staff management | `/admin/staff` now lists role, last activity, active sessions, and supports create with role, change role (ends that person's sessions), end sessions, and remove access. Guards: nobody changes their own role, the store keeps at least one Super Admin, and a role change revokes sessions. |
+| Accountability | Role change, session revocation and access removal write `staff.*` audit entries; every permission denial writes `authz.denied` with actor, capability, need, method and path (a failing audit write never masks the 403). |
+| Tests | `web/src/lib/permissions.test.ts` — 14 matrix tests (94 assertions) covering legacy alias, customer denial, price/stock split, claims limited approval, refund request vs issue, audit read for finance, marketing limits and page-path mapping. |
+
+Checks: `npx tsc --noEmit` exit 0, `npx vitest run` 87/87 in 10 files, `npx next build` exit 0.
+
+Still open in this area: API-level 403 test per role (the suite talks HTTP only and needs a
+staff-management API or seeded role accounts), a claims submission/approval workflow UI, and
+per-role value limits for cancellation and refund requests (marked `L` in the matrix).

@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, type SessionUser } from "./auth";
+import { can, isStaffRole, roleLabel, type Capability, type Need } from "./permissions";
+import { recordAudit } from "./services/audit";
 
 /**
  * Page and server-action guard for the admin panel.
@@ -8,11 +10,46 @@ import { getCurrentUser, type SessionUser } from "./auth";
  * addressable endpoints: every action calls this again so a customer who learns
  * an action id still cannot run it.
  */
-export async function requireAdminPage(returnTo = "/admin"): Promise<SessionUser> {
+/**
+ * Page and server-action guard for one capability of the PRD §5 matrix.
+ *
+ * The admin layout admits any staff role; each page and every server action
+ * re-checks the capability, because a server action is an independently
+ * addressable endpoint that a hidden link does not protect.
+ */
+export async function requireCapabilityPage(
+  capability: Capability,
+  need: Need = "read",
+  returnTo = "/admin",
+): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(returnTo)}`);
-  if (user.role !== "admin") redirect("/account");
+  if (!isStaffRole(user.role)) redirect("/account");
+  if (!can(user.role, capability, need)) {
+    try {
+      await recordAudit({
+        actor: { id: user.id, email: user.email },
+        action: "authz.denied",
+        entityType: "permission",
+        entityId: capability,
+        summary: `${roleLabel(user.role)} denied ${need} on ${capability} (page)`,
+        detail: { capability, need, page: returnTo },
+      });
+    } catch {
+      // The redirect still happens if the audit write is unavailable.
+    }
+    redirect(
+      `/admin?error=${encodeURIComponent(
+        `${roleLabel(user.role)} does not have access to this area. Ask a Super Admin.`,
+      )}`,
+    );
+  }
   return user;
+}
+
+/** Super Admin pages only (staff, roles, settings). */
+export async function requireAdminPage(returnTo = "/admin"): Promise<SessionUser> {
+  return requireCapabilityPage("settings", "manage", returnTo);
 }
 
 /** A trimmed string field from a submitted form. */

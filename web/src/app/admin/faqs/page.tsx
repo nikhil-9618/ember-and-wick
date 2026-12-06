@@ -4,7 +4,7 @@ import { messageFrom } from "@/lib/admin-guard";
 import { listFaqs } from "@/lib/services/content";
 import { createFaqAction, deleteFaqAction, updateFaqAction } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "FAQs", robots: { index: false, follow: false } };
 
 export default async function AdminFaqsPage({
@@ -12,7 +12,7 @@ export default async function AdminFaqsPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("cms", "read");
   const flash = messageFrom(await searchParams);
   const faqs = await listFaqs();
   const published = faqs.filter((faq) => faq.isPublished).length;

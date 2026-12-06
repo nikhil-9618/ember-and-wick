@@ -4,7 +4,7 @@ import { messageFrom } from "@/lib/admin-guard";
 import { listPages, MANAGED_PAGES } from "@/lib/services/content";
 import { resetPageAction, savePageAction } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Pages & policies", robots: { index: false, follow: false } };
 
 export default async function AdminPagesPage({
@@ -12,7 +12,7 @@ export default async function AdminPagesPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("cms", "read");
   const flash = messageFrom(await searchParams);
   const pages = await listPages();
 

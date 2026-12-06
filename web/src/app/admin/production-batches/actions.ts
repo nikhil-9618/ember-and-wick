@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
-import { backWith, field, intField, optionalField, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, field, intField, optionalField, requireCapabilityPage } from "@/lib/admin-guard";
 import { createBatch, deleteBatch, releaseBatch } from "@/lib/services/content";
 import { recordAudit } from "@/lib/services/audit";
 
 export async function createBatchAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/production-batches");
+  const admin = await requireCapabilityPage("inventory", "write", "/admin/production-batches");
   const variantId = field(formData, "variantId");
   const quantity = intField(formData, "quantity", 0);
   const pouredOn = field(formData, "pouredOn") || new Date().toISOString().slice(0, 10);
@@ -50,7 +50,7 @@ export async function createBatchAction(formData: FormData) {
 }
 
 export async function releaseBatchAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/production-batches");
+  const admin = await requireCapabilityPage("inventory", "write", "/admin/production-batches");
   const id = field(formData, "id");
   if (!id) backWith("/admin/production-batches", "error", "Choose a batch to release.");
 
@@ -80,7 +80,7 @@ export async function releaseBatchAction(formData: FormData) {
 }
 
 export async function deleteBatchAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/production-batches");
+  const admin = await requireCapabilityPage("inventory", "write", "/admin/production-batches");
   const id = field(formData, "id");
   const db = await getDb();
   const batch = await db.production_batches.findOne({ _id: id });

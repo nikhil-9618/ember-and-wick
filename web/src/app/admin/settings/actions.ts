@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { backWith, field, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, field, requireCapabilityPage } from "@/lib/admin-guard";
 import { getStoreSettings, saveStoreSettings } from "@/lib/services/content";
 import { recordAudit } from "@/lib/services/audit";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export async function saveStoreSettingsAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/settings");
+  const admin = await requireCapabilityPage("settings", "manage", "/admin/settings");
   const current = await getStoreSettings();
   const supportEmail = field(formData, "supportEmail").toLowerCase();
   if (!EMAIL.test(supportEmail)) backWith("/admin/settings", "error", "Enter a valid support email address.");

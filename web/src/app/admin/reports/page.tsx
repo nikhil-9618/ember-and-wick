@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getDb } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Reports", robots: { index: false, follow: false } };
 
 function isoDay(date: Date): string {
@@ -18,7 +18,7 @@ export default async function AdminReportsPage({
 }: {
   searchParams: Promise<{ from?: string; to?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("reports", "read");
   const params = await searchParams;
   const to = parseDay(params.to, isoDay(new Date()));
   const from = parseDay(

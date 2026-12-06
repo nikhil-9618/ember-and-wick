@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { isStaffRole } from "@/lib/permissions";
 import { SignOutButton } from "@/components/account/sign-out-button";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { Icon } from "@/components/ui/icons";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/admin");
-  if (user.role !== "admin") redirect("/account");
+  if (!isStaffRole(user.role)) redirect("/account");
 
   return (
     <div className="shell py-8">
@@ -31,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[13rem_1fr]">
         <aside className="h-fit lg:sticky lg:top-24">
-          <AdminNav />
+          <AdminNav role={user.role} />
         </aside>
         <div className="min-w-0">{children}</div>
       </div>

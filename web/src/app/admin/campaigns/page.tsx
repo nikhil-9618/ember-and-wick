@@ -4,7 +4,7 @@ import { campaignRecipients, listCampaigns, SEGMENT_LABELS } from "@/lib/service
 import { emailConfigIssue } from "@/lib/services/email";
 import { createCampaignAction, deleteCampaignAction, sendCampaignAction } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Campaigns", robots: { index: false, follow: false } };
 
 const STATUS_STYLES: Record<string, string> = {
@@ -19,7 +19,7 @@ export default async function AdminCampaignsPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("campaigns", "read");
   const flash = messageFrom(await searchParams);
   const [campaigns, audience, emailIssue] = await Promise.all([
     listCampaigns(),

@@ -3,11 +3,11 @@ import { getDb } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Analytics", robots: { index: false, follow: false } };
 
 export default async function AdminAnalyticsPage() {
-  await requireAdminPage();
+  await requireCapabilityPage("reports", "read");
   const db = await getDb();
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 

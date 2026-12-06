@@ -1,13 +1,13 @@
 import { getDb } from "@/lib/db";
 import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { notFound } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 import { auditActor, recordAudit } from "@/lib/services/audit";
 import { z } from "zod";
 
 export const PATCH = apiRoute<{ params: Promise<{ id: string }> }>(async (request, { params }) => {
   assertSameOrigin(request);
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminCapability(request, "coupons");
   const { id } = await params;
   const input = await readJson(request, z.object({ isActive: z.boolean() }));
   const db = await getDb();

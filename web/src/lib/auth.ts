@@ -3,12 +3,14 @@ import { randomId, randomToken, sha256Hex } from "./crypto";
 import { forbidden, unauthenticated } from "./errors";
 import { getDb } from "./db";
 import type { Store } from "./db";
+import { can, isStaffRole, roleLabel, type Capability, type Need, type Role } from "./permissions";
+import { recordAudit } from "./services/audit";
 
 export const SESSION_COOKIE = "ew_session";
 const SESSION_TTL_DAYS = 30;
 const SESSION_TTL_MS = SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
 
-export type Role = "customer" | "admin";
+export type { Role, StaffRole } from "./permissions";
 
 export interface SessionUser {
   id: string;
@@ -123,10 +125,70 @@ export async function requireUser(request: Request): Promise<AuthContext> {
   return auth;
 }
 
-export async function requireAdmin(request: Request): Promise<AuthContext> {
+/**
+ * Role-based authorization for an API request. `need` defaults to read, so a
+ * handler that changes data asks for "write" (or "manage" when the PRD gives the
+ * capability to full access only, such as approving a refund).
+ */
+export async function requireCapability(
+  request: Request,
+  capability: Capability,
+  need: Need = "read",
+): Promise<AuthContext> {
   const auth = await requireUser(request);
-  if (auth.user.role !== "admin") throw forbidden("Admin access required.");
+  if (!can(auth.user.role, capability, need)) {
+    await auditDenial(auth, capability, need, request);
+    throw forbidden("Your role does not include this action.");
+  }
   return auth;
+}
+
+/**
+ * A permission denial is an accountability event (PRD §5). The audit write must
+ * never replace the 403 it describes, so a failing log is swallowed here only.
+ */
+async function auditDenial(
+  auth: AuthContext,
+  capability: Capability,
+  need: Need,
+  request: Request,
+): Promise<void> {
+  try {
+    await recordAudit({
+      actor: { id: auth.user.id, email: auth.user.email },
+      action: "authz.denied",
+      entityType: "permission",
+      entityId: capability,
+      summary: `${roleLabel(auth.user.role)} denied ${need} on ${capability}`,
+      detail: { capability, need, method: request.method, path: new URL(request.url).pathname },
+    });
+  } catch {
+    // Logging is best-effort here; the request is already being refused.
+  }
+}
+
+/**
+ * Capability guard that derives the need from the HTTP method: reads need
+ * `read`, every mutation needs `write`. Approvals ask for `manage` explicitly.
+ */
+export async function requireAdminCapability(
+  request: Request,
+  capability: Capability,
+): Promise<AuthContext> {
+  const need: Need = request.method === "GET" || request.method === "HEAD" ? "read" : "write";
+  return requireCapability(request, capability, need);
+}
+
+/** Any staff role; used by endpoints every operator may read. */
+export async function requireStaff(request: Request): Promise<AuthContext> {
+  const auth = await requireUser(request);
+  if (!isStaffRole(auth.user.role)) throw forbidden("Admin access required.");
+  return auth;
+}
+
+/** Super Admin only (the old `admin` role). */
+export async function requireAdmin(request: Request): Promise<AuthContext> {
+  return requireCapability(request, "settings", "read");
 }
 
 export async function getCurrentUser(): Promise<SessionUser | null> {

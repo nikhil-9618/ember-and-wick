@@ -5,7 +5,7 @@ import { getPaymentConfig } from "@/lib/config";
 import { emailConfigIssue } from "@/lib/services/email";
 import { saveStoreSettingsAction } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Settings", robots: { index: false, follow: false } };
 
 export default async function AdminSettingsPage({
@@ -13,7 +13,7 @@ export default async function AdminSettingsPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("settings", "read");
   const flash = messageFrom(await searchParams);
   const [settings, payment, emailIssue] = await Promise.all([
     getStoreSettings(),

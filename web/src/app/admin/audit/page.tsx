@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { listAuditEntries } from "@/lib/services/audit";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Audit log", robots: { index: false, follow: false } };
 
 export default async function AdminAuditPage() {
-  await requireAdminPage();
+  await requireCapabilityPage("audit_log", "read");
   const entries = await listAuditEntries({ limit: 200 });
 
   return (

@@ -1,14 +1,14 @@
 import { getDb } from "@/lib/db";
 import { assertSameOrigin, apiRoute, json } from "@/lib/http";
 import { ApiError, conflict, notFound } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { requireCapability } from "@/lib/auth";
 import { checkRefundApproval } from "@/lib/refunds";
 import { auditActor, insertAuditLog } from "@/lib/services/audit";
 import { executeRefund, type RefundableOrder } from "@/lib/services/refunds";
 
 export const POST = apiRoute<{ params: Promise<{ id: string }> }>(async (request, { params }) => {
   assertSameOrigin(request);
-  const auth = await requireAdmin(request);
+  const auth = await requireCapability(request, "refunds", "manage");
   const { id } = await params;
   const db = await getDb();
 

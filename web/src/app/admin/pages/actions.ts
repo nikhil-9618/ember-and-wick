@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { backWith, field, optionalField, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, field, optionalField, requireCapabilityPage } from "@/lib/admin-guard";
 import { deletePageOverride, MANAGED_PAGES, savePage } from "@/lib/services/content";
 import { recordAudit } from "@/lib/services/audit";
 
 export async function savePageAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/pages");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/pages");
   const slug = field(formData, "slug");
   const title = field(formData, "title");
   const body = field(formData, "body");
@@ -31,7 +31,7 @@ export async function savePageAction(formData: FormData) {
 }
 
 export async function resetPageAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/pages");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/pages");
   const slug = field(formData, "slug");
   const known = MANAGED_PAGES.find((page) => page.slug === slug);
   if (!known) backWith("/admin/pages", "error", "Unknown page.");

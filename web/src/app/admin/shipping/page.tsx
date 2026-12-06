@@ -5,7 +5,7 @@ import { messageFrom } from "@/lib/admin-guard";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
 import { markDeliveredAction, saveShippingAction } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Shipping", robots: { index: false, follow: false } };
 
 const QUEUE = ["paid", "processing", "packed"];
@@ -16,7 +16,7 @@ export default async function AdminShippingPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string; q?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("order_status", "read");
   const params = await searchParams;
   const flash = messageFrom(params);
   const q = params.q?.trim() ?? "";

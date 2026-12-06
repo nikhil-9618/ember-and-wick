@@ -3,11 +3,11 @@ import { randomId } from "@/lib/crypto";
 import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { couponSchema } from "@/lib/validation";
 import { conflict } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 import { auditActor, recordAudit } from "@/lib/services/audit";
 
 export const GET = apiRoute(async (request) => {
-  await requireAdmin(request);
+  await requireAdminCapability(request, "coupons");
   const db = await getDb();
   const coupons = await db.coupons.find({}).sort({ created_at: -1 }).toArray();
   return json({ coupons: (coupons as any[]).map((c) => ({ ...c, id: c._id })) });
@@ -15,7 +15,7 @@ export const GET = apiRoute(async (request) => {
 
 export const POST = apiRoute(async (request) => {
   assertSameOrigin(request);
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminCapability(request, "coupons");
   const input = await readJson(request, couponSchema);
   const db = await getDb();
 

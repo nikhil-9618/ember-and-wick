@@ -1,3 +1,5 @@
+import type { Role } from "./permissions";
+
 /**
  * The document shape of every collection.
  *
@@ -12,7 +14,7 @@ export interface UserDoc {
   password_hash: string;
   name: string;
   phone: string | null;
-  role: "customer" | "admin";
+  role: Role;
   created_at: string;
   updated_at: string;
   email_verified_at: string | null;

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
+import { isStaffRole } from "@/lib/permissions";
 import { AccountNav } from "@/components/account/account-nav";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
 
       <div className="mt-8 grid gap-10 md:grid-cols-[13rem_1fr]">
         <aside className="h-fit md:sticky md:top-24">
-          <AccountNav isAdmin={user.role === "admin"} />
+          <AccountNav isAdmin={isStaffRole(user.role)} />
         </aside>
         <div className="min-w-0">
           {children}

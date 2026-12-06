@@ -1,9 +1,9 @@
 import { apiRoute, json } from "@/lib/http";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 import { listAllOrders } from "@/lib/services/orders";
 
 export const GET = apiRoute(async (request) => {
-  await requireAdmin(request);
+  await requireAdminCapability(request, "orders");
   const url = new URL(request.url);
   const status = url.searchParams.get("status") ?? undefined;
   const q = url.searchParams.get("q") ?? undefined;

@@ -3,11 +3,11 @@ import { randomId } from "@/lib/crypto";
 import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { adminProductSchema } from "@/lib/validation";
 import { conflict } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 import { auditActor, insertAuditLog } from "@/lib/services/audit";
 
 export const GET = apiRoute(async (request) => {
-  await requireAdmin(request);
+  await requireAdminCapability(request, "products");
   const db = await getDb();
   const prods = await db.products.find({}).sort({ created_at: -1 }).toArray();
   const categoryIds = [...new Set((prods as any[]).map((p) => p.category_id).filter(Boolean))];
@@ -39,7 +39,7 @@ export const GET = apiRoute(async (request) => {
 
 export const POST = apiRoute(async (request) => {
   assertSameOrigin(request);
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminCapability(request, "products");
   const input = await readJson(request, adminProductSchema);
   const db = await getDb();
 

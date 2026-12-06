@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
-import { backWith, field, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, field, requireCapabilityPage } from "@/lib/admin-guard";
 import {
   campaignRecipients,
   createCampaign,
@@ -16,7 +16,7 @@ import { recordAudit } from "@/lib/services/audit";
 const SEGMENTS = Object.keys(SEGMENT_LABELS) as Campaign["segment"][];
 
 export async function createCampaignAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/campaigns");
+  const admin = await requireCapabilityPage("campaigns", "write", "/admin/campaigns");
   const name = field(formData, "name");
   const subject = field(formData, "subject");
   const body = field(formData, "body");
@@ -41,7 +41,7 @@ export async function createCampaignAction(formData: FormData) {
 }
 
 export async function sendCampaignAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/campaigns");
+  const admin = await requireCapabilityPage("campaigns", "write", "/admin/campaigns");
   const id = field(formData, "id");
   const db = await getDb();
   const row = await db.campaigns.findOne({ _id: id });
@@ -112,7 +112,7 @@ export async function sendCampaignAction(formData: FormData) {
 }
 
 export async function deleteCampaignAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/campaigns");
+  const admin = await requireCapabilityPage("campaigns", "write", "/admin/campaigns");
   const id = field(formData, "id");
   const db = await getDb();
   const row = await db.campaigns.findOne({ _id: id });
@@ -133,7 +133,7 @@ export async function deleteCampaignAction(formData: FormData) {
 }
 
 export async function audienceSizeAction(segment: string): Promise<number> {
-  await requireAdminPage("/admin/campaigns");
+  await requireCapabilityPage("campaigns", "write", "/admin/campaigns");
   if (!SEGMENTS.includes(segment as Campaign["segment"])) return 0;
   return (await campaignRecipients(segment as Campaign["segment"], 5000)).length;
 }

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
-import { backWith, field, intField, optionalField, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, field, intField, optionalField, requireCapabilityPage } from "@/lib/admin-guard";
 import { insertInventoryMovement } from "@/lib/services/inventory";
 import { recordAudit } from "@/lib/services/audit";
 
@@ -12,7 +12,7 @@ import { recordAudit } from "@/lib/services/audit";
  * always explains the number on the product page.
  */
 export async function adjustStockAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/inventory");
+  const admin = await requireCapabilityPage("inventory", "write", "/admin/inventory");
   const variantId = field(formData, "variantId");
   const delta = intField(formData, "delta", 0);
   const note = optionalField(formData, "note");
@@ -53,7 +53,7 @@ export async function adjustStockAction(formData: FormData) {
 }
 
 export async function updateThresholdAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/inventory");
+  const admin = await requireCapabilityPage("inventory", "write", "/admin/inventory");
   const variantId = field(formData, "variantId");
   const threshold = intField(formData, "threshold", 5);
   if (threshold < 0) backWith("/admin/inventory", "error", "The low-stock threshold cannot be negative.");

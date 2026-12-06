@@ -6,11 +6,11 @@ import { getAdminProduct } from "@/lib/services/admin";
 import { ProductForm } from "@/components/admin/product-form";
 import { VariantEditor } from "@/components/admin/variant-editor";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Edit product", robots: { index: false, follow: false } };
 
 export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  await requireCapabilityPage("products", "read");
   const { id } = await params;
   const [product, categories] = await Promise.all([getAdminProduct(id), listCategories()]);
   if (!product) notFound();

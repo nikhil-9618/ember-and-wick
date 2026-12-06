@@ -5,7 +5,7 @@ import { messageFrom } from "@/lib/admin-guard";
 import { formatMoney } from "@/lib/money";
 import { adjustStockAction, updateThresholdAction } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Inventory", robots: { index: false, follow: false } };
 
 export default async function AdminInventoryPage({
@@ -13,7 +13,7 @@ export default async function AdminInventoryPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string; view?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("inventory", "read");
   const params = await searchParams;
   const flash = messageFrom(params);
   const lowOnly = params.view === "low";

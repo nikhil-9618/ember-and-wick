@@ -7,7 +7,7 @@ import {
   updateCollectionAction,
 } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Collections", robots: { index: false, follow: false } };
 
 export default async function AdminCollectionsPage({
@@ -15,7 +15,7 @@ export default async function AdminCollectionsPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("cms", "read");
   const flash = messageFrom(await searchParams);
   const db = await getDb();
   const categories = (await db.categories.find({}).sort({ position: 1, name: 1 }).toArray()) as any[];

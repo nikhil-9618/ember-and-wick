@@ -208,7 +208,7 @@ async function seedCatalogue(store: Store): Promise<void> {
       password_hash: hash,
       name: "Studio Admin",
       phone: null,
-      role: "admin",
+      role: "super_admin",
       created_at: now,
       updated_at: now,
       email_verified_at: now,
@@ -223,8 +223,8 @@ async function seedCatalogue(store: Store): Promise<void> {
 }
 
 const DEMO_ACCOUNTS = [
-  { id: "usr_admin", email: "admin@emberandwick.in", name: "Studio Admin", phone: "+91 80 4718 2200", role: "admin", passwordEnv: "DEMO_ADMIN_PASSWORD", fallbackPassword: "AdminPass123!" },
-  { id: "usr_manager", email: "manager@emberandwick.in", name: "Studio Manager", phone: "+91 80 4718 2201", role: "admin", passwordEnv: "DEMO_MANAGER_PASSWORD", fallbackPassword: "ManagerPass123!" },
+  { id: "usr_admin", email: "admin@emberandwick.in", name: "Studio Admin", phone: "+91 80 4718 2200", role: "super_admin", passwordEnv: "DEMO_ADMIN_PASSWORD", fallbackPassword: "AdminPass123!" },
+  { id: "usr_manager", email: "manager@emberandwick.in", name: "Studio Manager", phone: "+91 80 4718 2201", role: "super_admin", passwordEnv: "DEMO_MANAGER_PASSWORD", fallbackPassword: "ManagerPass123!" },
   { id: "usr_demo", email: "customer@example.com", name: "Aarav Menon", phone: "+91 98450 11223", role: "customer", passwordEnv: "DEMO_CUSTOMER_PASSWORD", fallbackPassword: "Customer123!" },
 ] as const;
 

@@ -3,7 +3,7 @@ import { randomId } from "@/lib/crypto";
 import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { refundSchema } from "@/lib/validation";
 import { badRequest, conflict } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 import { getRefundPolicy } from "@/lib/config";
 import { refundRequiresApproval } from "@/lib/refunds";
 import { auditActor, insertAuditLog } from "@/lib/services/audit";
@@ -15,7 +15,7 @@ import {
 } from "@/lib/services/refunds";
 
 export const GET = apiRoute(async (request) => {
-  await requireAdmin(request);
+  await requireAdminCapability(request, "refunds");
   const db = await getDb();
   const policy = await getRefundPolicy();
   const status = new URL(request.url).searchParams.get("status");
@@ -51,7 +51,7 @@ export const GET = apiRoute(async (request) => {
 
 export const POST = apiRoute(async (request) => {
   assertSameOrigin(request);
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminCapability(request, "refunds");
   const input = await readJson(request, refundSchema);
   const db = await getDb();
   const policy = await getRefundPolicy();

@@ -3,12 +3,12 @@ import { getDb } from "@/lib/db";
 import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { reviewModerationSchema } from "@/lib/validation";
 import { notFound } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 import { refreshProductRating } from "@/lib/services/catalog";
 import { auditActor, recordAudit } from "@/lib/services/audit";
 
 export const GET = apiRoute(async (request) => {
-  await requireAdmin(request);
+  await requireAdminCapability(request, "cms");
   const status = new URL(request.url).searchParams.get("status");
   const filter = status && ["pending", "published", "rejected"].includes(status) ? status : null;
   const db = await getDb();
@@ -39,7 +39,7 @@ export const GET = apiRoute(async (request) => {
 
 export const PATCH = apiRoute(async (request) => {
   assertSameOrigin(request);
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminCapability(request, "cms");
   const input = await readJson(
     request,
     reviewModerationSchema.extend({ reviewId: z.string().min(3).max(80) }),

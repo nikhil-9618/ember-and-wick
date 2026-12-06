@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { apiRoute, getSearchParams } from "@/lib/http";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 
 function csvCell(value: unknown): string {
   const text = value === null || value === undefined ? "" : String(value);
@@ -17,7 +17,7 @@ function dateBound(value: string | null, fallback: string): string {
  * server from the database so no customer data is trusted from the browser.
  */
 export const GET = apiRoute(async (request) => {
-  await requireAdmin(request);
+  await requireAdminCapability(request, "reports");
   const params = getSearchParams(request.url);
   const from = dateBound(params.get("from"), new Date(Date.now() - 30 * 86400000).toISOString());
   const toRaw = params.get("to");

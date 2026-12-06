@@ -4,11 +4,11 @@ import { getDashboard } from "@/lib/services/analytics";
 import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Admin dashboard", robots: { index: false, follow: false } };
 
 export default async function AdminDashboardPage() {
-  await requireAdminPage();
+  await requireCapabilityPage("dashboard", "read");
   const data = await getDashboard();
   const maxRevenue = Math.max(1, ...data.daily.map((day) => day.revenue));
   const statusCount = (status: string) => data.orderCounts.find((row) => row.status === status)?.count ?? 0;

@@ -6,11 +6,11 @@ import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABELS, nextStatuses } from "@/lib/orders";
 import { OrderStatusForm } from "@/components/admin/order-status-form";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Order detail", robots: { index: false, follow: false } };
 
 export default async function AdminOrderPage({ params }: { params: Promise<{ number: string }> }) {
-  await requireAdminPage();
+  await requireCapabilityPage("orders", "read");
   const { number } = await params;
   const order = await getOrderForAdmin(number);
   if (!order) notFound();

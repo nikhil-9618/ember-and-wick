@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { randomId } from "@/lib/crypto";
 import { getDb, isDuplicateKeyError } from "@/lib/db";
-import { backWith, field, intField, optionalField, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, field, intField, optionalField, requireCapabilityPage } from "@/lib/admin-guard";
 import { recordAudit } from "@/lib/services/audit";
 
 function slugify(value: string): string {
@@ -15,7 +15,7 @@ function slugify(value: string): string {
 }
 
 export async function createCollectionAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/collections");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/collections");
   const name = field(formData, "name");
   if (name.length < 2) backWith("/admin/collections", "error", "A collection needs a name of at least 2 characters.");
 
@@ -52,7 +52,7 @@ export async function createCollectionAction(formData: FormData) {
 }
 
 export async function updateCollectionAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/collections");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/collections");
   const id = field(formData, "id");
   const name = field(formData, "name");
   if (!id || name.length < 2) backWith("/admin/collections", "error", "A collection needs a name of at least 2 characters.");
@@ -88,7 +88,7 @@ export async function updateCollectionAction(formData: FormData) {
 }
 
 export async function deleteCollectionAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/collections");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/collections");
   const id = field(formData, "id");
   const db = await getDb();
   const existing = await db.categories.findOne({ _id: id });

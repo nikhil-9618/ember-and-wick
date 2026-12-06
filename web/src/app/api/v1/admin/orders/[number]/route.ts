@@ -2,7 +2,7 @@ import { getDb } from "@/lib/db";
 import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { adminOrderPatchSchema } from "@/lib/validation";
 import { ApiError, notFound } from "@/lib/errors";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminCapability } from "@/lib/auth";
 import { canTransition, ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
 import { getOrderForAdmin } from "@/lib/services/orders";
 import { releaseOrder } from "@/lib/services/checkout";
@@ -11,7 +11,7 @@ import { insertStatusHistory } from "@/lib/history";
 import { auditActor, insertAuditLog } from "@/lib/services/audit";
 
 export const GET = apiRoute<{ params: Promise<{ number: string }> }>(async (request, { params }) => {
-  await requireAdmin(request);
+  await requireAdminCapability(request, "order_status");
   const { number } = await params;
   const order = await getOrderForAdmin(number);
   if (!order) throw notFound("Order not found.");
@@ -20,7 +20,7 @@ export const GET = apiRoute<{ params: Promise<{ number: string }> }>(async (requ
 
 export const PATCH = apiRoute<{ params: Promise<{ number: string }> }>(async (request, { params }) => {
   assertSameOrigin(request);
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminCapability(request, "order_status");
   const { number } = await params;
   const input = await readJson(request, adminOrderPatchSchema);
   const db = await getDb();

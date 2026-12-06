@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
-import { backWith, boolField, field, intField, optionalField, requireAdminPage } from "@/lib/admin-guard";
+import { backWith, boolField, field, intField, optionalField, requireCapabilityPage } from "@/lib/admin-guard";
 import { createBanner, deleteBanner, updateBanner } from "@/lib/services/content";
 import { recordAudit } from "@/lib/services/audit";
 
 export async function createBannerAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/banners");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/banners");
   const title = field(formData, "title");
   const message = field(formData, "message");
   if (title.length < 2) backWith("/admin/banners", "error", "A banner needs a title.");
@@ -34,7 +34,7 @@ export async function createBannerAction(formData: FormData) {
 }
 
 export async function updateBannerAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/banners");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/banners");
   const id = field(formData, "id");
   const title = field(formData, "title");
   const message = field(formData, "message");
@@ -62,7 +62,7 @@ export async function updateBannerAction(formData: FormData) {
 }
 
 export async function toggleBannerAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/banners");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/banners");
   const id = field(formData, "id");
   const db = await getDb();
   const banner = await db.banners.findOne({ _id: id });
@@ -85,7 +85,7 @@ export async function toggleBannerAction(formData: FormData) {
 }
 
 export async function deleteBannerAction(formData: FormData) {
-  const admin = await requireAdminPage("/admin/banners");
+  const admin = await requireCapabilityPage("cms", "write", "/admin/banners");
   const id = field(formData, "id");
   const db = await getDb();
   const banner = await db.banners.findOne({ _id: id });

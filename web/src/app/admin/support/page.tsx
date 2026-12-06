@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import { messageFrom } from "@/lib/admin-guard";
 import { setSupportStatusAction } from "./actions";
 
-import { requireAdminPage } from "@/lib/admin-guard";
+import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Support", robots: { index: false, follow: false } };
 
 const FILTERS = ["new", "read", "archived", "all"] as const;
@@ -14,7 +14,7 @@ export default async function AdminSupportPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string; status?: string }>;
 }) {
-  await requireAdminPage();
+  await requireCapabilityPage("support", "read");
   const params = await searchParams;
   const flash = messageFrom(params);
   const filter = FILTERS.includes((params.status ?? "new") as any) ? (params.status ?? "new") : "new";
