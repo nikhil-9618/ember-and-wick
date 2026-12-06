@@ -129,8 +129,16 @@ per-role value limits for cancellation and refund requests (marked `L` in the ma
 | EW-09 | Unpaid orders are released after 30 minutes by a lazy sweep on checkout and by a protected job (`/api/v1/jobs/expire-orders`, `CRON_SECRET`, daily Vercel cron), returning stock and coupon usage. | `web/src/lib/services/checkout.ts`, `web/src/app/api/v1/jobs/expire-orders/route.ts`, `web/vercel.json` |
 | EW-10 | Coupons carry `per_customer_limit` (default 1), checked before checkout and enforced with an atomic per-customer counter inside the order transaction; cancellation releases the counter. | `web/src/lib/documents.ts`, `web/src/lib/db.ts`, `web/src/lib/services/cart.ts`, `web/src/lib/services/checkout.ts`, `web/src/lib/validation.ts`, `web/src/app/api/v1/admin/coupons/route.ts`, `web/src/lib/bootstrap.ts` |
 
-Checks: `npx tsc --noEmit` exit 0, `npx vitest run` 91/91 in 11 files (including `redirect.test.ts`), `npx next build` exit 0.
+Checks: `npx tsc --noEmit` exit 0, `npx vitest run` 100/100 in 13 files (including
+`redirect.test.ts`, `webhooks.test.ts` and `coupons.test.ts`), `npx next build` exit 0.
 
-Not fixed here: a live database that still holds the old demo accounts must be purged with
-`node scripts/purge-demo-accounts.mjs` using its `MONGODB_URI`; TOTP second factor, the claims
-workflow and per-role value limits remain open.
+Tests now pin the decision logic behind four of the fixes: `webhookEventDisposition`
+(retry `failed`/`received`, ignore only `processed`/`ignored`), `cumulativeRefundNeedsApproval`
+(split refunds still cross the threshold), `couponLimitReached` (per-customer cap, `null` =
+uncapped) and `otpAttemptsRemaining` (five attempts, never negative).
+
+Live cleanup done on 6 December: the three published demo passwords were rotated through
+`/api/v1/auth/password`, which also ended every other session for those accounts. All three old
+passwords now return 401. The accounts still exist in the production database, so deletion (not
+just credential rotation) still needs `node scripts/purge-demo-accounts.mjs` with its
+`MONGODB_URI`; TOTP second factor, the claims workflow and per-role value limits remain open.

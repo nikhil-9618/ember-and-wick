@@ -1,6 +1,7 @@
 import { withTransaction } from "../db";
 import { ApiError, badRequest, conflict, notFound, outOfStock } from "../errors";
 import { computeCouponDiscount, computeTotals, type Totals } from "../money";
+import { couponLimitReached } from "../coupons";
 import { newId, orderNumber } from "../orders";
 import { SYSTEM_ACTOR, type StatusActor } from "../history";
 import { insertInventoryMovement } from "./inventory";
@@ -122,7 +123,7 @@ async function resolveCoupon(
   }
   if (coupon.per_customer_limit !== null) {
     const used = await perCustomerCouponUses(store, coupon.id, userId);
-    if (used >= coupon.per_customer_limit) {
+    if (couponLimitReached(used, coupon.per_customer_limit)) {
       throw badRequest("You have already used this coupon the maximum number of times.");
     }
   }

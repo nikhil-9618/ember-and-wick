@@ -33,6 +33,19 @@ export function refundRequiresApproval(amount: number, thresholdPaise: number): 
   return thresholdPaise > 0 && amount >= thresholdPaise;
 }
 
+/**
+ * The threshold applies to everything refunded on the order so far, so splitting
+ * one large refund into sub-threshold requests cannot skip the second approver
+ * (EW-04).
+ */
+export function cumulativeRefundNeedsApproval(
+  alreadyRefunded: number,
+  amount: number,
+  thresholdPaise: number,
+): boolean {
+  return refundRequiresApproval(alreadyRefunded + amount, thresholdPaise);
+}
+
 export type RefundApprovalCheck =
   | { ok: true }
   | { ok: false; code: "not_pending" | "self_approval"; message: string };

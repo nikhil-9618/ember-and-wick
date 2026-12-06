@@ -6,6 +6,7 @@ import { createRazorpayOrder, verifyPaymentSignature, verifyWebhookSignature } f
 import { releaseOrder } from "./checkout";
 import { insertNotification } from "./notify";
 import { insertStatusHistory } from "../history";
+import { webhookEventDisposition } from "../webhooks";
 import type { StatusActor } from "../history";
 
 interface OrderRow {
@@ -367,7 +368,9 @@ export async function handleRazorpayWebhook(
     // Only a settled event is ignored. A failed or never-processed one is
     // retried, so a provider retry after a transient error is not silently
     // dropped as a duplicate (EW-05).
-    if (existing && (existing.status === "processed" || existing.status === "ignored")) {
+    // Only a settled event is ignored here; a failed or never-processed one
+    // falls through and is retried (EW-05).
+    if (webhookEventDisposition(existing) === "ignore") {
       return { status: 200, body: { received: true, outcome: "duplicate_ignored" } };
     }
     await db.webhook_events.updateOne(

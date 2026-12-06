@@ -10,6 +10,7 @@ import {
   isOtpExpired,
   matchesOtp,
   otpExpiryFrom,
+  otpAttemptsRemaining,
   OTP_MAX_ATTEMPTS,
   OTP_TTL_SECONDS,
 } from "../otp";
@@ -129,7 +130,7 @@ export async function resetPassword(input: {
 
   const submitted = await hashOtpCode(challenge._id, input.code);
   if (!matchesOtp(challenge.code_hash, submitted)) {
-    const remaining = OTP_MAX_ATTEMPTS - challenge.attempts;
+    const remaining = otpAttemptsRemaining(challenge.attempts);
     throw unauthenticated(
       remaining > 0
         ? `${GENERIC_CODE_ERROR} ${remaining} attempt${remaining === 1 ? "" : "s"} left.`

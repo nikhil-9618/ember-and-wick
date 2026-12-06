@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_REFUND_APPROVAL_THRESHOLD_PAISE,
   checkRefundApproval,
+  cumulativeRefundNeedsApproval,
   refundApprovalThreshold,
   refundRequiresApproval,
 } from "./refunds";
@@ -30,6 +31,21 @@ describe("refund approval threshold", () => {
 
   it("treats a zero threshold as disabled", () => {
     expect(refundRequiresApproval(10_000_000, 0)).toBe(false);
+  });
+
+  it("applies the threshold to cumulative refunds on an order", () => {
+    // A ₹5,000 order refunded in two ₹3,000 and ₹2,000 pieces is still at the
+    // threshold once the second piece is added, so it needs a second approver.
+    expect(cumulativeRefundNeedsApproval(0, 300_000, 500_000)).toBe(false);
+    expect(cumulativeRefundNeedsApproval(300_000, 200_000, 500_000)).toBe(true);
+    // Even many small slices eventually cross the line.
+    let already = 0;
+    let approvals = 0;
+    for (let i = 0; i < 10; i += 1) {
+      if (cumulativeRefundNeedsApproval(already, 100_000, 500_000)) approvals += 1;
+      already += 100_000;
+    }
+    expect(approvals).toBe(6);
   });
 });
 

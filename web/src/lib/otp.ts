@@ -28,6 +28,12 @@ export function matchesOtp(hash: string, submittedHash: string): boolean {
   return timingSafeEqual(hash, submittedHash);
 }
 
+/** Attempts left after the stored count, never negative. */
+export function otpAttemptsRemaining(attempts: number, max: number = OTP_MAX_ATTEMPTS): number {
+  if (!Number.isFinite(attempts)) return 0;
+  return Math.max(0, max - Math.max(0, Math.trunc(attempts)));
+}
+
 export function otpExpiryFrom(now: Date = new Date()): string {
   return new Date(now.getTime() + OTP_TTL_SECONDS * 1000).toISOString();
 }

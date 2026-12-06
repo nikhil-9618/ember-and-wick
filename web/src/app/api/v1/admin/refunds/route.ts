@@ -5,7 +5,7 @@ import { refundSchema } from "@/lib/validation";
 import { badRequest, conflict } from "@/lib/errors";
 import { requireAdminCapability } from "@/lib/auth";
 import { getRefundPolicy } from "@/lib/config";
-import { refundRequiresApproval } from "@/lib/refunds";
+import { cumulativeRefundNeedsApproval } from "@/lib/refunds";
 import { auditActor, insertAuditLog } from "@/lib/services/audit";
 import {
   executeRefund,
@@ -82,7 +82,11 @@ export const POST = apiRoute(async (request) => {
   // this request alone: splitting one large refund into sub-threshold requests
   // must not avoid the second approver (EW-04).
   const cumulativeRefunded = alreadyRefunded + input.amount;
-  const needsApproval = refundRequiresApproval(cumulativeRefunded, policy.approvalThresholdPaise);
+  const needsApproval = cumulativeRefundNeedsApproval(
+    alreadyRefunded,
+    input.amount,
+    policy.approvalThresholdPaise,
+  );
   const refundId = randomId("ref");
   const now = new Date().toISOString();
   const amountLabel = `₹${(input.amount / 100).toFixed(2)}`;
