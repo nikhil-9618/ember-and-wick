@@ -3,8 +3,10 @@ import { getDb } from "@/lib/db";
 import { messageFrom } from "@/lib/admin-guard";
 import { getCurrentUser } from "@/lib/auth";
 import {
+  approveStaffGrantAction,
   changeStaffRoleAction,
   createStaffAction,
+  rejectStaffGrantAction,
   removeStaffAction,
   revokeStaffSessionsAction,
 } from "./actions";
@@ -52,6 +54,10 @@ export default async function AdminStaffPage({
     if (!session.revoked_at && session.expires_at > now) entry.active += 1;
   }
 
+  const grants = (await db.staff_grants
+    .find({ status: "pending" })
+    .sort({ created_at: 1 })
+    .toArray()) as any[];
   const currentUser = await getCurrentUser();
 
   return (
@@ -173,6 +179,60 @@ export default async function AdminStaffPage({
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="mt-10" aria-labelledby="grants-heading">
+        <h2 id="grants-heading" className="text-lg">
+          Super Admin approvals ({grants.length})
+        </h2>
+        <p className="mt-1 text-sm text-ink-soft">
+          Granting Super Admin is a second-person decision: the person who requested it cannot approve
+          it, so one session cannot create the identity it then approves refunds with.
+        </p>
+        {grants.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-soft">Nothing is waiting for approval.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {grants.map((grant) => (
+              <li
+                key={grant._id}
+                className="flex flex-wrap items-center justify-between gap-3 border border-line px-3 py-2 text-sm"
+              >
+                <span>
+                  {grant.kind === "create" ? "Create" : "Promote"} <strong>{grant.email}</strong> to
+                  Super Admin
+                  <span className="block text-xs text-ink-soft">
+                    requested {new Date(grant.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                  </span>
+                </span>
+                {grant.requested_by === me.id ? (
+                  <span className="text-xs text-ink-soft">waiting for another Super Admin</span>
+                ) : (
+                  <span className="flex items-center gap-3">
+                    <form action={approveStaffGrantAction}>
+                      <input type="hidden" name="id" value={grant._id} />
+                      <button
+                        type="submit"
+                        className="bg-ink px-3 py-1 text-xs text-ivory hover:bg-clay-dark"
+                      >
+                        Approve
+                      </button>
+                    </form>
+                    <form action={rejectStaffGrantAction}>
+                      <input type="hidden" name="id" value={grant._id} />
+                      <button
+                        type="submit"
+                        className="text-xs uppercase tracking-wider text-clay-dark hover:underline"
+                      >
+                        Reject
+                      </button>
+                    </form>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="mt-10" aria-labelledby="matrix-heading">

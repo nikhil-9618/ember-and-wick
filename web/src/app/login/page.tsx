@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/redirect";
 import { AuthForm } from "@/components/auth/auth-form";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -12,7 +13,7 @@ export default async function LoginPage({
 }) {
   const { next } = await searchParams;
   const user = await getCurrentUser().catch(() => null);
-  if (user) redirect(next && next.startsWith("/") ? next : "/account");
+  if (user) redirect(safeNext(next));
 
   return (
     <div className="shell flex min-h-[60vh] items-center justify-center py-16">
@@ -23,7 +24,7 @@ export default async function LoginPage({
           Sign in with the email and password you verified when you created your account.
         </p>
         <div className="mt-8">
-          <AuthForm mode="login" next={next && next.startsWith("/") ? next : "/account"} />
+          <AuthForm mode="login" next={safeNext(next)} />
         </div>
       </div>
     </div>

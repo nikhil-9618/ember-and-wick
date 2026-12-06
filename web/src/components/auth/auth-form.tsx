@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, errorMessage } from "@/lib/client/api";
+import { safeNext } from "@/lib/redirect";
 import { Icon } from "@/components/ui/icons";
 
 interface Props {
@@ -43,7 +44,7 @@ export function AuthForm({ mode, next }: Props) {
     return () => window.clearTimeout(timer);
   }, [resendIn]);
 
-  const target = next.startsWith("/") ? next : "/account";
+  const target = safeNext(next);
 
   function handleError(issue: unknown) {
     const withDetails = issue as { details?: { path: string; message: string }[] };

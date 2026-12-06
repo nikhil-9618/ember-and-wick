@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/redirect";
 import { AuthForm } from "@/components/auth/auth-form";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -12,7 +13,7 @@ export default async function RegisterPage({
 }) {
   const { next } = await searchParams;
   const user = await getCurrentUser().catch(() => null);
-  if (user) redirect(next && next.startsWith("/") ? next : "/account");
+  if (user) redirect(safeNext(next));
 
   return (
     <div className="shell flex min-h-[60vh] items-center justify-center py-16">
@@ -24,7 +25,7 @@ export default async function RegisterPage({
           across your phone and laptop.
         </p>
         <div className="mt-8">
-          <AuthForm mode="register" next={next && next.startsWith("/") ? next : "/account"} />
+          <AuthForm mode="register" next={safeNext(next)} />
         </div>
       </div>
     </div>

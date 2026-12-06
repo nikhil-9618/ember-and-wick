@@ -1,6 +1,5 @@
 import { getDb } from "@/lib/db";
 import { apiRoute, json } from "@/lib/http";
-import { getPaymentConfig } from "@/lib/config";
 
 export const GET = apiRoute(async () => {
   const started = Date.now();
@@ -11,13 +10,14 @@ export const GET = apiRoute(async () => {
   } catch {
     database = "unavailable";
   }
-  const payments = await getPaymentConfig();
   const healthy = database === "ok";
+  // The public health check must not reveal which payment provider is active or
+  // whether the test switch is on (EW-02): an operator reads that at
+  // /admin/settings, and only the database readiness is public.
   return json(
     {
       status: healthy ? "ok" : "degraded",
       database,
-      payments: payments.mode,
       latencyMs: Date.now() - started,
       time: new Date().toISOString(),
     },

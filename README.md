@@ -29,15 +29,14 @@ node scripts/seed.mjs           # 6 products, 4 categories, coupons, demo users
 npm run dev                     # http://localhost:3000
 ```
 
-Demo accounts (local development only):
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `admin@emberandwick.in` | `AdminPass123!` |
-| Customer | `customer@example.com` | `Customer123!` |
+Local demo accounts are opt-in and have no default password. Set `SEED_DEMO_ACCOUNTS=1` and
+provide your own `DEMO_ADMIN_PASSWORD`, `DEMO_MANAGER_PASSWORD` and `DEMO_CUSTOMER_PASSWORD`:
+nothing is created without them, and a production runtime never creates demo accounts at all.
+`node scripts/purge-demo-accounts.mjs` deletes them and ends their sessions.
 
 Copy `web/.env.example` to `web/.env.local` and fill in what you need. For payments without real
-keys, set `PAYMENT_PROVIDER=test` locally.
+keys, set `PAYMENT_PROVIDER=test` and `ALLOW_TEST_PAYMENTS=1` locally; the test mode is accepted
+only when `NODE_ENV` is exactly `development`.
 
 Mobile:
 

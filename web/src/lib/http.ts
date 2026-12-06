@@ -90,9 +90,31 @@ export function assertSameOrigin(request: Request): void {
   if (!host || originHost !== host) throw forbidden("Cross-origin request blocked.");
 }
 
+/**
+ * The client address, read only from a header a trusted proxy sets (EW-06).
+ *
+ * `cf-connecting-ip` is trusted only when TRUSTED_PROXY=cloudflare says this
+ * deployment is behind Cloudflare. Otherwise the rightmost `x-forwarded-for` hop
+ * is used, because that is the one the platform proxy appended; the leftmost hop
+ * is whatever the client sent and can be forged on every request. When neither
+ * header is present, all callers share one bucket rather than none.
+ */
 export function clientIp(request: Request): string {
-  const forwarded = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]!.trim();
+  if ((process.env.TRUSTED_PROXY ?? "").toLowerCase() === "cloudflare") {
+    const cloudflare = request.headers.get("cf-connecting-ip");
+    if (cloudflare && cloudflare.trim()) return cloudflare.trim();
+  }
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const hops = forwarded
+      .split(",")
+      .map((hop) => hop.trim())
+      .filter(Boolean);
+    const last = hops[hops.length - 1];
+    if (last) return last;
+  }
+  const real = request.headers.get("x-real-ip");
+  if (real && real.trim()) return real.trim();
   return "unknown";
 }
 

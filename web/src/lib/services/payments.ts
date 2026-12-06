@@ -354,14 +354,26 @@ export async function handleRazorpayWebhook(
       event_type: eventType,
       status: "received",
       error: null,
+      attempts: 1,
       created_at: now,
       processed_at: null,
     } as any);
   } catch (error) {
-    if (isDuplicateKeyError(error)) {
+    if (!isDuplicateKeyError(error)) throw error;
+    const existing = (await db.webhook_events.findOne({
+      provider: "razorpay",
+      event_id: eventId,
+    })) as any;
+    // Only a settled event is ignored. A failed or never-processed one is
+    // retried, so a provider retry after a transient error is not silently
+    // dropped as a duplicate (EW-05).
+    if (existing && (existing.status === "processed" || existing.status === "ignored")) {
       return { status: 200, body: { received: true, outcome: "duplicate_ignored" } };
     }
-    throw error;
+    await db.webhook_events.updateOne(
+      { provider: "razorpay", event_id: eventId },
+      { $set: { status: "received", error: null }, $inc: { attempts: 1 } },
+    );
   }
 
   let outcome = "ignored";

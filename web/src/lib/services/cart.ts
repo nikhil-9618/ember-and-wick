@@ -37,6 +37,7 @@ export interface CouponRow extends CouponLike {
   is_active: number;
   usage_limit: number | null;
   used_count: number;
+  per_customer_limit: number | null;
 }
 
 async function hydrateCart(store: Store, cartId: string): Promise<CartSummary> {
@@ -182,6 +183,7 @@ export async function findCoupon(code: string): Promise<CouponRow | null> {
     is_active: row.is_active,
     usage_limit: row.usage_limit,
     used_count: row.used_count,
+    per_customer_limit: (row as any).per_customer_limit ?? 1,
   };
 }
 
@@ -245,5 +247,6 @@ export async function findCouponWith(store: Store, code: string): Promise<Coupon
     is_active: row.is_active,
     usage_limit: row.usage_limit,
     used_count: row.used_count,
+    per_customer_limit: (row as any).per_customer_limit ?? 1,
   };
 }

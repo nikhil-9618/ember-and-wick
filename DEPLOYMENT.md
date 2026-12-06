@@ -86,8 +86,10 @@ Set these in the Sites panel (Preview and Production separately), never in the r
 | `RAZORPAY_KEY_ID` | yes (live) | Razorpay key id; also used by the browser modal |
 | `RAZORPAY_KEY_SECRET` | yes (live) | Server-side signing; never exposed |
 | `RAZORPAY_WEBHOOK_SECRET` | yes | Webhook HMAC verification |
-| `PAYMENT_PROVIDER` | no | `test` for the automated suite only, and it is refused when `NODE_ENV=production`. Omit it in a real store: with the Razorpay keys present the mode is `razorpay` |
-| `SEED_DEMO_ACCOUNTS` | demo only | `1` also creates the demo accounts on a database that already has users; a database with no users at all, or one bootstrapped with `BOOTSTRAP_DB=1`, gets them on its first request |
+| `PAYMENT_PROVIDER` | no | `test` for the automated suite only. It is accepted only with `ALLOW_TEST_PAYMENTS=1` and `NODE_ENV=development`; anything else is refused, and the public health check no longer reports the mode |
+| `ALLOW_TEST_PAYMENTS` | no | `1` is required for `PAYMENT_PROVIDER=test`. Unset means the test route does not exist |
+| `SEED_DEMO_ACCOUNTS` | demo only | `1` creates demo accounts only when the three `DEMO_*_PASSWORD` variables are also set; it never runs in production |
+| `TRUSTED_PROXY` | no | `cloudflare` makes `clientIp` trust `cf-connecting-ip`; otherwise only the platform-appended `x-forwarded-for` hop is used |
 | `RESEND_API_KEY` or `BREVO_API_KEY` | yes | Free-tier email delivery for sign-up verification codes; without one, sign-up returns 503 |
 | `OTP_FROM_EMAIL` | yes | Sender address **on the store's own domain**, e.g. `no-reply@emberandwick.com`, authenticated with the provider. Personal mailboxes (gmail/outlook/yahoo and friends) are rejected at runtime with `503 email_not_configured` |
 | `EMAIL_FROM_NAME` | no | Display name on the envelope, defaults to `Ember & Wick` |
@@ -125,15 +127,13 @@ sender. Payments have no simulated path outside `test` mode: an order is marked 
 verified Razorpay capture, so without live keys checkout pauses with a clear message instead of
 pretending to charge.
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `admin@emberandwick.in` | `AdminPass123!` |
-| Second admin (approves refunds at/above the threshold) | `manager@emberandwick.in` | `ManagerPass123!` |
-| Customer | `customer@example.com` | `Customer123!` |
-
-These accounts are created on the first request against a database that has no users, and
-`SEED_DEMO_ACCOUNTS=1` recreates any that are missing. Remove the variable and change or delete
-the accounts before the store takes real orders.
+There are no published demo credentials. A local or preview database can create the demo accounts
+only when `SEED_DEMO_ACCOUNTS=1` is set together with your own `DEMO_ADMIN_PASSWORD`,
+`DEMO_MANAGER_PASSWORD` and `DEMO_CUSTOMER_PASSWORD`; the source contains no fallback password,
+and a production runtime refuses to create them. `node scripts/purge-demo-accounts.mjs` deletes the
+three accounts and their sessions. The live store currently still has demo accounts created by an
+older build: purge them there once you have the database URI, and rotate any password that was
+published before this change.
 
 ### Going live
 
@@ -142,7 +142,8 @@ the accounts before the store takes real orders.
 2. Authenticate the store domain with the email provider (Brevo → Senders → Domains, which publishes
    the DKIM/SPF records), then set `BREVO_API_KEY` and `OTP_FROM_EMAIL=no-reply@<store-domain>`.
    Without a domain sender, sign-up is refused with a clear message.
-3. Delete the demo users and rotate `BOOTSTRAP_ADMIN_PASSWORD`.
+3. Delete the demo users (`node scripts/purge-demo-accounts.mjs`) and rotate
+   `BOOTSTRAP_ADMIN_PASSWORD`.
 4. Point the Razorpay webhook at `https://<domain>/api/v1/payments/webhook`.
 
 ### Verification after deploy

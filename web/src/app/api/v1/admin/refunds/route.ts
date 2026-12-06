@@ -78,7 +78,11 @@ export const POST = apiRoute(async (request) => {
   const refundable = order.total - alreadyRefunded;
   if (input.amount > refundable) throw badRequest(`You can refund at most ₹${(refundable / 100).toFixed(2)} on this order.`);
 
-  const needsApproval = refundRequiresApproval(input.amount, policy.approvalThresholdPaise);
+  // The threshold applies to everything refunded on the order so far, not to
+  // this request alone: splitting one large refund into sub-threshold requests
+  // must not avoid the second approver (EW-04).
+  const cumulativeRefunded = alreadyRefunded + input.amount;
+  const needsApproval = refundRequiresApproval(cumulativeRefunded, policy.approvalThresholdPaise);
   const refundId = randomId("ref");
   const now = new Date().toISOString();
   const amountLabel = `₹${(input.amount / 100).toFixed(2)}`;
@@ -105,6 +109,7 @@ export const POST = apiRoute(async (request) => {
       detail: {
         orderId: order.id,
         amount: input.amount,
+        cumulativeRefunded,
         reason: input.reason,
         approvalThresholdPaise: policy.approvalThresholdPaise,
       },

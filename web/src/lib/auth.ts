@@ -8,7 +8,8 @@ import { recordAudit } from "./services/audit";
 
 export const SESSION_COOKIE = "ew_session";
 const SESSION_TTL_DAYS = 30;
-const SESSION_TTL_MS = SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+/** Staff sessions are short: a leaked operator token stops working in a day. */
+const STAFF_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 export type { Role, StaffRole } from "./permissions";
 
@@ -41,7 +42,10 @@ export async function createSession(
   const token = randomToken(32);
   const sessionId = await sha256Hex(token);
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+  // A customer keeps a 30-day session; a staff account gets a short one (EW-08).
+  const account = await db.users.findOne({ _id: userId });
+  const ttlMs = account && isStaffRole(account.role) ? STAFF_SESSION_TTL_MS : SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+  const expiresAt = new Date(now.getTime() + ttlMs).toISOString();
 
   await db.sessions.deleteMany({
     user_id: userId,

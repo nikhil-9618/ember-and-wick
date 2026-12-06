@@ -44,6 +44,9 @@ export const POST = apiRoute(async (request) => {
       min_subtotal: input.minSubtotal,
       max_discount: input.maxDiscount ?? null,
       usage_limit: input.usageLimit ?? null,
+      // Every code carries a per-customer limit; a new coupon allows one
+      // redemption per customer unless the operator asks for more (EW-10).
+      per_customer_limit: input.perCustomerLimit ?? 1,
       used_count: 0,
       starts_at: input.startsAt ?? null,
       ends_at: input.endsAt ?? null,

@@ -100,7 +100,18 @@ export async function resolveAddress(userId: string, input: CheckoutInput): Prom
   };
 }
 
-async function resolveCoupon(store: any, code: string, subtotal: number): Promise<{ coupon: CouponRow; discount: number }> {
+/** How often this customer has already used this coupon (EW-10). */
+async function perCustomerCouponUses(store: any, couponId: string, userId: string): Promise<number> {
+  const row = await store.coupon_redemptions.findOne({ _id: `${couponId}:${userId}` });
+  return row ? (row as any).used : 0;
+}
+
+async function resolveCoupon(
+  store: any,
+  code: string,
+  subtotal: number,
+  userId: string,
+): Promise<{ coupon: CouponRow; discount: number }> {
   const coupon = await findCouponWith(store, code);
   if (!coupon || coupon.is_active !== 1) throw badRequest("That coupon code isn't valid.");
   const now = new Date().toISOString();
@@ -109,23 +120,72 @@ async function resolveCoupon(store: any, code: string, subtotal: number): Promis
   if (coupon.usage_limit !== null && coupon.used_count >= coupon.usage_limit) {
     throw badRequest("That coupon has reached its usage limit.");
   }
+  if (coupon.per_customer_limit !== null) {
+    const used = await perCustomerCouponUses(store, coupon.id, userId);
+    if (used >= coupon.per_customer_limit) {
+      throw badRequest("You have already used this coupon the maximum number of times.");
+    }
+  }
   if (subtotal < coupon.min_subtotal) throw badRequest("Your cart doesn't meet this coupon's minimum order value.");
   const discount = computeCouponDiscount(coupon, subtotal);
   if (discount <= 0) throw badRequest("That coupon can't be applied to this order.");
   return { coupon, discount };
 }
 
+const PAYMENT_WINDOW_MINUTES = 30;
+
+/**
+ * Releases stock held by orders that never paid (EW-09).
+ *
+ * Stock is reserved when the order is created, so an abandoned order must not
+ * hold it forever. This runs from the cron route and lazily from checkout; the
+ * `settings` timestamp keeps it to at most once a minute, and a failure on one
+ * order never stops the sweep of the rest.
+ */
+export async function releaseExpiredOrders(limit = 50): Promise<number> {
+  const store = await (await import("../db")).getDb();
+  const now = Date.now();
+  const lock = await store.settings.findOne({ _id: "orders_expiry_sweep" });
+  const last = lock?.value ? new Date(lock.value).getTime() : 0;
+  if (Number.isFinite(last) && now - last < 60_000) return 0;
+  await store.settings.updateOne(
+    { _id: "orders_expiry_sweep" },
+    { $set: { value: new Date(now).toISOString() } },
+    { upsert: true },
+  );
+  const cutoff = new Date(now - PAYMENT_WINDOW_MINUTES * 60 * 1000).toISOString();
+  const rows = await store.orders
+    .find({ status: "pending_payment", placed_at: { $lt: cutoff } })
+    .limit(limit)
+    .toArray();
+  let released = 0;
+  for (const row of rows as any[]) {
+    try {
+      await releaseOrder(row._id, "cancelled", {
+        reason: "Payment window expired; stock released",
+      });
+      released += 1;
+    } catch {
+      // One order failing must not stop the sweep for every other order.
+    }
+  }
+  return released;
+}
+
 export async function quoteCheckout(
   userId: string,
   couponCode: string | undefined,
 ): Promise<{ items: CartLine[]; totals: Totals; couponApplied: string | null }> {
+  // Sweep before quoting so an abandoned order no longer hides stock from the
+  // customer who is trying to buy it now.
+  await releaseExpiredOrders().catch(() => {});
   const store = await (await import("../db")).getDb();
   const cart = await getCartWith(store, userId);
   if (cart.items.length === 0) throw badRequest("Your cart is empty.");
   let discount = 0;
   let applied: string | null = null;
   if (couponCode) {
-    const { coupon, discount: value } = await resolveCoupon(store, couponCode, cart.subtotal);
+    const { coupon, discount: value } = await resolveCoupon(store, couponCode, cart.subtotal, userId);
     discount = value;
     applied = coupon.code;
   }
@@ -143,6 +203,7 @@ export async function createOrder(
   input: CheckoutInput,
 ): Promise<CheckoutResult> {
   const paymentConfig = await getPaymentConfig();
+  await releaseExpiredOrders().catch(() => {});
   if (paymentConfig.mode === "unconfigured") {
     throw new ApiError("payment_not_configured", "Card and UPI payments are not configured yet. Nothing has been charged.", 503);
   }
@@ -161,7 +222,7 @@ export async function createOrder(
   let discount = 0;
   let coupon: CouponRow | null = null;
   if (input.couponCode) {
-    const resolved = await resolveCoupon(store, input.couponCode, cart.subtotal);
+    const resolved = await resolveCoupon(store, input.couponCode, cart.subtotal, userId);
     coupon = resolved.coupon;
     discount = resolved.discount;
   }
@@ -247,6 +308,25 @@ export async function createOrder(
           { $inc: { used_count: 1 } },
         );
         if ((res as any).modifiedCount !== 1) throw outOfStock("That coupon just reached its usage limit.");
+
+        // The per-customer counter is written in the same transaction and the
+        // limit is re-checked here, so two parallel orders cannot both pass the
+        // read above (EW-10).
+        if (coupon.per_customer_limit !== null) {
+          const key = `${coupon.id}:${userId}`;
+          const redemption = await tx.coupon_redemptions.findOneAndUpdate(
+            { _id: key },
+            {
+              $inc: { used: 1 },
+              $set: { coupon_id: coupon.id, user_id: userId, updated_at: now },
+              $setOnInsert: { created_at: now },
+            },
+            { upsert: true, returnDocument: "after" },
+          );
+          if ((redemption as any)?.used > coupon.per_customer_limit) {
+            throw badRequest("You have already used this coupon the maximum number of times.");
+          }
+        }
       }
     });
     created = true;
@@ -381,14 +461,20 @@ export async function releaseOrder(
     });
 
     if (order.coupon_code) {
-      await tx.coupons.updateOne(
-        { code: order.coupon_code },
-        { $inc: { used_count: -1 } },
-      );
-      // clamp at 0
       const c = await tx.coupons.findOne({ code: order.coupon_code });
-      if (c && (c as any).used_count < 0) {
-        await tx.coupons.updateOne({ code: order.coupon_code }, { $set: { used_count: 0 } });
+      if (c) {
+        await tx.coupons.updateOne(
+          { code: order.coupon_code, used_count: { $gt: 0 } },
+          { $inc: { used_count: -1 } },
+        );
+        // Release the customer's own counter too, so a cancelled unpaid order
+        // does not consume their allowance (EW-10).
+        if (order.user_id) {
+          await tx.coupon_redemptions.updateOne(
+            { _id: `${(c as any)._id}:${order.user_id}`, used: { $gt: 0 } },
+            { $inc: { used: -1 }, $set: { updated_at: now } },
+          );
+        }
       }
     }
   });

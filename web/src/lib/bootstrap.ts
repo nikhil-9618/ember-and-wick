@@ -156,6 +156,7 @@ async function seedCatalogue(store: Store): Promise<void> {
       min_subtotal: coupon.minSubtotal,
       max_discount: coupon.maxDiscount ?? null,
       usage_limit: coupon.usageLimit ?? null,
+      per_customer_limit: (coupon as any).perCustomerLimit ?? 1,
       used_count: 0,
       starts_at: null,
       ends_at: null,
@@ -222,26 +223,32 @@ async function seedCatalogue(store: Store): Promise<void> {
   );
 }
 
+/**
+ * Demo accounts exist for local development and the automated suite only.
+ *
+ * They are never created implicitly (EW-01): `SEED_DEMO_ACCOUNTS=1` must be set,
+ * every password must come from its environment variable, and a production
+ * runtime refuses to create them at all. No password has a default in the
+ * source, so reading this repository does not reveal a working login.
+ */
 const DEMO_ACCOUNTS = [
-  { id: "usr_admin", email: "admin@emberandwick.in", name: "Studio Admin", phone: "+91 80 4718 2200", role: "super_admin", passwordEnv: "DEMO_ADMIN_PASSWORD", fallbackPassword: "AdminPass123!" },
-  { id: "usr_manager", email: "manager@emberandwick.in", name: "Studio Manager", phone: "+91 80 4718 2201", role: "super_admin", passwordEnv: "DEMO_MANAGER_PASSWORD", fallbackPassword: "ManagerPass123!" },
-  { id: "usr_demo", email: "customer@example.com", name: "Aarav Menon", phone: "+91 98450 11223", role: "customer", passwordEnv: "DEMO_CUSTOMER_PASSWORD", fallbackPassword: "Customer123!" },
+  { id: "usr_admin", email: "admin@emberandwick.in", name: "Studio Admin", phone: "+91 80 4718 2200", role: "super_admin", passwordEnv: "DEMO_ADMIN_PASSWORD" },
+  { id: "usr_manager", email: "manager@emberandwick.in", name: "Studio Manager", phone: "+91 80 4718 2201", role: "super_admin", passwordEnv: "DEMO_MANAGER_PASSWORD" },
+  { id: "usr_demo", email: "customer@example.com", name: "Aarav Menon", phone: "+91 98450 11223", role: "customer", passwordEnv: "DEMO_CUSTOMER_PASSWORD" },
 ] as const;
 
 async function seedDemoAccounts(store: Store): Promise<void> {
-  const explicit =
-    (process.env.SEED_DEMO_ACCOUNTS ?? "") === "1" || (process.env.BOOTSTRAP_DB ?? "") === "1";
-  // A database with no users at all cannot be signed in to, so a fresh install
-  // gets the documented demo logins on its first request. An install that
-  // already has users is only touched when SEED_DEMO_ACCOUNTS=1 asks for it.
-  if (!explicit && (await store.users.countDocuments({})) > 0) return;
+  if ((process.env.SEED_DEMO_ACCOUNTS ?? "") !== "1") return;
+  if ((process.env.NODE_ENV ?? "production") === "production") return;
   const schema = await store.settings.findOne({ _id: "schema_version" });
   if (!schema?.value) return;
   const now = new Date().toISOString();
   for (const account of DEMO_ACCOUNTS) {
     const existing = await store.users.findOne({ _id: account.id });
     if (existing) continue;
-    const password = process.env[account.passwordEnv] ?? account.fallbackPassword;
+    const password = process.env[account.passwordEnv];
+    // No fallback password: a missing or weak variable skips the account.
+    if (!password || password.length < 8) continue;
     const hash = await hashPassword(password);
     await store.users.insertOne({
       _id: account.id,

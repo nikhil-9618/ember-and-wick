@@ -103,24 +103,33 @@ export async function resetPassword(input: {
     throw rateLimited("Too many code attempts. Please wait a few minutes and try again.");
   }
 
-  const challenge = await db.password_reset_challenges.findOne({ _id: input.challengeId });
-  if (!challenge || challenge.consumed_at) {
+  // The attempt is reserved atomically before the code is compared, so parallel
+  // guesses cannot all observe zero attempts. The filter enforces single use,
+  // expiry and the attempt ceiling in the same write (EW-06).
+  const challenge = (await db.password_reset_challenges.findOneAndUpdate(
+    {
+      _id: input.challengeId,
+      consumed_at: null,
+      expires_at: { $gt: new Date().toISOString() },
+      attempts: { $lt: OTP_MAX_ATTEMPTS },
+    },
+    { $inc: { attempts: 1 } },
+    { returnDocument: "after" },
+  )) as any;
+  if (!challenge) {
     throw unauthenticated(GENERIC_CODE_ERROR);
   }
-  if (isOtpExpired(challenge.expires_at)) {
-    throw unauthenticated(GENERIC_CODE_ERROR);
-  }
-  if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
-    throw unauthenticated(GENERIC_CODE_ERROR);
+
+  // An address-scoped bucket stops one inbox being ground down from many
+  // addresses or forged client-IP headers.
+  const emailLimit = await checkRateLimit(db, `password-reset:verify:email:${challenge.email}`, 20, 15 * 60);
+  if (!emailLimit.allowed) {
+    throw rateLimited("Too many code attempts. Please wait a few minutes and try again.");
   }
 
   const submitted = await hashOtpCode(challenge._id, input.code);
   if (!matchesOtp(challenge.code_hash, submitted)) {
-    await db.password_reset_challenges.updateOne(
-      { _id: challenge._id },
-      { $inc: { attempts: 1 } },
-    );
-    const remaining = OTP_MAX_ATTEMPTS - (challenge.attempts + 1);
+    const remaining = OTP_MAX_ATTEMPTS - challenge.attempts;
     throw unauthenticated(
       remaining > 0
         ? `${GENERIC_CODE_ERROR} ${remaining} attempt${remaining === 1 ? "" : "s"} left.`

@@ -113,3 +113,24 @@ Checks: `npx tsc --noEmit` exit 0, `npx vitest run` 87/87 in 10 files, `npx next
 Still open in this area: API-level 403 test per role (the suite talks HTTP only and needs a
 staff-management API or seeded role accounts), a claims submission/approval workflow UI, and
 per-role value limits for cancellation and refund requests (marked `L` in the matrix).
+
+## Security fixes for the ten problems (2 December report)
+
+| ID | Fix | Files |
+| --- | --- | --- |
+| EW-01 | Demo accounts are no longer seeded implicitly or in production; every password must come from `DEMO_*_PASSWORD` (no fallback in source); documented passwords removed from README/DEPLOYMENT; `scripts/purge-demo-accounts.mjs` deletes the accounts and their sessions. | `web/src/lib/bootstrap.ts`, `README.md`, `DEPLOYMENT.md`, `web/.env.example`, `web/scripts/purge-demo-accounts.mjs` |
+| EW-02 | Test payments now require `PAYMENT_PROVIDER=test` **and** `ALLOW_TEST_PAYMENTS=1` and `NODE_ENV=development`; the test route returns 404 unless that mode resolved; `/api/v1/health` no longer reports the payment mode. | `web/src/lib/config.ts`, `web/src/app/api/v1/payments/test-confirm/route.ts`, `web/src/app/api/v1/health/route.ts`, `.env.example` |
+| EW-03 | Creating a Super Admin, or promoting anyone to Super Admin, is stored as a pending grant and applied only when a *different* Super Admin approves it; requesting and approving are audited. | `web/src/app/admin/staff/actions.ts`, `web/src/app/admin/staff/page.tsx`, `web/src/lib/documents.ts`, `web/src/lib/db.ts` |
+| EW-04 | The refund threshold is applied to everything already refunded on the order plus this request, so splitting a refund no longer avoids approval; the cumulative amount is audited. | `web/src/app/api/v1/admin/refunds/route.ts` |
+| EW-05 | A webhook row that failed (or never settled) is retried on provider retry instead of being answered `duplicate_ignored`; attempts are counted. | `web/src/lib/services/payments.ts` |
+| EW-06 | OTP attempts are reserved atomically before the code is compared, single use and expiry are in the same filter, and an address-scoped bucket is added for sign-up and reset; `clientIp` trusts `cf-connecting-ip` only with `TRUSTED_PROXY=cloudflare` and otherwise uses the proxy-appended hop. | `web/src/lib/services/signup-otp.ts`, `web/src/lib/services/password-reset.ts`, `web/src/lib/http.ts` |
+| EW-07 | The `next` parameter is validated as an in-app path in all four places; `//host`, `/\host`, schemes and other origins fall back to `/account`. | `web/src/lib/redirect.ts`, `web/src/app/login/page.tsx`, `web/src/app/register/page.tsx`, `web/src/components/auth/auth-form.tsx` |
+| EW-08 | Staff sessions now last 12 hours (customers keep 30 days); staff roles come from the PRD §5 matrix. TOTP/hardware second factor is still open. | `web/src/lib/auth.ts` |
+| EW-09 | Unpaid orders are released after 30 minutes by a lazy sweep on checkout and by a protected job (`/api/v1/jobs/expire-orders`, `CRON_SECRET`, daily Vercel cron), returning stock and coupon usage. | `web/src/lib/services/checkout.ts`, `web/src/app/api/v1/jobs/expire-orders/route.ts`, `web/vercel.json` |
+| EW-10 | Coupons carry `per_customer_limit` (default 1), checked before checkout and enforced with an atomic per-customer counter inside the order transaction; cancellation releases the counter. | `web/src/lib/documents.ts`, `web/src/lib/db.ts`, `web/src/lib/services/cart.ts`, `web/src/lib/services/checkout.ts`, `web/src/lib/validation.ts`, `web/src/app/api/v1/admin/coupons/route.ts`, `web/src/lib/bootstrap.ts` |
+
+Checks: `npx tsc --noEmit` exit 0, `npx vitest run` 91/91 in 11 files (including `redirect.test.ts`), `npx next build` exit 0.
+
+Not fixed here: a live database that still holds the old demo accounts must be purged with
+`node scripts/purge-demo-accounts.mjs` using its `MONGODB_URI`; TOTP second factor, the claims
+workflow and per-role value limits remain open.

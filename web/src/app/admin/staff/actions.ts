@@ -43,6 +43,40 @@ export async function createStaffAction(formData: FormData) {
   const db = await getDb();
   const id = randomId("usr");
   const now = new Date().toISOString();
+
+  // Granting Super Admin is a second-person decision (EW-03): the request is
+  // stored and another Super Admin approves it, so one session cannot create
+  // the identity it then uses to approve its own refunds.
+  if (role === "super_admin") {
+    await db.staff_grants.insertOne({
+      _id: randomId("sgr"),
+      kind: "create",
+      email,
+      target_user_id: null,
+      name,
+      password_hash: await hashPassword(password),
+      role: "super_admin",
+      status: "pending",
+      requested_by: admin.id,
+      approved_by: null,
+      created_at: now,
+      decided_at: null,
+    } as any);
+    await recordAudit({
+      actor: { id: admin.id, email: admin.email },
+      action: "staff.grant_requested",
+      entityType: "user",
+      entityId: null,
+      summary: `Requested a new Super Admin account for ${email}`,
+    });
+    revalidatePath("/admin/staff");
+    backWith(
+      "/admin/staff",
+      "notice",
+      `Creating ${email} as Super Admin is waiting for a second Super Admin to approve it.`,
+    );
+  }
+
   try {
     await db.users.insertOne({
       _id: id,
@@ -98,6 +132,37 @@ export async function changeStaffRoleAction(formData: FormData) {
   });
   if (current === "super_admin" && superAdmins <= 1) {
     backWith("/admin/staff", "error", "The store needs at least one Super Admin.");
+  }
+
+  if (role === "super_admin" && current !== "super_admin") {
+    const now = new Date().toISOString();
+    await db.staff_grants.insertOne({
+      _id: randomId("sgr"),
+      kind: "role",
+      email: u.email,
+      target_user_id: id,
+      name: null,
+      password_hash: null,
+      role: "super_admin",
+      status: "pending",
+      requested_by: admin.id,
+      approved_by: null,
+      created_at: now,
+      decided_at: null,
+    } as any);
+    await recordAudit({
+      actor: { id: admin.id, email: admin.email },
+      action: "staff.grant_requested",
+      entityType: "user",
+      entityId: id,
+      summary: `Requested Super Admin access for ${u.email}`,
+    });
+    revalidatePath("/admin/staff");
+    backWith(
+      "/admin/staff",
+      "notice",
+      `${u.email} becomes Super Admin after a second Super Admin approves the request.`,
+    );
   }
 
   const now = new Date().toISOString();
@@ -156,6 +221,93 @@ export async function revokeStaffSessionsAction(formData: FormData) {
     "notice",
     `${result.modifiedCount} session(s) for ${(user as any).email} ended. They must sign in again.`,
   );
+}
+
+export async function approveStaffGrantAction(formData: FormData) {
+  const admin = await requireCapabilityPage("staff", "manage", "/admin/staff");
+  const id = field(formData, "id");
+  const db = await getDb();
+  const grant = await db.staff_grants.findOne({ _id: id });
+  if (!grant) backWith("/admin/staff", "error", "That request no longer exists.");
+  const g = grant as any;
+  if (g.status !== "pending") backWith("/admin/staff", "error", "That request was already decided.");
+  if (g.requested_by === admin.id) {
+    backWith("/admin/staff", "error", "A second Super Admin must approve this request.");
+  }
+
+  const now = new Date().toISOString();
+  if (g.kind === "create") {
+    const existing = await db.users.findOne({ email: g.email });
+    if (existing) backWith("/admin/staff", "error", "An account with that email already exists.");
+    await db.users.insertOne({
+      _id: randomId("usr"),
+      email: g.email,
+      password_hash: g.password_hash,
+      name: g.name,
+      phone: null,
+      role: "super_admin",
+      created_at: now,
+      updated_at: now,
+      email_verified_at: now,
+    } as any);
+  } else {
+    const user = await db.users.findOne({ _id: g.target_user_id });
+    if (!user) backWith("/admin/staff", "error", "That account no longer exists.");
+    await db.users.updateOne(
+      { _id: g.target_user_id },
+      { $set: { role: "super_admin", updated_at: now } },
+    );
+    await db.sessions.updateMany(
+      { user_id: g.target_user_id, revoked_at: null },
+      { $set: { revoked_at: now } },
+    );
+  }
+
+  const decided = await db.staff_grants.updateOne(
+    { _id: id, status: "pending" },
+    { $set: { status: "approved", approved_by: admin.id, decided_at: now } },
+  );
+  if ((decided as any).modifiedCount !== 1) {
+    backWith("/admin/staff", "error", "That request was already decided.");
+  }
+  await recordAudit({
+    actor: { id: admin.id, email: admin.email },
+    action: "staff.grant_approved",
+    entityType: "user",
+    entityId: g.target_user_id ?? null,
+    summary: `Approved Super Admin for ${g.email}`,
+    detail: { requestId: id, kind: g.kind, requested_by: g.requested_by },
+  });
+
+  revalidatePath("/admin/staff");
+  backWith("/admin/staff", "notice", `${g.email} is now a Super Admin.`);
+}
+
+export async function rejectStaffGrantAction(formData: FormData) {
+  const admin = await requireCapabilityPage("staff", "manage", "/admin/staff");
+  const id = field(formData, "id");
+  const db = await getDb();
+  const grant = await db.staff_grants.findOne({ _id: id });
+  if (!grant) backWith("/admin/staff", "error", "That request no longer exists.");
+  const g = grant as any;
+  if (g.status !== "pending") backWith("/admin/staff", "error", "That request was already decided.");
+
+  const now = new Date().toISOString();
+  await db.staff_grants.updateOne(
+    { _id: id, status: "pending" },
+    { $set: { status: "rejected", approved_by: admin.id, decided_at: now } },
+  );
+  await recordAudit({
+    actor: { id: admin.id, email: admin.email },
+    action: "staff.grant_rejected",
+    entityType: "user",
+    entityId: g.target_user_id ?? null,
+    summary: `Rejected Super Admin for ${g.email}`,
+    detail: { requestId: id, kind: g.kind },
+  });
+
+  revalidatePath("/admin/staff");
+  backWith("/admin/staff", "notice", `The request for ${g.email} was rejected.`);
 }
 
 export async function removeStaffAction(formData: FormData) {

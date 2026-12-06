@@ -131,6 +131,8 @@ export interface CouponDoc {
   max_discount: number | null;
   usage_limit: number | null;
   used_count: number;
+  /** How many times one customer may redeem this code; 1 by default. */
+  per_customer_limit: number | null;
   starts_at: string | null;
   ends_at: string | null;
   is_active: number;
@@ -271,6 +273,36 @@ export interface RateLimitDoc {
 export interface SettingDoc {
   _id: string;
   value: string;
+}
+
+/** One customer's redemption counter for one coupon (EW-10). */
+export interface CouponRedemptionDoc {
+  _id: string;
+  coupon_id: string;
+  user_id: string;
+  used: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * A second-person approval for granting Super Admin (EW-03). The temporary
+ * password is stored only as its hash and is applied when another Super Admin
+ * approves the request.
+ */
+export interface StaffGrantDoc {
+  _id: string;
+  kind: "create" | "role";
+  email: string;
+  target_user_id: string | null;
+  name: string | null;
+  password_hash: string | null;
+  role: "super_admin";
+  status: "pending" | "approved" | "rejected";
+  requested_by: string;
+  approved_by: string | null;
+  created_at: string;
+  decided_at: string | null;
 }
 
 export interface DeviceTokenDoc {

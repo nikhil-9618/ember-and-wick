@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "cf:build": "opennextjs-cloudflare build --skipBuild"
+    "cf:build": "opennextjs-cloudflare build --skipBuild",
+    "demo:purge": "node scripts/purge-demo-accounts.mjs"
   },
   "dependencies": {
     "mongodb": "^7.9.1",

@@ -22,20 +22,24 @@ function readEnv(env: Record<string, string | undefined>, name: string): string 
  * Real money is the only production path: an order is marked paid exclusively by
  * `razorpay`, after a server-side HMAC signature check or a verified webhook.
  *
- * `test` mode exists for the automated suite and local runs. It is refused
- * whenever NODE_ENV is production, so a deployment can never fake a capture.
+ * `test` mode exists only for the automated suite and local runs, and only when
+ * `ALLOW_TEST_PAYMENTS=1` is set explicitly. It fails closed: an unset or
+ * misspelled flag, a staging or preview label, or any NODE_ENV other than exactly
+ * `development` leaves the mode `unconfigured`, so a deployment can never fake a
+ * capture (EW-02).
  * When no keys are present the mode is `unconfigured` and checkout pauses instead
  * of pretending to charge.
  */
 export async function getPaymentConfig(): Promise<PaymentConfig> {
   const env = await getEnv();
-  const isProduction = (readEnv(env, "NODE_ENV") ?? "production") === "production";
+  const nodeEnv = readEnv(env, "NODE_ENV") ?? "production";
   const keyId = readEnv(env, "RAZORPAY_KEY_ID");
   const keySecret = readEnv(env, "RAZORPAY_KEY_SECRET");
   const webhookSecret = readEnv(env, "RAZORPAY_WEBHOOK_SECRET");
   const requested = readEnv(env, "PAYMENT_PROVIDER");
+  const testAllowed = (readEnv(env, "ALLOW_TEST_PAYMENTS") ?? "") === "1";
 
-  if (requested === "test" && !isProduction) {
+  if (requested === "test" && testAllowed && nodeEnv === "development") {
     // The webhook secret is independent of the payment mode: keeping it lets the
     // test suite verify real HMAC signature handling and replay protection.
     return { mode: "test", keyId: null, keySecret: null, webhookSecret };

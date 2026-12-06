@@ -19,6 +19,7 @@ import type {
   CartDoc,
   CartItemDoc,
   CategoryDoc,
+  CouponRedemptionDoc,
   ContactMessageDoc,
   CouponDoc,
   DeviceTokenDoc,
@@ -42,6 +43,7 @@ import type {
   FaqDoc,
   SettingDoc,
   SignupOtpChallengeDoc,
+  StaffGrantDoc,
   UserDoc,
   WebhookEventDoc,
   WishlistItemDoc,
@@ -152,6 +154,7 @@ export class Store {
   readonly cart_items: Scoped<CartItemDoc>;
   readonly wishlist_items: Scoped<WishlistItemDoc>;
   readonly coupons: Scoped<CouponDoc>;
+  readonly coupon_redemptions: Scoped<CouponRedemptionDoc>;
   readonly orders: Scoped<OrderDoc>;
   readonly order_items: Scoped<OrderItemDoc>;
   readonly payments: Scoped<PaymentDoc>;
@@ -174,6 +177,7 @@ export class Store {
   readonly pages: Scoped<PageDoc>;
   readonly campaigns: Scoped<CampaignDoc>;
   readonly production_batches: Scoped<ProductionBatchDoc>;
+  readonly staff_grants: Scoped<StaffGrantDoc>;
 
   constructor(
     readonly db: Db,
@@ -190,6 +194,7 @@ export class Store {
     this.cart_items = scoped(db.collection<CartItemDoc>("cart_items"), session);
     this.wishlist_items = scoped(db.collection<WishlistItemDoc>("wishlist_items"), session);
     this.coupons = scoped(db.collection<CouponDoc>("coupons"), session);
+    this.coupon_redemptions = scoped(db.collection<CouponRedemptionDoc>("coupon_redemptions"), session);
     this.orders = scoped(db.collection<OrderDoc>("orders"), session);
     this.order_items = scoped(db.collection<OrderItemDoc>("order_items"), session);
     this.payments = scoped(db.collection<PaymentDoc>("payments"), session);
@@ -212,6 +217,7 @@ export class Store {
     this.pages = scoped(db.collection<PageDoc>("pages"), session);
     this.campaigns = scoped(db.collection<CampaignDoc>("campaigns"), session);
     this.production_batches = scoped(db.collection<ProductionBatchDoc>("production_batches"), session);
+    this.staff_grants = scoped(db.collection<StaffGrantDoc>("staff_grants"), session);
   }
 }
 
