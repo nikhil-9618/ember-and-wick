@@ -121,21 +121,29 @@ per-role value limits for cancellation and refund requests (marked `L` in the ma
 | EW-01 | Demo accounts are no longer seeded implicitly or in production; every password must come from `DEMO_*_PASSWORD` (no fallback in source); documented passwords removed from README/DEPLOYMENT; `scripts/purge-demo-accounts.mjs` deletes the accounts and their sessions. | `web/src/lib/bootstrap.ts`, `README.md`, `DEPLOYMENT.md`, `web/.env.example`, `web/scripts/purge-demo-accounts.mjs` |
 | EW-02 | Test payments now require `PAYMENT_PROVIDER=test` **and** `ALLOW_TEST_PAYMENTS=1` and `NODE_ENV=development`; the test route returns 404 unless that mode resolved; `/api/v1/health` no longer reports the payment mode. | `web/src/lib/config.ts`, `web/src/app/api/v1/payments/test-confirm/route.ts`, `web/src/app/api/v1/health/route.ts`, `.env.example` |
 | EW-03 | Creating a Super Admin, or promoting anyone to Super Admin, is stored as a pending grant and applied only when a *different* Super Admin approves it; requesting and approving are audited. | `web/src/app/admin/staff/actions.ts`, `web/src/app/admin/staff/page.tsx`, `web/src/lib/documents.ts`, `web/src/lib/db.ts` |
-| EW-04 | The refund threshold is applied to everything already refunded on the order plus this request, so splitting a refund no longer avoids approval; the cumulative amount is audited. | `web/src/app/api/v1/admin/refunds/route.ts` |
+| EW-04 | The refund threshold is applied to everything already refunded on the order plus this request, so splitting a refund no longer avoids approval; the cumulative amount is audited. The read, the decision and the record now live in `createRefundRecord`, so the route cannot compute a different total. | `web/src/lib/services/refunds.ts`, `web/src/app/api/v1/admin/refunds/route.ts` |
 | EW-05 | A webhook row that failed (or never settled) is retried on provider retry instead of being answered `duplicate_ignored`; attempts are counted. | `web/src/lib/services/payments.ts` |
 | EW-06 | OTP attempts are reserved atomically before the code is compared, single use and expiry are in the same filter, and an address-scoped bucket is added for sign-up and reset; `clientIp` trusts `cf-connecting-ip` only with `TRUSTED_PROXY=cloudflare` and otherwise uses the proxy-appended hop. | `web/src/lib/services/signup-otp.ts`, `web/src/lib/services/password-reset.ts`, `web/src/lib/http.ts` |
 | EW-07 | The `next` parameter is validated as an in-app path in all four places; `//host`, `/\host`, schemes and other origins fall back to `/account`. | `web/src/lib/redirect.ts`, `web/src/app/login/page.tsx`, `web/src/app/register/page.tsx`, `web/src/components/auth/auth-form.tsx` |
 | EW-08 | Staff sessions now last 12 hours (customers keep 30 days); staff roles come from the PRD §5 matrix. TOTP/hardware second factor is still open. | `web/src/lib/auth.ts` |
 | EW-09 | Unpaid orders are released after 30 minutes by a lazy sweep on checkout and by a protected job (`/api/v1/jobs/expire-orders`, `CRON_SECRET`, daily Vercel cron), returning stock and coupon usage. | `web/src/lib/services/checkout.ts`, `web/src/app/api/v1/jobs/expire-orders/route.ts`, `web/vercel.json` |
-| EW-10 | Coupons carry `per_customer_limit` (default 1), checked before checkout and enforced with an atomic per-customer counter inside the order transaction; cancellation releases the counter. | `web/src/lib/documents.ts`, `web/src/lib/db.ts`, `web/src/lib/services/cart.ts`, `web/src/lib/services/checkout.ts`, `web/src/lib/validation.ts`, `web/src/app/api/v1/admin/coupons/route.ts`, `web/src/lib/bootstrap.ts` |
+| EW-10 | Coupons carry `per_customer_limit` (default 1), checked before checkout and enforced with an atomic per-customer counter inside the order transaction; cancellation releases the counter. A coupon stored with an explicit `null` means "no per-customer cap" and is now read back as `null` instead of being coerced to 1. | `web/src/lib/documents.ts`, `web/src/lib/db.ts`, `web/src/lib/services/cart.ts`, `web/src/lib/services/checkout.ts`, `web/src/lib/validation.ts`, `web/src/app/api/v1/admin/coupons/route.ts`, `web/src/lib/bootstrap.ts` |
 
-Checks: `npx tsc --noEmit` exit 0, `npx vitest run` 100/100 in 13 files (including
-`redirect.test.ts`, `webhooks.test.ts` and `coupons.test.ts`), `npx next build` exit 0.
+Checks: `npx tsc --noEmit` exit 0, `npx vitest run` 102/102 in 13 files. `npx next build` was
+not rerun in this pass (no client-side change); its last recorded run exited 0.
 
-Tests now pin the decision logic behind four of the fixes: `webhookEventDisposition`
-(retry `failed`/`received`, ignore only `processed`/`ignored`), `cumulativeRefundNeedsApproval`
-(split refunds still cross the threshold), `couponLimitReached` (per-customer cap, `null` =
-uncapped) and `otpAttemptsRemaining` (five attempts, never negative).
+The four decision-logic tests for EW-04, EW-05, EW-06 and EW-10 are now service-level tests that
+run through the real transaction paths against a MongoDB replica set. `web/src/lib/test/mongo.ts`
+starts a single-node `wiredTiger` replica set with `mongodb-memory-server` and points `MONGODB_URI`
+and `MONGODB_DB` at it before the first `getDb()`, so `withTransaction`, the bootstrap indexes and
+the same collections production uses are all exercised; nothing is stubbed at the database layer.
+
+| Suite | Path exercised | Proves |
+| --- | --- | --- |
+| `webhooks.test.ts` | `handleRazorpayWebhook` → `markOrderPaid` | Real HMAC verification, the unique `provider+event_id` ledger, one `paid` transition per capture; a replay of a settled event is `duplicate_ignored` with `attempts` unchanged, a `failed` row is retried (attempts 2) and settles, and a delivery that throws mid-transaction is recorded `failed` then succeeds on the provider's retry. |
+| `refunds.test.ts` | `createRefundRecord` / `executeRefund` | The approval threshold is compared with the total actually reserved on the order (an aggregation over `refunds`), so 300 000 + 300 000 + 10 000 paise crosses it and a later 290 000 slice still needs a second admin; `requested` holds the balance, `failed` does not; over-refunding is refused; a full refund moves the order to `refunded`; a duplicate `request_key` is a conflict. |
+| `coupons.test.ts` | `createOrder` / `releaseOrder` | A one-use coupon is accepted once and refused on the next order inside the checkout transaction (stock untouched, counters unchanged); cancelling the unpaid order releases the customer's allowance; a `null` limit is uncapped; two customers racing for the last global use produce exactly one order. |
+| `otp.test.ts` | `verifySignupOtp`, `resetPassword` | The attempt is reserved atomically before comparison: a wrong code reports the remaining count, five wrong guesses stop the *correct* code, ten parallel guesses leave `attempts` at exactly 5, a correct code verifies the account, opens one session and cannot be replayed, and an expired code never verifies. The password-reset path shares the ceiling. |
 
 Live cleanup done on 6 December: the three published demo passwords were rotated through
 `/api/v1/auth/password`, which also ended every other session for those accounts. All three old

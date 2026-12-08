@@ -1,6 +1,8 @@
-import { withTransaction } from "../db";
-import { ApiError, badRequest, notFound } from "../errors";
+import { getDb, withTransaction } from "../db";
+import { randomId } from "../crypto";
+import { ApiError, badRequest, conflict, notFound } from "../errors";
 import { getPaymentConfig } from "../config";
+import { cumulativeRefundNeedsApproval } from "../refunds";
 import { createRazorpayRefund } from "../payments/razorpay";
 import { notify } from "./notify";
 import { insertAuditLog } from "./audit";
@@ -72,6 +74,98 @@ export async function loadCapturedPayment(orderId: string): Promise<CapturedPaym
   const p = (payment as any[])[0];
   if (!p) throw badRequest("There is no captured payment to refund.");
   return { id: p._id, provider: p.provider, provider_payment_id: p.provider_payment_id, status: p.status };
+}
+
+export interface CreateRefundInput {
+  order: RefundableOrder;
+  paymentId: string | null;
+  amount: number;
+  reason: string;
+  requestKey?: string | null;
+  actor: AuditActor;
+  thresholdPaise: number;
+}
+
+export interface CreatedRefund {
+  id: string;
+  status: "requested" | "processing";
+  requiresApproval: boolean;
+  cumulativeRefunded: number;
+  requestKey: string | null;
+}
+
+/**
+ * Records a refund request against an order.
+ *
+ * Everything the decision depends on is read from the database inside this call:
+ * the amount already reserved on the order (`reservedRefundTotal`) is what the
+ * approval threshold is measured against, so one large refund cannot be split
+ * into several sub-threshold requests to skip the second approver (EW-04).
+ */
+export async function createRefundRecord(input: CreateRefundInput): Promise<CreatedRefund> {
+  const db = await getDb();
+  const alreadyRefunded = await reservedRefundTotal(input.order.id);
+  const refundable = input.order.total - alreadyRefunded;
+  if (input.amount > refundable) {
+    throw badRequest(
+      `You can refund at most ₹${(Math.max(0, refundable) / 100).toFixed(2)} on this order.`,
+    );
+  }
+
+  const cumulativeRefunded = alreadyRefunded + input.amount;
+  const requiresApproval = cumulativeRefundNeedsApproval(
+    alreadyRefunded,
+    input.amount,
+    input.thresholdPaise,
+  );
+  const refundId = randomId("ref");
+  const now = new Date().toISOString();
+  const requestKey = input.requestKey ?? null;
+  const amountLabel = `₹${(input.amount / 100).toFixed(2)}`;
+
+  try {
+    await db.refunds.insertOne({
+      _id: refundId,
+      order_id: input.order.id,
+      payment_id: input.paymentId,
+      amount: input.amount,
+      reason: input.reason,
+      status: requiresApproval ? "requested" : "processing",
+      created_by: input.actor.id,
+      request_key: requestKey,
+      created_at: now,
+      updated_at: now,
+    } as any);
+    await insertAuditLog(db, {
+      actor: input.actor,
+      action: requiresApproval ? "refund.requested" : "refund.created",
+      entityType: "refund",
+      entityId: refundId,
+      summary: `${requiresApproval ? "Requested" : "Issued"} refund of ${amountLabel} for ${input.order.number}`,
+      detail: {
+        orderId: input.order.id,
+        amount: input.amount,
+        cumulativeRefunded,
+        reason: input.reason,
+        approvalThresholdPaise: input.thresholdPaise,
+      },
+      at: now,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (/duplicate key|E11000/i.test(message)) {
+      throw conflict("This refund request was already submitted. Refresh to see its status.");
+    }
+    throw error;
+  }
+
+  return {
+    id: refundId,
+    status: requiresApproval ? "requested" : "processing",
+    requiresApproval,
+    cumulativeRefunded,
+    requestKey,
+  };
 }
 
 export async function executeRefund(input: {

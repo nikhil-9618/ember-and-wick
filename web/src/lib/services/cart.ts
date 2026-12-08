@@ -183,7 +183,11 @@ export async function findCoupon(code: string): Promise<CouponRow | null> {
     is_active: row.is_active,
     usage_limit: row.usage_limit,
     used_count: row.used_count,
-    per_customer_limit: (row as any).per_customer_limit ?? 1,
+    // A coupon stored before the per-customer counter existed has no field at
+    // all and keeps the documented default of one use. An explicit null is the
+    // "no per-customer cap" state the schema declares, so it must not be
+    // rewritten to 1 here.
+    per_customer_limit: (row as any).per_customer_limit === undefined ? 1 : ((row as any).per_customer_limit as number | null),
   };
 }
 
@@ -247,6 +251,6 @@ export async function findCouponWith(store: Store, code: string): Promise<Coupon
     is_active: row.is_active,
     usage_limit: row.usage_limit,
     used_count: row.used_count,
-    per_customer_limit: (row as any).per_customer_limit ?? 1,
+    per_customer_limit: (row as any).per_customer_limit === undefined ? 1 : ((row as any).per_customer_limit as number | null),
   };
 }

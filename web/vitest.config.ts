@@ -10,6 +10,10 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
-    testTimeout: 20000,
+    testTimeout: 30000,
+    // The service-level tests start a real mongod; allowing one at a time keeps
+    // four replica sets from competing for memory in a small CI container.
+    fileParallelism: false,
+    hookTimeout: 120000,
   },
 });

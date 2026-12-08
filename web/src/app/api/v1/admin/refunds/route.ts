@@ -1,17 +1,14 @@
 import { getDb } from "@/lib/db";
-import { randomId } from "@/lib/crypto";
 import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { refundSchema } from "@/lib/validation";
-import { badRequest, conflict } from "@/lib/errors";
 import { requireAdminCapability } from "@/lib/auth";
 import { getRefundPolicy } from "@/lib/config";
-import { cumulativeRefundNeedsApproval } from "@/lib/refunds";
-import { auditActor, insertAuditLog } from "@/lib/services/audit";
+import { auditActor } from "@/lib/services/audit";
 import {
+  createRefundRecord,
   executeRefund,
   loadCapturedPayment,
   loadRefundableOrder,
-  reservedRefundTotal,
 } from "@/lib/services/refunds";
 
 export const GET = apiRoute(async (request) => {
@@ -74,64 +71,24 @@ export const POST = apiRoute(async (request) => {
   const order = await loadRefundableOrder(input.orderId);
   const paidPayment = await loadCapturedPayment(order.id);
 
-  const alreadyRefunded = await reservedRefundTotal(order.id);
-  const refundable = order.total - alreadyRefunded;
-  if (input.amount > refundable) throw badRequest(`You can refund at most ₹${(refundable / 100).toFixed(2)} on this order.`);
+  // The service reads what is already reserved on the order, so the approval
+  // threshold applies to everything refunded on it, not to this request alone
+  // (EW-04).
+  const refund = await createRefundRecord({
+    order,
+    paymentId: paidPayment.id,
+    amount: input.amount,
+    reason: input.reason,
+    requestKey: input.requestKey ?? null,
+    actor,
+    thresholdPaise: policy.approvalThresholdPaise,
+  });
 
-  // The threshold applies to everything refunded on the order so far, not to
-  // this request alone: splitting one large refund into sub-threshold requests
-  // must not avoid the second approver (EW-04).
-  const cumulativeRefunded = alreadyRefunded + input.amount;
-  const needsApproval = cumulativeRefundNeedsApproval(
-    alreadyRefunded,
-    input.amount,
-    policy.approvalThresholdPaise,
-  );
-  const refundId = randomId("ref");
-  const now = new Date().toISOString();
-  const amountLabel = `₹${(input.amount / 100).toFixed(2)}`;
-
-  try {
-    await db.refunds.insertOne({
-      _id: refundId,
-      order_id: order.id,
-      payment_id: paidPayment.id,
-      amount: input.amount,
-      reason: input.reason,
-      status: needsApproval ? "requested" : "processing",
-      created_by: auth.user.id,
-      request_key: input.requestKey ?? null,
-      created_at: now,
-      updated_at: now,
-    } as any);
-    await insertAuditLog(db, {
-      actor,
-      action: needsApproval ? "refund.requested" : "refund.created",
-      entityType: "refund",
-      entityId: refundId,
-      summary: `${needsApproval ? "Requested" : "Issued"} refund of ${amountLabel} for ${order.number}`,
-      detail: {
-        orderId: order.id,
-        amount: input.amount,
-        cumulativeRefunded,
-        reason: input.reason,
-        approvalThresholdPaise: policy.approvalThresholdPaise,
-      },
-      at: now,
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (/duplicate key|E11000/i.test(message)) {
-      throw conflict("This refund request was already submitted. Refresh to see its status.");
-    }
-    throw error;
-  }
-
-  if (needsApproval) {
+  if (refund.requiresApproval) {
     return json(
       {
-        id: refundId,
-        status: "requested",
+        id: refund.id,
+        status: refund.status,
         requiresApproval: true,
         approvalThresholdPaise: policy.approvalThresholdPaise,
       },
@@ -141,7 +98,7 @@ export const POST = apiRoute(async (request) => {
 
   const result = await executeRefund({
     refund: {
-      id: refundId,
+      id: refund.id,
       amount: input.amount,
       reason: input.reason,
       order,
@@ -152,7 +109,7 @@ export const POST = apiRoute(async (request) => {
   });
 
   return json(
-    { id: refundId, status: result.status, providerRefundId: result.providerRefundId, requiresApproval: false },
+    { id: refund.id, status: result.status, providerRefundId: result.providerRefundId, requiresApproval: false },
     { status: 201 },
   );
 });
