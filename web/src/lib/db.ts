@@ -16,6 +16,7 @@ import type {
   AuditLogDoc,
   BannerDoc,
   CampaignDoc,
+  ClaimDoc,
   CartDoc,
   CartItemDoc,
   CategoryDoc,
@@ -159,6 +160,7 @@ export class Store {
   readonly order_items: Scoped<OrderItemDoc>;
   readonly payments: Scoped<PaymentDoc>;
   readonly refunds: Scoped<RefundDoc>;
+  readonly claims: Scoped<ClaimDoc>;
   readonly reviews: Scoped<ReviewDoc>;
   readonly notifications: Scoped<NotificationDoc>;
   readonly contact_messages: Scoped<ContactMessageDoc>;
@@ -199,6 +201,7 @@ export class Store {
     this.order_items = scoped(db.collection<OrderItemDoc>("order_items"), session);
     this.payments = scoped(db.collection<PaymentDoc>("payments"), session);
     this.refunds = scoped(db.collection<RefundDoc>("refunds"), session);
+    this.claims = scoped(db.collection<ClaimDoc>("claims"), session);
     this.reviews = scoped(db.collection<ReviewDoc>("reviews"), session);
     this.notifications = scoped(db.collection<NotificationDoc>("notifications"), session);
     this.contact_messages = scoped(db.collection<ContactMessageDoc>("contact_messages"), session);

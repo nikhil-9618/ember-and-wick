@@ -110,6 +110,8 @@ present are listed separately at the end — they are the §07 / §40 gaps, not 
 | `PATCH/DELETE /api/v1/admin/coupons/[id]` | admin | `admin/coupons/[id]/route.ts` | Edit / deactivate |
 | `GET/POST /api/v1/admin/refunds` | admin | `admin/refunds/route.ts` | Refund queue / issue refund; held as `requested` at or above the approval threshold; `requestKey` replay |
 | `POST /api/v1/admin/refunds/[id]/approve` | admin (not the requester) | `admin/refunds/[id]/approve/route.ts` | Second-admin approval; atomic status claim; 403 self-approval, 409 duplicate |
+| `GET/POST /api/v1/admin/claims` | `claims` read (GET) / write (POST) | `admin/claims/route.ts` | Claim queue and submission; `requestKey` replay; missing variant/order 404 |
+| `POST /api/v1/admin/claims/[id]/decision` | `claims` manage (Super Admin) | `admin/claims/[id]/decision/route.ts` | Approve or reject once; 403 self-decision, 409 already decided |
 | `GET/PATCH /api/v1/admin/reviews` | admin | `admin/reviews/route.ts` | Moderation queue / publish or reject; audit entry per decision |
 | `GET /api/v1/admin/audit` | admin | `admin/audit/route.ts` | Audit log with `entityType`, `entityId`, `action`, `limit` filters |
 

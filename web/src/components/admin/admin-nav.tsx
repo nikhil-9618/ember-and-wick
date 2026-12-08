@@ -30,6 +30,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/collections", label: "Collections" },
       { href: "/admin/inventory", label: "Inventory" },
       { href: "/admin/production-batches", label: "Production Batches" },
+      { href: "/admin/claims", label: "Claims" },
     ],
   },
   {

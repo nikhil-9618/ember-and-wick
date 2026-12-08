@@ -212,6 +212,27 @@ export interface RefundDoc {
   processed_at: string | null;
 }
 
+export interface ClaimDoc {
+  _id: string;
+  reference: string;
+  type: "damaged_stock" | "defective_product" | "short_shipment" | "customer_return";
+  variant_id: string | null;
+  order_number: string | null;
+  quantity: number;
+  amount: number;
+  resolution: "replacement" | "credit" | "write_off";
+  description: string;
+  evidence_note: string | null;
+  status: "submitted" | "approved" | "rejected";
+  submitted_by: string;
+  submitted_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_note: string | null;
+  request_key: string | null;
+  updated_at: string;
+}
+
 export interface ReviewDoc {
   _id: string;
   product_id: string;

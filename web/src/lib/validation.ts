@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { claimAmountRule } from "./claims";
 
 const email = z
   .string()
@@ -213,6 +214,29 @@ export const refundSchema = z.object({
   reason: z.string().trim().min(5).max(300),
   /** Optional client key so a retried submission cannot issue a second refund. */
   requestKey: z.string().trim().min(8).max(100).optional(),
+});
+
+export const claimSchema = z
+  .object({
+    type: z.enum(["damaged_stock", "defective_product", "short_shipment", "customer_return"]),
+    variantId: z.string().trim().min(3).max(80).optional().nullable(),
+    orderNumber: z.string().trim().max(40).optional().nullable(),
+    quantity: z.number().int().min(1).max(10_000),
+    amount: z.number().int().min(0).max(100_000_00).default(0),
+    resolution: z.enum(["replacement", "credit", "write_off"]),
+    description: z.string().trim().min(10, "Describe what is wrong with the stock.").max(2000),
+    evidence: z.string().trim().max(500).optional().nullable(),
+    /** Optional client key so a retried submission cannot create a second claim. */
+    requestKey: z.string().trim().min(8).max(100).optional(),
+  })
+  .superRefine((value, context) => {
+    const message = claimAmountRule(value.resolution, value.amount);
+    if (message) context.addIssue({ code: "custom", path: ["amount"], message });
+  });
+
+export const claimDecisionSchema = z.object({
+  decision: z.enum(["approve", "reject"]),
+  note: z.string().trim().max(500).optional().or(z.literal("")),
 });
 
 export const reviewModerationSchema = z.object({

@@ -111,8 +111,31 @@ truth and is enforced on the server, not by hiding links.
 Checks: `npx tsc --noEmit` exit 0, `npx vitest run` 87/87 in 10 files, `npx next build` exit 0.
 
 Still open in this area: API-level 403 test per role (the suite talks HTTP only and needs a
-staff-management API or seeded role accounts), a claims submission/approval workflow UI, and
-per-role value limits for cancellation and refund requests (marked `L` in the matrix).
+staff-management API or seeded role accounts), and per-role value limits for cancellation and
+refund requests (marked `L` in the matrix).
+
+## Claims workflow (PRD §5 `claims` row)
+
+The claims capability was a matrix row with no workflow behind it. It now has one, enforced in the
+same layers as everything else: the API checks the capability, the page checks it again, and the
+service enforces the state rules.
+
+| Area | Change |
+| --- | --- |
+| Record | `claims` collection (`web/src/lib/documents.ts`, `web/src/lib/db.ts`): dated `CLM-YYMMDD-XXXX` reference, type (damaged stock / defective product / short shipment / customer return), optional variant and order number, quantity, optional credit amount, resolution (replacement / credit / write-off), description, evidence note, submitter and decision fields. |
+| Submission | `submitClaim` in `web/src/lib/services/claims.ts`; a claim is always created `submitted`. A variant or order number that does not exist is a 404, not a dangling reference. A repeated `requestKey` returns the original claim (`duplicate: true`) instead of creating a second one, backed by a unique partial index. |
+| Decision | `decideClaim` + `checkClaimDecision` (`web/src/lib/claims.ts`): only `manage` may decide (Super Admin), the submitter never decides their own claim (403), and the status change is a conditional update on `status: "submitted"` so a double click or two racing admins leave exactly one decision (409 for the loser). |
+| Value rule | A credit claim requires an amount; replacement and write-off claims must not carry one. |
+| Audit | `claim.submitted`, `claim.approved` and `claim.rejected` entries carry the reference, quantity, amount, resolution and note. |
+| API | `GET/POST /api/v1/admin/claims`, `POST /api/v1/admin/claims/[id]/decision`; both mutations are same-origin only. |
+| UI | `/admin/claims` lists the queue, marks claims awaiting a decision, offers approve/reject with an optional note to Super Admins, disables self-decision, and shows the submission form only to roles with write access. |
+| Tests | `web/src/lib/claims.test.ts` — 12 service-level tests against a real MongoDB replica set: submission + audit, request-key replay, missing variant/order refusal, amount rule, dated reference, approval/rejection with audit, self-decision 403, second decision 409, two admins racing (exactly one decision), matrix assertions and the queue ordering/filter. |
+
+Checks for this pass: `npx tsc --noEmit` exit 0, `npx vitest run` 114/114 in 14 files, `npx next
+build` exit 0.
+
+Not built: file/photo upload for evidence (only a note field), automatic stock movement or credit on
+approval (that is the inventory capability, deliberately a separate step), and multi-level approval.
 
 ## Security fixes for the ten problems (2 December report)
 
@@ -149,4 +172,4 @@ Live cleanup done on 6 December: the three published demo passwords were rotated
 `/api/v1/auth/password`, which also ended every other session for those accounts. All three old
 passwords now return 401. The accounts still exist in the production database, so deletion (not
 just credential rotation) still needs `node scripts/purge-demo-accounts.mjs` with its
-`MONGODB_URI`; TOTP second factor, the claims workflow and per-role value limits remain open.
+`MONGODB_URI`; TOTP second factor and per-role value limits remain open.

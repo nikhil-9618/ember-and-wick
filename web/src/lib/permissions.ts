@@ -220,6 +220,7 @@ const PATH_RULES: Array<{ prefix: string; capability: Capability; need?: Need }>
   { prefix: "/admin/staff", capability: "staff" },
   { prefix: "/admin/settings", capability: "settings" },
   { prefix: "/admin/products", capability: "products" },
+  { prefix: "/admin/claims", capability: "claims" },
   { prefix: "/admin/collections", capability: "cms" },
   { prefix: "/admin/inventory", capability: "inventory" },
   { prefix: "/admin/production-batches", capability: "inventory" },

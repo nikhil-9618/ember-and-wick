@@ -3,7 +3,7 @@ import { hashPassword } from "./password";
 import type { Store } from "./db";
 import seed from "./seed-data.json";
 
-const INDEX_VERSION = "mongo-3";
+const INDEX_VERSION = "mongo-4";
 
 let bootstrapPromise: Promise<void> | null = null;
 
@@ -51,6 +51,9 @@ async function ensureIndexes(store: Store): Promise<void> {
   await store.refunds.createIndex({ provider_refund_id: 1 }, { unique: true, partialFilterExpression: { provider_refund_id: { $type: "string" } } });
   await store.refunds.createIndex({ order_id: 1 });
   await store.refunds.createIndex({ status: 1, created_at: 1 });
+  await store.claims.createIndex({ request_key: 1 }, { unique: true, partialFilterExpression: { request_key: { $type: "string" } } });
+  await store.claims.createIndex({ status: 1, submitted_at: 1 });
+  await store.claims.createIndex({ reference: 1 }, { unique: true });
   await store.reviews.createIndex({ product_id: 1, user_id: 1 }, { unique: true });
   await store.reviews.createIndex({ product_id: 1, status: 1 });
   await store.notifications.createIndex({ user_id: 1, created_at: 1 });

@@ -164,6 +164,13 @@ approval threshold, otherwise `201 { id, status, providerRefundId }`. A repeated
 original refund with `duplicate: true`.
 `POST /admin/refunds/[id]/approve` — second admin only (403 for the requester, 409 if already processed).
 `GET /admin/refunds?status=requested` — includes `approved_by_email` and `refundPolicy.approvalThresholdPaise`.
+`POST /admin/claims` `{ "type": "damaged_stock", "quantity": 2, "resolution": "replacement", "description": "Two candles arrived cracked at the rim.", "orderNumber"?: …, "variantId"?: …, "amount"?: 0, "requestKey"?: … }`
+— always returns `201 { id, reference, status: "submitted" }`. A credit resolution requires `amount`
+(paise); replacement and write-off claims must omit it. A repeated `requestKey` returns the original
+claim with `duplicate: true`. A variant id or order number that does not exist is `404`.
+`POST /admin/claims/[id]/decision` `{ "decision": "approve" | "reject", "note"?: … }` — Super Admin
+only (`manage`); `403` when the submitter decides their own claim, `409` when it was already decided.
+`GET /admin/claims?status=submitted` — queue with submitter and decider emails.
 `GET /admin/audit?entityType=order&action=order.status_changed&limit=100` — append-only admin audit log.
 `GET /admin/variants/[id]/movements` — signed stock ledger for one variant (`delta`, `reason`, `referenceId`, actor).
 
