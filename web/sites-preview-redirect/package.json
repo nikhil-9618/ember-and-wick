@@ -1,0 +1,15 @@
+{
+  "name": "ember-wick-preview-redirect",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Forwards the Freebuff Sites preview to the deployment that can run the store",
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev"
+  },
+  "dependencies": {
+    "next": "^16.4.6",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  }
+}

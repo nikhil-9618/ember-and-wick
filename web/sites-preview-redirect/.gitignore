@@ -1,0 +1,8 @@
+node_modules/
+.next/
+/freebuff-sites-build/
+/.open-next/
+/.wrangler/
+freebuff.wrangler.jsonc
+freebuff.open-next.config.ts
+next-env.d.ts
