@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { messageFrom } from "@/lib/admin-guard";
 import { getStoreSettings } from "@/lib/services/content";
 import { getPaymentConfig } from "@/lib/config";
-import { emailConfigIssue } from "@/lib/services/email";
+import { emailConfigIssue, lastEmailFailure } from "@/lib/services/email";
 import { saveStoreSettingsAction } from "./actions";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
@@ -15,10 +15,11 @@ export default async function AdminSettingsPage({
 }) {
   await requireCapabilityPage("settings", "read");
   const flash = messageFrom(await searchParams);
-  const [settings, payment, emailIssue] = await Promise.all([
+  const [settings, payment, emailIssue, emailFailure] = await Promise.all([
     getStoreSettings(),
     getPaymentConfig(),
     emailConfigIssue(),
+    lastEmailFailure(),
   ]);
 
   return (
@@ -88,7 +89,13 @@ export default async function AdminSettingsPage({
           </div>
           <div className="flex items-start justify-between gap-4 py-2">
             <dt className="text-ink-soft">Email</dt>
-            <dd className={emailIssue ? "text-clay-dark" : "text-sage"}>{emailIssue ?? "Configured"}</dd>
+            <dd className={emailIssue || emailFailure
+              ? "text-clay-dark"
+              : "text-sage"}>
+              {emailIssue ?? (emailFailure
+                ? `Configured, but ${emailFailure.provider} rejected the last message (HTTP ${emailFailure.status}): ${emailFailure.response}`
+                : "Configured, last delivery accepted")}
+            </dd>
           </div>
           <div className="flex items-start justify-between gap-4 py-2">
             <dt className="text-ink-soft">Webhook secret</dt>

@@ -1,4 +1,4 @@
-import { getEnv } from "../db";
+import { getDb, getEnv } from "../db";
 import { ApiError } from "../errors";
 
 /**
@@ -300,7 +300,55 @@ async function deliverEmail(to: string, mail: Mail): Promise<void> {
     // server log — never to the browser.
     const detail = (await response.text().catch(() => "")).slice(0, 300);
     console.error(`[email] ${provider.name} delivery failed:`, response.status, detail);
+    // The provider's message is the only explanation of a rejection, and a
+    // serverless log is easy to lose. It carries no key and no code, so it is
+    // kept for the operator to read on /admin/settings.
+    if (process.env.MONGODB_URI) {
+      try {
+        const db = await getDb();
+        await db.settings.updateOne(
+          { _id: "email_last_failure" },
+          {
+            $set: {
+              value: JSON.stringify({
+                provider: provider.name,
+                status: response.status,
+                response: detail,
+                from: request.body && (request.body as any).sender ? (request.body as any).sender.email : null,
+                at: new Date().toISOString(),
+              }),
+            },
+          },
+          { upsert: true },
+        );
+      } catch {
+        // The delivery error below is the one the caller needs.
+      }
+    }
     throw new ApiError("email_error", "We couldn't send the email. Please try again.", 502);
+  }
+}
+
+export interface EmailFailure {
+  provider: string;
+  status: number;
+  response: string;
+  from: string | null;
+  at: string;
+}
+
+/**
+ * The last rejected delivery, so an operator can see *why* mail is not arriving
+ * instead of a customer reporting an empty inbox.
+ */
+export async function lastEmailFailure(): Promise<EmailFailure | null> {
+  try {
+    const db = await getDb();
+    const doc = await db.settings.findOne({ _id: "email_last_failure" });
+    if (!doc?.value) return null;
+    return JSON.parse(String(doc.value)) as EmailFailure;
+  } catch {
+    return null;
   }
 }
 
