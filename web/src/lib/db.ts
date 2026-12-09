@@ -26,6 +26,7 @@ import type {
   DeviceTokenDoc,
   IdempotencyKeyDoc,
   InventoryMovementDoc,
+  LoginChallengeDoc,
   NotificationDoc,
   OrderDoc,
   OrderItemDoc,
@@ -146,6 +147,7 @@ export type Scoped<T extends Document> = ReturnType<typeof scoped<T>>;
 export class Store {
   readonly users: Scoped<UserDoc>;
   readonly sessions: Scoped<SessionDoc>;
+  readonly login_challenges: Scoped<LoginChallengeDoc>;
   readonly addresses: Scoped<AddressDoc>;
   readonly categories: Scoped<CategoryDoc>;
   readonly products: Scoped<ProductDoc>;
@@ -187,6 +189,7 @@ export class Store {
   ) {
     this.users = scoped(db.collection<UserDoc>("users"), session);
     this.sessions = scoped(db.collection<SessionDoc>("sessions"), session);
+    this.login_challenges = scoped(db.collection<LoginChallengeDoc>("login_challenges"), session);
     this.addresses = scoped(db.collection<AddressDoc>("addresses"), session);
     this.categories = scoped(db.collection<CategoryDoc>("categories"), session);
     this.products = scoped(db.collection<ProductDoc>("products"), session);

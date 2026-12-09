@@ -21,7 +21,8 @@ Error shape: `{ "error": { "code": "…", "message": "…" } }` with codes such 
 | GET | `/categories` | Categories with product counts |
 | POST | `/auth/register` | Create an unverified account and email a 6-digit code (no session yet) |
 | POST | `/auth/register/verify` | Verify the emailed code: activates the account and starts its session |
-| POST | `/auth/login` | Password sign-in for a verified account |
+| POST | `/auth/login` | Password sign-in for a verified account; a staff account with TOTP gets a challenge instead of a session |
+| POST | `/auth/login/totp` | Second step: authenticator or recovery code plus the challenge → session |
 | POST | `/auth/logout` | Revoke the current session |
 | POST | `/contact` | Contact form (rate limited) |
 

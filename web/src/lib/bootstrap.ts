@@ -3,7 +3,7 @@ import { hashPassword } from "./password";
 import type { Store } from "./db";
 import seed from "./seed-data.json";
 
-const INDEX_VERSION = "mongo-4";
+const INDEX_VERSION = "mongo-5";
 
 let bootstrapPromise: Promise<void> | null = null;
 
@@ -28,6 +28,8 @@ async function ensureIndexes(store: Store): Promise<void> {
 
   await store.users.createIndex({ email: 1 }, { unique: true });
   await store.sessions.createIndex({ user_id: 1 });
+  await store.login_challenges.createIndex({ user_id: 1, created_at: 1 });
+  await store.login_challenges.createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 });
   await store.addresses.createIndex({ user_id: 1 });
   await store.categories.createIndex({ slug: 1 }, { unique: true });
   await store.products.createIndex({ slug: 1 }, { unique: true });

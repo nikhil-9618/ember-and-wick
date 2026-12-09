@@ -88,7 +88,7 @@ Scope: `web/` (storefront, admin, API) and `mobile/`. Reviewed 22 November 2026.
 | Push tokens stored but delivery unconfigured | Low | Configure Expo/FCM/APNs; rotate credentials if exposed |
 | Preview bootstrap can create a schema on any DB where `BOOTSTRAP_DB=1` is set | Low | Flag is off by default and only idempotent DDL/catalogue data is written; do not enable it on production |
 | No WAF/bot protection in front of the API | Low | Cloudflare provides baseline DDoS protection; add rate-limit rules if abused |
-| Admin UI has no 2FA | Medium | Consider Cloudflare Access or TOTP before scaling the team |
+| Admin UI has no 2FA | Closed (opt-in) | Staff can turn on a TOTP authenticator on `/admin/settings`; sign-in then needs the 6-digit code or a single-use recovery code, and a change to the factor ends the other sessions. It is not enforced, so a staff member can still leave it off — enforce it before scaling the team |
 
 ## Verdict
 

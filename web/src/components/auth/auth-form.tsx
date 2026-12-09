@@ -26,13 +26,14 @@ interface SignupChallenge {
  */
 export function AuthForm({ mode, next }: Props) {
   const router = useRouter();
-  const [step, setStep] = useState<"details" | "verify">("details");
+  const [step, setStep] = useState<"details" | "verify" | "second">("details");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [challenge, setChallenge] = useState<SignupChallenge | null>(null);
+  const [secondFactor, setSecondFactor] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const [state, setState] = useState<"idle" | "sending">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -75,12 +76,40 @@ export function AuthForm({ mode, next }: Props) {
         setResendIn(30);
         return;
       }
-      await api("/api/v1/auth/login", { method: "POST", body: { email, password } });
+      const result = await api<{ secondFactorRequired?: boolean; challenge?: string }>("/api/v1/auth/login", {
+        method: "POST",
+        body: { email, password },
+      });
+      // A staff account with an authenticator gets a challenge, not a session.
+      if (result.secondFactorRequired && result.challenge) {
+        setSecondFactor(result.challenge);
+        setCode("");
+        setStep("second");
+        return;
+      }
       router.replace(target);
       router.refresh();
     } catch (issue) {
       handleError(issue);
     } finally {
+      setState("idle");
+    }
+  }
+
+  async function submitSecondFactor(event: React.FormEvent) {
+    event.preventDefault();
+    if (!secondFactor) return;
+    setState("sending");
+    setError(null);
+    try {
+      await api("/api/v1/auth/login/totp", {
+        method: "POST",
+        body: { challenge: secondFactor, code },
+      });
+      router.replace(target);
+      router.refresh();
+    } catch (issue) {
+      handleError(issue);
       setState("idle");
     }
   }
@@ -117,6 +146,71 @@ export function AuthForm({ mode, next }: Props) {
     } finally {
       setState("idle");
     }
+  }
+
+  if (step === "second" && secondFactor) {
+    return (
+      <form onSubmit={submitSecondFactor} className="space-y-4 page-enter" noValidate>
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-sand/40 text-clay">
+            <Icon name="shield" size={18} />
+          </span>
+          <div>
+            <p className="eyebrow">Step 2 of 2 · Second factor</p>
+            <p className="mt-2 text-sm text-ink-soft">
+              Open your authenticator app and enter the 6-digit code for Ember &amp; Wick. If the phone is lost, enter
+              one of your recovery codes instead.
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="factor" className="eyebrow">
+            Authenticator code
+          </label>
+          <input
+            id="factor"
+            name="factor"
+            autoComplete="one-time-code"
+            autoFocus
+            required
+            maxLength={12}
+            value={code}
+            onChange={(event) => setCode(event.target.value.replace(/\s/g, "").slice(0, 12))}
+            className="mt-1 block w-full border border-line bg-ivory px-3 py-3 text-center text-xl tracking-[0.4em]"
+            aria-invalid={Boolean(error)}
+          />
+        </div>
+
+        {error ? (
+          <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay-dark">
+            {error}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={state === "sending" || code.trim().length < 6}
+          className="flex w-full items-center justify-center gap-2 bg-ink px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-clay-dark disabled:opacity-50"
+        >
+          <Icon name="check" size={16} />
+          {state === "sending" ? "Checking…" : "Finish signing in"}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setStep("details");
+            setSecondFactor(null);
+            setCode("");
+            setError(null);
+          }}
+          className="w-full text-center text-xs text-ink-soft underline underline-offset-4 hover:text-ink"
+        >
+          Start again
+        </button>
+      </form>
+    );
   }
 
   if (step === "verify" && challenge) {

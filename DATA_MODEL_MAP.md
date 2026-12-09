@@ -42,8 +42,9 @@ contact_messages                              (standalone)
 
 | Table | Purpose | Key constraints and indexes |
 | --- | --- | --- |
-| `users` | Customers and admins | `email UNIQUE`; `role CHECK (role IN ('customer','admin'))` |
+| `users` | Customers and admins | `email UNIQUE`; `role CHECK (role IN ('customer','admin'))`; `totp_secret`, `totp_enabled_at` and `totp_recovery_hashes` hold the staff second factor |
 | `sessions` | Server-side sessions | `id` = SHA-256 of token; `idx_sessions_user`; cascade on user delete |
+| `login_challenges` | Five-minute ticket between password and TOTP code | `id` = SHA-256 of token; `attempts`; `consumed_at`; TTL index on `expires_at` |
 | `addresses` | Saved delivery addresses | `idx_addresses_user`; `is_default` 0/1 |
 | `categories` | Catalogue groupings | `slug UNIQUE` |
 | `products` | Product parent record | `slug UNIQUE`; `status CHECK IN ('draft','active','archived')`; `base_price >= 0`; `compare_at_price` nullable; `idx_products_status`, `idx_products_category` |

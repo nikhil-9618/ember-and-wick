@@ -33,6 +33,27 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password.").max(128),
 });
 
+export const totpCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9]{6}$/, "Enter the 6-digit code from your authenticator app.");
+
+/** A 6-digit app code or one recovery code, for a step that accepts either. */
+export const secondFactorCodeSchema = z
+  .string()
+  .trim()
+  .min(6, "Enter the code from your authenticator app.")
+  .max(12, "Enter the code from your authenticator app.");
+
+export const loginSecondFactorSchema = z.object({
+  challenge: z.string().trim().min(20, "Start signing in again.").max(100),
+  code: secondFactorCodeSchema,
+});
+
+export const totpConfirmSchema = z.object({ code: totpCodeSchema });
+
+export const totpDisableSchema = z.object({ code: secondFactorCodeSchema });
+
 export const signupVerifySchema = z.object({
   challengeId: z.string().trim().min(10, "Start the sign-up again.").max(100),
   code: z

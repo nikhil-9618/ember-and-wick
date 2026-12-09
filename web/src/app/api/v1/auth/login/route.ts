@@ -6,6 +6,10 @@ import { loginWithPassword } from "@/lib/services/login";
 /**
  * Sign in with the password chosen at sign-up. The email address was verified
  * once during registration, so no second code is required here.
+ *
+ * When the account has an authenticator, this response carries no session: it
+ * returns `secondFactorRequired` and a short-lived challenge, which
+ * `POST /api/v1/auth/login/totp` exchanges for the session cookie.
  */
 export const POST = apiRoute(async (request) => {
   assertSameOrigin(request);
@@ -16,6 +20,14 @@ export const POST = apiRoute(async (request) => {
     ip: clientIp(request),
     userAgent: request.headers.get("user-agent"),
   });
+
+  if (result.secondFactorRequired) {
+    return json({
+      secondFactorRequired: true,
+      challenge: result.challenge,
+      expiresAt: result.expiresAt,
+    });
+  }
 
   return json(
     {

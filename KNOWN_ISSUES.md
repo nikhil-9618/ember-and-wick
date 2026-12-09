@@ -85,7 +85,8 @@ missing features, not bugs, and each is a `New` row in `FEATURE_MATRIX.md`:
 
 ## Security follow-ups (non-blocking)
 
-14. Admin accounts have no second factor (TOTP or Cloudflare Access) — acceptable for a small team,
-    worth adding before scaling access.
+14. Admin accounts can turn on a TOTP authenticator on `/admin/settings`, but it is not enforced: a
+    staff member can still sign in with a password alone. Make it mandatory per role before scaling
+    access; hardware security keys are still not supported.
 15. There is no automated secret-rotation runbook; rotating `RAZORPAY_WEBHOOK_SECRET` requires updating
     both Razorpay and the Worker secret.

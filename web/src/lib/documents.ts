@@ -18,6 +18,16 @@ export interface UserDoc {
   created_at: string;
   updated_at: string;
   email_verified_at: string | null;
+  /**
+   * The shared secret of the authenticator app, in base32. It is null until a
+   * staff member starts setup, and stays readable because future codes are
+   * computed from it.
+   */
+  totp_secret?: string | null;
+  /** Set only after a code from the app proved the secret works. */
+  totp_enabled_at?: string | null;
+  /** SHA-256 hashes of the unused recovery codes; a used code is removed. */
+  totp_recovery_hashes?: string[] | null;
 }
 
 export interface SessionDoc {
@@ -27,6 +37,19 @@ export interface SessionDoc {
   expires_at: string;
   revoked_at: string | null;
   user_agent: string | null;
+}
+
+/**
+ * The short-lived ticket that a correct password earns when the account has a
+ * second factor (PRD §5). The `_id` is a hash of the token the browser holds.
+ */
+export interface LoginChallengeDoc {
+  _id: string;
+  user_id: string;
+  created_at: string;
+  expires_at: string;
+  attempts: number;
+  consumed_at: string | null;
 }
 
 export interface AddressDoc {

@@ -3,19 +3,30 @@ import { ApiError, rateLimited, unauthenticated } from "../errors";
 import { fakeVerify, verifyPassword } from "../password";
 import { checkRateLimit } from "../rate-limit";
 import { createSession, touchCartForUser, type SessionUser } from "../auth";
+import { createLoginChallenge } from "./totp";
 
 interface LoginRow {
   _id: string;
   password_hash: string;
   email_verified_at: string | null;
+  totp_enabled_at?: string | null;
 }
+
+/**
+ * A correct password either signs the person in, or — when the account has an
+ * authenticator — earns a five-minute challenge that only a second-factor code
+ * can turn into a session (PRD §5).
+ */
+export type LoginResult =
+  | { secondFactorRequired: true; challenge: string; expiresAt: string }
+  | { secondFactorRequired: false; user: SessionUser; token: string; expiresAt: string };
 
 export async function loginWithPassword(input: {
   email: string;
   password: string;
   ip: string;
   userAgent: string | null;
-}): Promise<{ user: SessionUser; token: string; expiresAt: string }> {
+}): Promise<LoginResult> {
   const db = await getDb();
 
   const ipLimit = await checkRateLimit(db, `login:ip:${input.ip}`, 30, 15 * 60);
@@ -42,6 +53,11 @@ export async function loginWithPassword(input: {
     );
   }
 
+  if (row.totp_enabled_at) {
+    const challenge = await createLoginChallenge(db, row._id);
+    return { secondFactorRequired: true, challenge: challenge.challenge, expiresAt: challenge.expiresAt };
+  }
+
   await touchCartForUser(row._id);
   const session = await createSession(db, row._id, input.userAgent);
 
@@ -49,6 +65,7 @@ export async function loginWithPassword(input: {
   if (!user) throw unauthenticated("This account is no longer available.");
 
   return {
+    secondFactorRequired: false,
     user: {
       id: user._id,
       email: user.email,
