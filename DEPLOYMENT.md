@@ -100,6 +100,13 @@ Set these in the Sites panel (Preview and Production separately), never in the r
 
 `NEXT_PUBLIC_APP_URL` is inlined at build time, so set it before building for a real domain.
 
+### Email troubleshooting
+
+`/admin/settings` (Super Admin) shows one line on the cause of the last rejected send and one line
+with the fix: the setting to change, or the DNS records to add at the DNS host. The provider's raw
+response is kept in a collapsed "Provider detail" block under those lines. A customer never sees
+that text: sign-up and password reset return a plain message that says to retry or contact support.
+
 ### Database
 
 Migrations live in `web/migrations/` and are applied either:

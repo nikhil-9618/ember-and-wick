@@ -69,6 +69,18 @@ const FREE_MAILBOX_DOMAINS = new Set([
 
 const DEFAULT_FROM_NAME = "Ember & Wick";
 
+/**
+ * What a customer reads when mail cannot be sent. It names no setting and no
+ * provider: the cause is on the operator's side, and the customer can only wait
+ * or ask support.
+ */
+export const EMAIL_UNAVAILABLE_MESSAGE =
+  "We can't send emails right now. The problem is on our side, not with your details. Please try again in a few minutes, or contact support.";
+
+/** What a customer reads when the provider refused a send. */
+export const EMAIL_REJECTED_MESSAGE =
+  "We couldn't send the email. Check that your email address is spelled correctly, then try again. If it still fails, contact support.";
+
 type ProviderName = "brevo" | "mailersend" | "resend";
 
 const PROVIDER_ORDER: ProviderName[] = ["brevo", "mailersend", "resend"];
@@ -325,7 +337,7 @@ async function deliverEmail(to: string, mail: Mail): Promise<void> {
         // The delivery error below is the one the caller needs.
       }
     }
-    throw new ApiError("email_error", "We couldn't send the email. Please try again.", 502);
+    throw new ApiError("email_error", EMAIL_REJECTED_MESSAGE, 502);
   }
 }
 
@@ -335,6 +347,86 @@ export interface EmailFailure {
   response: string;
   from: string | null;
   at: string;
+}
+
+export interface EmailFailureExplanation {
+  /** One sentence on what went wrong, in plain words. */
+  summary: string;
+  /** The exact setting or DNS step that fixes it. */
+  fix: string;
+}
+
+const PROVIDER_LABEL: Record<ProviderName, string> = {
+  brevo: "Brevo",
+  mailersend: "MailerSend",
+  resend: "Resend",
+};
+
+/** The provider's own message inside its response body, or the raw body. */
+function providerMessage(failure: EmailFailure): string {
+  try {
+    const parsed = JSON.parse(failure.response) as { message?: unknown; error?: unknown };
+    const text =
+      typeof parsed.message === "string" ? parsed.message : typeof parsed.error === "string" ? parsed.error : "";
+    if (text) return text;
+  } catch {
+    // Not JSON: the raw body is the message.
+  }
+  return failure.response;
+}
+
+/**
+ * Turns a rejected delivery into a short cause and the exact step that fixes it.
+ * The provider's raw answer stays available, but below these two lines.
+ */
+export function explainEmailFailure(failure: EmailFailure): EmailFailureExplanation {
+  const label = PROVIDER_LABEL[failure.provider as ProviderName] ?? failure.provider;
+  const keyEnv = PROVIDER_KEY_ENV[failure.provider as ProviderName] ?? "the provider API key";
+  const domain = failure.from ? senderDomain(failure.from) : null;
+  const sender = failure.from ?? "your sender address";
+  const message = providerMessage(failure).toLowerCase();
+
+  const domainUnverified =
+    /not verified|unverified|not been verified|domain.{0,40}verif|verif.{0,40}domain/.test(message);
+  if (domainUnverified) {
+    return {
+      summary: `${label} refuses to send from ${domain ?? sender} because that domain is not verified. Sign-up codes cannot arrive until it is.`,
+      fix: `Open ${label} → Domains → ${domain ?? "the sending domain"}, copy every record it lists (MX, TXT and CNAME) into your DNS host, then press Verify. Until DNS is done, also set OTP_FROM_EMAIL to an address ${label} already accepts, or switch to Brevo with EMAIL_PROVIDER=brevo.`,
+    };
+  }
+
+  if (failure.status === 401 || failure.status === 403 || /api.?key|unauthori[sz]ed|authenticat/.test(message)) {
+    return {
+      summary: `${label} rejected the API key, so no mail can be sent.`,
+      fix: `Make a new key in ${label}, then save it as ${keyEnv} in Vercel → Project → Settings → Environment Variables and redeploy.`,
+    };
+  }
+
+  if (failure.status === 429 || /quota|rate.?limit|too many/.test(message)) {
+    return {
+      summary: `${label}'s sending limit is reached, so mail is paused.`,
+      fix: `Wait for the limit to reset (usually the next day), raise the plan in ${label}, or send through another provider by setting EMAIL_PROVIDER to brevo or mailersend and adding that key in Vercel.`,
+    };
+  }
+
+  if (failure.status >= 500) {
+    return {
+      summary: `${label} had a temporary server error, so mail did not go out.`,
+      fix: `Nothing to change in settings. Try again in a few minutes. If it keeps failing, check the ${label} status page.`,
+    };
+  }
+
+  if (failure.status === 400 || failure.status === 422 || /sender|from address|recipient/.test(message)) {
+    return {
+      summary: `${label} refused the sender or recipient details of the message.`,
+      fix: `Set OTP_FROM_EMAIL to an address ${label} has verified${domain ? ` (verify ${domain} in ${label} → Domains)` : ""}, and EMAIL_FROM_NAME to a plain name. Then redeploy.`,
+    };
+  }
+
+  return {
+    summary: `${label} rejected the message with HTTP ${failure.status}.`,
+    fix: `Read the provider detail below. Then check ${keyEnv} and OTP_FROM_EMAIL in Vercel → Environment Variables, and redeploy after any change.`,
+  };
 }
 
 /**

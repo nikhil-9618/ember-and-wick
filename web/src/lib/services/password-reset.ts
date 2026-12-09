@@ -3,7 +3,7 @@ import { ApiError, rateLimited, unauthenticated } from "../errors";
 import { hashPassword } from "../password";
 import { randomId } from "../crypto";
 import { checkRateLimit } from "../rate-limit";
-import { emailConfigIssue, sendPasswordResetEmail } from "./email";
+import { EMAIL_UNAVAILABLE_MESSAGE, emailConfigIssue, sendPasswordResetEmail } from "./email";
 import {
   generateOtpCode,
   hashOtpCode,
@@ -39,7 +39,8 @@ export async function startPasswordReset(input: {
 
   const mailIssue = await emailConfigIssue();
   if (mailIssue) {
-    throw new ApiError("email_not_configured", mailIssue, 503);
+    console.error("[password-reset] email configuration issue:", mailIssue);
+    throw new ApiError("email_not_configured", EMAIL_UNAVAILABLE_MESSAGE, 503);
   }
 
   const user = await db.users.findOne({ email: input.email });

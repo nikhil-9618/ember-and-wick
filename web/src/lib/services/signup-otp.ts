@@ -14,7 +14,7 @@ import {
   OTP_MAX_ATTEMPTS,
   OTP_TTL_SECONDS,
 } from "../otp";
-import { emailConfigIssue, sendVerificationEmail } from "./email";
+import { EMAIL_UNAVAILABLE_MESSAGE, emailConfigIssue, sendVerificationEmail } from "./email";
 
 export interface SignupChallengeView {
   verificationRequired: true;
@@ -54,7 +54,10 @@ export async function startSignup(input: {
 
   const mailIssue = await emailConfigIssue();
   if (mailIssue) {
-    throw new ApiError("email_not_configured", mailIssue, 503);
+    // The setting to fix is for the operator on /admin/settings and the server
+    // log. A customer gets a plain message with no variable names in it.
+    console.error("[signup] email configuration issue:", mailIssue);
+    throw new ApiError("email_not_configured", EMAIL_UNAVAILABLE_MESSAGE, 503);
   }
 
   const existing = (await db.users.findOne({ email: input.email })) as { _id: string; email_verified_at: string | null } | null;

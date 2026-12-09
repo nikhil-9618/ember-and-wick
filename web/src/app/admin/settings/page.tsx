@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { messageFrom } from "@/lib/admin-guard";
 import { getStoreSettings } from "@/lib/services/content";
 import { getPaymentConfig } from "@/lib/config";
-import { emailConfigIssue, lastEmailFailure } from "@/lib/services/email";
+import { emailConfigIssue, explainEmailFailure, lastEmailFailure } from "@/lib/services/email";
 import { saveStoreSettingsAction } from "./actions";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
@@ -21,6 +21,7 @@ export default async function AdminSettingsPage({
     emailConfigIssue(),
     lastEmailFailure(),
   ]);
+  const emailFailureReason = emailFailure ? explainEmailFailure(emailFailure) : null;
 
   return (
     <div>
@@ -89,13 +90,27 @@ export default async function AdminSettingsPage({
           </div>
           <div className="flex items-start justify-between gap-4 py-2">
             <dt className="text-ink-soft">Email</dt>
-            <dd className={emailIssue || emailFailure
-              ? "text-clay-dark"
-              : "text-sage"}>
-              {emailIssue ?? (emailFailure
-                ? `Configured, but ${emailFailure.provider} rejected the last message (HTTP ${emailFailure.status}): ${emailFailure.response}`
-                : "Configured, last delivery accepted")}
-            </dd>
+            {emailIssue ? (
+              <dd className="max-w-sm text-right text-clay-dark">
+                <p className="font-medium">Email is not set up yet.</p>
+                <p className="mt-1">{emailIssue}</p>
+              </dd>
+            ) : emailFailure && emailFailureReason ? (
+              <dd className="max-w-sm text-right text-clay-dark">
+                <p className="font-medium">{emailFailureReason.summary}</p>
+                <p className="mt-1">{emailFailureReason.fix}</p>
+                <details className="mt-2 text-left">
+                  <summary className="cursor-pointer text-xs text-ink-soft underline underline-offset-4">
+                    Provider detail
+                  </summary>
+                  <pre className="mt-1 whitespace-pre-wrap break-words border border-line bg-sand/20 p-2 text-xs text-ink-soft">
+                    {`${emailFailure.provider} · HTTP ${emailFailure.status} · ${emailFailure.at}\nfrom: ${emailFailure.from ?? "unknown"}\n\n${emailFailure.response}`}
+                  </pre>
+                </details>
+              </dd>
+            ) : (
+              <dd className="text-sage">Configured, last delivery accepted</dd>
+            )}
           </div>
           <div className="flex items-start justify-between gap-4 py-2">
             <dt className="text-ink-soft">Webhook secret</dt>
