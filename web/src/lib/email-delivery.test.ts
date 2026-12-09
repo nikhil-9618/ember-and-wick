@@ -1,5 +1,23 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { emailConfigIssue, sendPasswordResetEmail } from "./services/email";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Store } from "./db";
+import { explainEmailFailure, emailConfigIssue, lastEmailFailure, sendPasswordResetEmail } from "./services/email";
+import { clearTestDatabase, restoreEnv, startTestDatabase, stopTestDatabase } from "./test/mongo";
+
+let store: Store;
+const savedDbEnv: Record<string, string | undefined> = {};
+
+beforeAll(async () => {
+  savedDbEnv.MONGODB_URI = process.env.MONGODB_URI;
+  savedDbEnv.MONGODB_DB = process.env.MONGODB_DB;
+  savedDbEnv.BOOTSTRAP_DB = process.env.BOOTSTRAP_DB;
+  process.env.BOOTSTRAP_DB = "0";
+  store = await startTestDatabase();
+}, 120_000);
+
+afterAll(async () => {
+  await stopTestDatabase();
+  restoreEnv(savedDbEnv);
+});
 
 const MANAGED_KEYS = [
   "BREVO_API_KEY",
@@ -19,8 +37,9 @@ function useEnv(values: Record<string, string>): void {
   Object.assign(process.env, values);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   saved = Object.fromEntries(MANAGED_KEYS.map((key) => [key, process.env[key]]));
+  await clearTestDatabase(store);
 });
 
 afterEach(() => {
@@ -110,6 +129,35 @@ describe("Brevo delivery", () => {
       code: "email_error",
     });
     expect(log).toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it("keeps the rejection with the configured sender for the operator", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(
+          JSON.stringify({
+            statusCode: 403,
+            message: "The emberandwick.com domain is not verified. Please, add and verify your domain on https://resend.com/domains",
+          }),
+          { status: 403 },
+        ),
+    );
+    useEnv({ EMAIL_PROVIDER: "resend", RESEND_API_KEY: "re_test", OTP_FROM_EMAIL: "noreply@emberandwick.com" });
+
+    await expect(sendPasswordResetEmail("customer@example.com", "123456")).rejects.toMatchObject({
+      code: "email_error",
+    });
+
+    const failure = await lastEmailFailure();
+    expect(failure).toMatchObject({ provider: "resend", status: 403, from: "noreply@emberandwick.com" });
+
+    const reason = explainEmailFailure(failure!);
+    expect(reason.summary).toContain("emberandwick.com");
+    expect(reason.summary).toContain("not verified");
+    expect(reason.fix).toContain("MX, TXT and CNAME");
     log.mockRestore();
   });
 });

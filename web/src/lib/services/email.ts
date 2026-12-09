@@ -290,10 +290,11 @@ async function deliverEmail(to: string, mail: Mail): Promise<void> {
   if (issue) throw new ApiError("email_not_configured", issue, 503);
 
   const provider = resolveProvider(env)!;
+  const fromEmail = read(env, "OTP_FROM_EMAIL")!;
   const request = providerRequest({
     provider,
     env,
-    fromEmail: read(env, "OTP_FROM_EMAIL")!,
+    fromEmail,
     fromName: read(env, "EMAIL_FROM_NAME") ?? DEFAULT_FROM_NAME,
     replyTo: read(env, "EMAIL_REPLY_TO"),
     to,
@@ -326,7 +327,9 @@ async function deliverEmail(to: string, mail: Mail): Promise<void> {
                 provider: provider.name,
                 status: response.status,
                 response: detail,
-                from: request.body && (request.body as any).sender ? (request.body as any).sender.email : null,
+                // The sender comes from the setting, not the request body: Brevo
+                // nests it under `sender`, Resend sends it inside a header string.
+                from: fromEmail,
                 at: new Date().toISOString(),
               }),
             },
