@@ -58,6 +58,29 @@ New tests, all against a real MongoDB replica set and the real route handlers:
 - Body limits: over 100 KB rejected; malformed JSON returns the controlled 422; deep nesting rejected; a 2,000-element invalid array rejected before Zod.
 - Sign-in rate limit returns 429 once the per-account window is full.
 
+## 5. Separate staff sign-in with a mandatory second factor
+
+**Files:** `web/src/app/admin/login/page.tsx`, `web/src/components/auth/admin-login-form.tsx`, `web/src/app/api/v1/auth/admin/login/route.ts`, `web/src/app/api/v1/auth/admin/login/totp/route.ts`, `web/src/app/admin/(panel)/layout.tsx`, `web/src/app/account/layout.tsx`, `web/src/lib/auth.ts`, `web/src/lib/admin-guard.ts`, `web/src/lib/services/login.ts`, `web/src/lib/services/totp.ts`, `web/src/lib/errors.ts`, `web/src/app/api/v1/auth/logout/route.ts`
+
+**Before:** staff and customers used one page (`/login`) and one endpoint (`POST /api/v1/auth/login`). A staff account without an authenticator received a full session from its password alone. The panel and the account area shared the `ew_session` cookie.
+
+**After:**
+
+- The staff panel has its own page at `/admin/login`. No storefront page links to it, it is `noindex`, and robots.txt disallows `/admin`. It has no sign-up form and no link to customer sign-up.
+- `POST /api/v1/auth/admin/login` accepts staff accounts only. A customer account gets the same generic 401 as a wrong password.
+- Every staff sign-in needs a second factor. An account with an authenticator gets a five-minute challenge; an account without one gets an enrolment challenge that carries a new key and turns the authenticator on only after the app returns a correct code.
+- Staff sessions are stored with `scope: "admin"` and use the `ew_admin_session` cookie. Storefront sessions use `ew_session` with `scope: "customer"`. `getStaffUser()` reads only the staff cookie; `getCurrentUser()` reads only the customer cookie. The admin layout and every admin guard now use `getStaffUser()`.
+- `POST /api/v1/auth/login` refuses a staff account with `403 use_admin_login`, so a staff password cannot create a storefront session. `POST /api/v1/auth/login/totp` refuses an admin challenge.
+- Sign-out revokes both sessions and clears both cookies.
+- `/admin` pages moved into the `(panel)` route group so `/admin/login` sits outside the panel guard. URLs do not change.
+- A staff account that opens `/account` is sent to `/admin`; a customer that opens `/admin` is sent to `/account`.
+
+**Staff accounts are not self-service:** the public registration route still creates customers only. A Super Admin creates staff accounts inside the panel, and the two-person approval for a new Super Admin is unchanged.
+
+**Compatibility:** existing staff sessions (no scope field) count as customer sessions and are refused by the panel, so staff must sign in again once. Staff API clients that use a bearer token keep their existing contract; the scope check applies to browser cookies.
+
+**Residual risk:** a staff member who loses both the phone and the recovery codes needs another Super Admin to remove and re-create the account. Record this in the runbook.
+
 ## 5. Documentation
 
 - `SECURITY_AUDIT.md`, `SECURITY_FIXES.md`, `SECURITY_TEST_RESULTS.md`, `SECURITY_DEPLOYMENT_CHECKLIST.md` added.

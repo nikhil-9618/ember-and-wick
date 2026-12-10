@@ -4,7 +4,7 @@ import { formatMoney } from "@/lib/money";
 import { RefundForm } from "@/components/admin/refund-form";
 import { RefundApproveButton } from "@/components/admin/refund-approve-button";
 import { getPaymentConfig, getRefundPolicy } from "@/lib/config";
-import { getCurrentUser } from "@/lib/auth";
+import { getStaffUser } from "@/lib/auth";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Refunds", robots: { index: false, follow: false } };
@@ -32,7 +32,7 @@ export default async function AdminRefundsPage() {
     db.refunds.find({}).sort({ created_at: -1 }).limit(100).toArray(),
     getPaymentConfig(),
     getRefundPolicy(),
-    getCurrentUser(),
+    getStaffUser(),
   ]);
   const orderIds = [...new Set((refundRows as any[]).map((r) => r.order_id))];
   const userIds = [...new Set((refundRows as any[]).flatMap((r) => [r.created_by, r.approved_by].filter(Boolean)))];

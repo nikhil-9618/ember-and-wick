@@ -11,6 +11,7 @@ export type ErrorCode =
   | "email_not_configured"
   | "email_error"
   | "email_unverified"
+  | "use_admin_login"
   | "internal_error";
 
 export class ApiError extends Error {

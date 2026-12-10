@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getCurrentUser, type SessionUser } from "./auth";
+import { getStaffUser, type SessionUser } from "./auth";
 import { can, isStaffRole, roleLabel, type Capability, type Need } from "./permissions";
 import { recordAudit } from "./services/audit";
 
@@ -22,8 +22,8 @@ export async function requireCapabilityPage(
   need: Need = "read",
   returnTo = "/admin",
 ): Promise<SessionUser> {
-  const user = await getCurrentUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent(returnTo)}`);
+  const user = await getStaffUser();
+  if (!user) redirect(`/admin/login?next=${encodeURIComponent(returnTo)}`);
   if (!isStaffRole(user.role)) redirect("/account");
   if (!can(user.role, capability, need)) {
     try {

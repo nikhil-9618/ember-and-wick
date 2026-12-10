@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getDb } from "@/lib/db";
 import { messageFrom } from "@/lib/admin-guard";
-import { getCurrentUser } from "@/lib/auth";
+import { getStaffUser } from "@/lib/auth";
 import {
   approveStaffGrantAction,
   changeStaffRoleAction,
@@ -58,7 +58,7 @@ export default async function AdminStaffPage({
     .find({ status: "pending" })
     .sort({ created_at: 1 })
     .toArray()) as any[];
-  const currentUser = await getCurrentUser();
+  const currentUser = await getStaffUser();
 
   return (
     <div>

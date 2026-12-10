@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { getStaffUser } from "@/lib/auth";
 import { isStaffRole } from "@/lib/permissions";
 import { SignOutButton } from "@/components/account/sign-out-button";
 import { AdminNav } from "@/components/admin/admin-nav";
@@ -9,8 +9,8 @@ import { Icon } from "@/components/ui/icons";
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/admin");
+  const user = await getStaffUser();
+  if (!user) redirect("/admin/login?next=/admin");
   if (!isStaffRole(user.role)) redirect("/account");
 
   return (

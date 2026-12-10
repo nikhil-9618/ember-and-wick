@@ -37,6 +37,31 @@ All 15 tests run against a real single-node MongoDB replica set through the prod
 | Valid body | Accepted | Pass |
 | Sign-in past the per-account window | 429 | Pass |
 
+## 2a. Staff sign-in change (10 December 2026)
+
+Run again after the separate staff sign-in change, on branch `security/hardening`:
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `npx tsc --noEmit` | Pass (exit 0) |
+| Targeted suite | `npx vitest run src/lib/totp-login.test.ts src/lib/security.test.ts` | Pass — 2 files, 27 tests |
+| Production build | `npm run build` | Pass (exit 0) |
+| Route manifest | `app-paths-manifest.json` | `/admin/(panel)/…` and `/admin/login/page` present; API routes `/api/v1/auth/admin/login` and `/api/v1/auth/admin/login/totp` present |
+| Staff page render | `curl http://127.0.0.1:3000/admin/login` | HTTP 200, the page contains “Staff sign-in” and the staff-only notice |
+
+New tests in `src/lib/totp-login.test.ts`:
+
+| Test | Expected | Result |
+| --- | --- | --- |
+| Staff with an authenticator signs in with scope `admin` | Challenge first, session scope `admin` after the code | Pass |
+| Staff with no authenticator signs in with scope `admin` | Enrolment challenge, no session until the code; 8 recovery codes; authenticator on | Pass |
+| Staff password at the customer sign-in | 403 `use_admin_login`, no session | Pass |
+| Customer password at the staff sign-in | 401, no session | Pass |
+
+Not run this session: the full 17-file suite, the dependency audit and the live deployment probe.
+The full suite and audit results in sections 1–3 are from the earlier run of the same branch.
+The panel UI was rendered but not exercised end-to-end against a real database in this workspace.
+
 ## 3. Existing suite
 
 The pre-existing 144 tests still pass, including the payment webhook HMAC, replay and

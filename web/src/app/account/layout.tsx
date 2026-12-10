@@ -9,6 +9,8 @@ export const dynamic = "force-dynamic";
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/account");
+  // The panel is a separate product; a staff account never lands in the customer account area.
+  if (isStaffRole(user.role)) redirect("/admin");
 
   return (
     <div className="shell py-10 md:py-14">
