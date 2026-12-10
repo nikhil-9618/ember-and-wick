@@ -1,5 +1,11 @@
 # Security Audit
 
+> **Superseded for the current stack.** This review was written when the data layer was D1/SQL and
+the host was Cloudflare. The store now runs on Next.js 16, MongoDB Atlas and Vercel. The current,
+source-backed review is `SECURITY_AUDIT.md` (10 December 2026); where this file says D1, SQL,
+`rate_limits` on D1 or Cloudflare Workers, read MongoDB and Vercel. The authentication,
+authorization, payment and input-handling claims below were re-checked and still hold.
+
 Scope: `web/` (storefront, admin, API) and `mobile/`. Reviewed 22 November 2026.
 
 ## Authentication

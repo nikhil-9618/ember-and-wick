@@ -1,0 +1,105 @@
+# Security Test Results — Ember & Wick
+
+Run on 10 December 2026 in the project workspace (`web/`) on branch `security/hardening`,
+Node from `npm ci` against `web/package-lock.json`.
+
+## 1. Summary
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `npx tsc --noEmit` | Pass (exit 0) |
+| Unit and integration tests | `npx vitest run` | Pass — 17 files, 159 tests |
+| Production build | `npx next build` | Pass (exit 0) |
+| Dependency audit | `npm audit --omit=dev` | 1 high — `zod <4.6.6`, no non-breaking fix |
+| Header probe (local production server) | `curl -D - http://127.0.0.1:3111/api/v1/health` | Pass — headers present, body minimal |
+
+## 2. New security tests (`web/src/lib/security.test.ts`)
+
+All 15 tests run against a real single-node MongoDB replica set through the production
+`getDb`, session lookup, authorization guard and body parser.
+
+| Test | Expected | Result |
+| --- | --- | --- |
+| Public health endpoint | `{status:"ok"}`, HTTP 200 | Pass |
+| Diagnostics, no session | 401 | Pass |
+| Diagnostics, customer | 403 | Pass |
+| Diagnostics, product manager | 403 | Pass |
+| Diagnostics, Super Admin | 200, no URI/key in body | Pass |
+| Authorization guard, no session | 401 | Pass |
+| Full role matrix sweep (every role × 20 capabilities × 3 needs) | 403 wherever the matrix withholds the need | Pass |
+| Super Admin through the same guard | Allowed | Pass |
+| Expired session | 401 | Pass |
+| Revoked session | 401 | Pass |
+| Body over 100 KB | Rejected (422) | Pass |
+| Malformed JSON | Controlled `validation_error` (422) | Pass |
+| JSON nested more than 12 levels | Rejected before schema | Pass |
+| 3,000-element invalid array | Rejected before Zod builds an issue per element | Pass |
+| Valid body | Accepted | Pass |
+| Sign-in past the per-account window | 429 | Pass |
+
+## 3. Existing suite
+
+The pre-existing 144 tests still pass, including the payment webhook HMAC, replay and
+idempotency tests, the TOTP flow, the email failure classification and the redirect guard.
+No test was skipped, weakened or deleted.
+
+## 4. Live header check (local production build)
+
+`next start` was run locally without `MONGODB_URI`, so the probe correctly reported the
+database as unavailable. The response was:
+
+```
+HTTP/1.1 503 Service Unavailable
+Content-Security-Policy: object-src 'none'; base-uri 'self'; form-action 'self'
+Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'
+  https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:;
+  font-src 'self' data:; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com;
+  frame-src https://api.razorpay.com https://checkout.razorpay.com; worker-src 'self' blob:;
+  manifest-src 'self'; media-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+
+{"status":"unavailable"}
+```
+
+No `X-Frame-Options` line is present on this run because the workspace sets `PREVIEW_HOST`,
+which is the documented preview rule. A real deployment gets `frame-ancestors 'self'` and
+`X-Frame-Options: SAMEORIGIN`.
+
+## 5. Dependency audit
+
+```
+zod  <4.6.6
+Severity: high
+Zod can exhaust memory while validating oversized constrained collections
+- https://github.com/advisories/GHSA-mrhx-c7xc-m3w5
+fix available via `npm audit fix --force`  (will install zod@4.6.7, a breaking change)
+1 high severity vulnerability
+```
+
+Not fixed in this branch by design: Zod 4 changes error and type semantics across all 50
+routes. Reachability in this application is blocked by the 100 KB body cap, the explicit
+`.max()` on every array schema and the new node/depth budget. See `SECURITY_AUDIT.md` F-1.
+
+## 6. Failed tests
+
+None.
+
+## 7. Unverified areas
+
+| Area | Why it was not tested |
+| --- | --- |
+| Razorpay checkout under the Report-Only CSP | No test-mode keys in this environment and no browser session; a real checkout must be run before enforcing `script-src` |
+| Vercel production headers and environment variables | The Vercel integration returns 403 for every call from this environment |
+| Mobile app sign-in and API compatibility | The Expo client was not built or run |
+| MongoDB Atlas network access and least-privilege user | No access to the Atlas console |
+| COVID/OS-level dependency scanning beyond `npm audit` | No other scanner installed |
+
+## 8. Remaining risks
+
+1. `zod` 3.25.76 is flagged by scanners until the Zod 4 migration is done.
+2. `script-src` is Report-Only; an inline-script injection would still run.
+3. The live payment path remains unexercised with real credentials.
+4. Rate limiting is per IP/account and depends on `TRUSTED_PROXY` being set correctly.

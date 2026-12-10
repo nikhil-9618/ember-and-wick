@@ -55,7 +55,31 @@ export function apiRoute<C>(handler: Handler<C>): Handler<C> {
   };
 }
 
-const MAX_BODY_BYTES = 100 * 1024;
+export const MAX_BODY_BYTES = 100 * 1024;
+/**
+ * Nesting and node limits keep a schema parse bounded even when the JSON is
+ * small enough to pass the byte check. Zod 3.25 accumulates one issue per array
+ * element, so a request that reaches a schema with thousands of bad elements can
+ * cost far more memory than its byte size suggests (GHSA-mrhx-c7xc-m3w5). These
+ * limits reject that shape before any schema runs.
+ */
+export const MAX_JSON_DEPTH = 12;
+export const MAX_JSON_NODES = 5000;
+
+function assertJsonShape(value: unknown, depth: number, budget: { nodes: number }): void {
+  budget.nodes += 1;
+  if (budget.nodes > MAX_JSON_NODES) throw badRequest("Request body is too complex.");
+  if (depth > MAX_JSON_DEPTH) throw badRequest("Request body is nested too deeply.");
+  if (Array.isArray(value)) {
+    for (const entry of value) assertJsonShape(entry, depth + 1, budget);
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const entry of Object.values(value as Record<string, unknown>)) {
+      assertJsonShape(entry, depth + 1, budget);
+    }
+  }
+}
 
 export async function readJson<T>(request: Request, schema: ZodSchema<T>): Promise<T> {
   const contentLength = Number(request.headers.get("content-length") ?? "0");
@@ -69,6 +93,7 @@ export async function readJson<T>(request: Request, schema: ZodSchema<T>): Promi
   } catch {
     throw badRequest("Request body must be valid JSON.");
   }
+  assertJsonShape(parsed, 0, { nodes: 0 });
   return schema.parse(parsed);
 }
 
