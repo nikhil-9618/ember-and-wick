@@ -165,6 +165,7 @@ spam, test with Gmail and with Outlook, and add a DMARC record:
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | "domain is not verified" (HTTP 403) | Records missing or wrong | Redo Step 2 and Step 3, then Verify again |
+| "This API key is not authorized to send emails from X" (HTTP 403) | `OTP_FROM_EMAIL` still points at the old domain X, but the key belongs to the account that verified another domain | Set `OTP_FROM_EMAIL` to `noreply@yourverifieddomain`, save, redeploy. Keep the key |
 | DKIM record fails | Value cut short | Copy the full `p=` value again |
 | Records do not resolve at all | Wrong name form or wrong DNS host | Check the nameservers, then try the full host name |
 | 502 `email_error` on sign-up | Key wrong, or sender not on the verified domain | Check `RESEND_API_KEY` and `OTP_FROM_EMAIL`, then redeploy |
