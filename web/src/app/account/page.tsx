@@ -38,7 +38,7 @@ export default async function AccountOverviewPage() {
         </p>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-4" aria-label="Account summary">
+      <section className="m-stagger grid gap-4 sm:grid-cols-4" aria-label="Account summary">
         <Link href="/account/orders" className="border border-ivory/12 bg-[#171310] p-4 transition-colors hover:border-ivory/25">
           <p className="eyebrow">Orders</p>
           <p className="mt-1 text-2xl">{orders.length}</p>
@@ -107,7 +107,7 @@ export default async function AccountOverviewPage() {
         <h2 id="shortcuts-heading" className="text-xl">
           Shortcuts
         </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="m-stagger mt-4 grid gap-3 sm:grid-cols-2">
           <Link href="/account/track" className="border border-ivory/12 p-4 text-sm transition-colors hover:border-ivory/25">
             Track a parcel
             <span className="mt-1 block text-xs text-sand/70">See the live status and courier for any order.</span>

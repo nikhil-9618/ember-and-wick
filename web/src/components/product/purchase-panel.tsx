@@ -74,7 +74,9 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
   return (
     <div className="mt-6">
       <p className="flex items-baseline gap-3">
-        <span className="text-2xl">{variant ? formatMoney(variant.price) : "—"}</span>
+        <span key={variantId} className="m-pop text-2xl">
+          {variant ? formatMoney(variant.price) : "—"}
+        </span>
         {compareAtPrice && variant && compareAtPrice > variant.price ? (
           <span className="text-sm text-sand/70 line-through">{formatMoney(compareAtPrice)}</span>
         ) : null}
@@ -137,7 +139,9 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
           type="button"
           onClick={addToCart}
           disabled={soldOut || status === "adding"}
-          className="flex-1 bg-ivory px-6 py-3.5 text-[0.8125rem] font-medium tracking-wide text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:opacity-50"
+          className={`flex-1 bg-ivory px-6 py-3.5 text-[0.8125rem] font-medium tracking-wide text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:opacity-50 ${
+            status === "added" ? "m-pop" : ""
+          }`}
         >
           {soldOut ? "Sold out" : status === "adding" ? "Adding…" : status === "added" ? "Added to cart ✓" : "Add to cart"}
         </button>
@@ -146,7 +150,9 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
           onClick={toggleWishlist}
           disabled={wishlistBusy}
           aria-pressed={wishlisted}
-          className="border border-ivory/12 px-5 py-3.5 text-[0.8125rem] transition-colors hover:border-ivory/25 disabled:opacity-50"
+          className={`border border-ivory/12 px-5 py-3.5 text-[0.8125rem] transition-colors hover:border-ivory/25 disabled:opacity-50 ${
+            wishlisted ? "m-pop" : ""
+          }`}
         >
           {wishlisted ? "♥ Saved" : "♡ Save"}
         </button>

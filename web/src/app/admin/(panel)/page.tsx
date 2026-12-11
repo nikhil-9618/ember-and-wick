@@ -17,7 +17,7 @@ export default async function AdminDashboardPage() {
     <div className="space-y-10">
       <h1 className="text-2xl">Dashboard</h1>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="m-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="border border-line bg-sand/30 p-5">
           <p className="eyebrow">Paid revenue</p>
           <p className="mt-2 text-2xl">{formatMoney(data.revenue.paid)}</p>

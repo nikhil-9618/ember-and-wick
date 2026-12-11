@@ -248,3 +248,170 @@ button:active:not(:disabled) {
     transform: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Motion system — one vocabulary for the whole store.
+
+   Everything is transform and opacity only, so the compositor does the work
+   and scrolling stays smooth. Durations are short on purpose: the brand is
+   calm, not slow. All of it is switched off under prefers-reduced-motion.
+--------------------------------------------------------------------------- */
+
+:root {
+  --m-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --m-ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --m-fast: 160ms;
+  --m-base: 220ms;
+  --m-slow: 380ms;
+}
+
+@keyframes m-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes m-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes m-slide-right {
+  from { opacity: 0; transform: translate3d(-12px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes m-sheet-up {
+  from { opacity: 0; transform: translate3d(0, 20px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes m-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@keyframes m-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-3px); }
+  40% { transform: translateX(3px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(2px); }
+}
+
+@keyframes m-sheen {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+
+/* Entrance helpers. */
+.m-enter { animation: m-rise var(--m-slow) var(--m-ease) both; }
+.m-enter-fade { animation: m-fade-in var(--m-base) var(--m-ease-soft) both; }
+.m-enter-sheet { animation: m-sheet-up var(--m-base) var(--m-ease) both; }
+
+/* A parent that makes its children arrive one after another. */
+.m-stagger > * { animation: m-rise var(--m-slow) var(--m-ease) both; }
+.m-stagger > *:nth-child(1) { animation-delay: 30ms; }
+.m-stagger > *:nth-child(2) { animation-delay: 70ms; }
+.m-stagger > *:nth-child(3) { animation-delay: 110ms; }
+.m-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.m-stagger > *:nth-child(5) { animation-delay: 190ms; }
+.m-stagger > *:nth-child(6) { animation-delay: 230ms; }
+.m-stagger > *:nth-child(7) { animation-delay: 270ms; }
+.m-stagger > *:nth-child(8) { animation-delay: 310ms; }
+.m-stagger > *:nth-child(n + 9) { animation-delay: 340ms; }
+
+/* Hover lift for cards and panels. */
+.m-lift {
+  transition:
+    transform var(--m-base) var(--m-ease),
+    box-shadow var(--m-base) var(--m-ease),
+    border-color var(--m-base) var(--m-ease);
+}
+.m-lift:hover,
+.m-lift:focus-within {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 44px -30px rgba(0, 0, 0, 0.95);
+}
+
+/* Image zoom inside a .group parent. */
+.m-zoom img { transition: transform 700ms var(--m-ease); will-change: transform; }
+.group:hover .m-zoom img,
+.group:focus-within .m-zoom img { transform: scale(1.04); }
+
+/* Click feedback. */
+button:active:not(:disabled) { transform: scale(0.985); }
+
+/* Field focus: border and background ease instead of jumping. */
+:where(input, select, textarea) {
+  transition:
+    border-color var(--m-fast) var(--m-ease-soft),
+    background-color var(--m-fast) var(--m-ease-soft),
+    box-shadow var(--m-fast) var(--m-ease-soft);
+}
+
+/* Small shared states. */
+.m-shake { animation: m-shake 340ms var(--m-ease-soft) both; }
+.m-pop { animation: m-pop 380ms var(--m-ease) both; }
+.m-toast { animation: m-sheet-up var(--m-base) var(--m-ease) both; }
+
+/* Header state, driven by data-scrolled. */
+.site-header {
+  transition:
+    background-color var(--m-base) var(--m-ease-soft),
+    box-shadow var(--m-base) var(--m-ease-soft),
+    border-color var(--m-base) var(--m-ease-soft);
+}
+.site-header[data-scrolled="true"] {
+  background-color: rgba(15, 12, 10, 0.96);
+  box-shadow: 0 12px 30px -24px rgba(0, 0, 0, 1);
+}
+
+/* Mobile drawer panel. */
+.m-drawer[data-open="true"] { animation: m-sheet-up 260ms var(--m-ease) both; }
+.m-backdrop { animation: m-fade-in var(--m-base) var(--m-ease-soft) both; }
+
+/* Loading skeleton shimmer. */
+@keyframes m-skeleton {
+  0% { opacity: 0.55; }
+  50% { opacity: 1; }
+  100% { opacity: 0.55; }
+}
+.m-skeleton { animation: m-skeleton 1.6s var(--m-ease-soft) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-enter,
+  .m-enter-fade,
+  .m-enter-sheet,
+  .m-stagger > *,
+  .m-shake,
+  .m-pop,
+  .m-toast,
+  .m-skeleton,
+  .m-drawer[data-open="true"],
+  .m-backdrop {
+    animation: none;
+  }
+
+  .m-lift,
+  .m-lift:hover,
+  .m-lift:focus-within,
+  .m-zoom img,
+  .group:hover .m-zoom img,
+  .group:focus-within .m-zoom img,
+  button:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* A validation message arrives with a short, quiet shake. */
+[role="alert"]:not(:empty) {
+  animation: m-shake 340ms var(--m-ease-soft) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [role="alert"]:not(:empty) {
+    animation: none;
+  }
+}

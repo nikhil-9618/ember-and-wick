@@ -81,7 +81,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
         </p>
       </header>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[16rem_1fr]">
+      <div className="m-enter mt-10 grid gap-10 lg:grid-cols-[16rem_1fr]">
         <aside aria-label="Filters" className="space-y-8">
           <form action="/shop" method="get" className="space-y-3">
             <label htmlFor="q" className="eyebrow">
@@ -197,7 +197,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
           </div>
 
           {result.items.length === 0 ? (
-            <div className="mt-12 border border-ivory/12 bg-[#171310] p-8 text-center">
+            <div className="m-enter mt-12 border border-ivory/12 bg-[#171310] p-8 text-center">
               <p className="text-lg">No candles match that search.</p>
               <p className="mt-2 text-sm text-sand/70">Try a broader term, or browse the full collection.</p>
               <Link href="/shop" className="mt-5 inline-block bg-ivory px-5 py-2.5 text-sm text-ink">
@@ -205,7 +205,11 @@ export default async function ShopPage({ searchParams }: PageProps) {
               </Link>
             </div>
           ) : (
-            <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
+            <div
+              // Re-mounted when the filters change, so the new grid enters as one quiet motion.
+              key={`${query.q ?? ""}|${query.category ?? ""}|${query.minPrice ?? ""}|${query.maxPrice ?? ""}|${query.sort}|${query.page}`}
+              className="m-stagger mt-8 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 xl:grid-cols-3"
+            >
               {result.items.map((product, index) => (
                 <ProductCard key={product.id} product={product} priority={index < 3} />
               ))}
