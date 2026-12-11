@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DEFAULT_FAQS } from "@/lib/faq";
 import { listFaqs } from "@/lib/services/content";
+import { headers } from "next/headers";
 
 export const metadata: Metadata = {
   title: "FAQs",
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function FaqPage() {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const stored = await listFaqs(true);
   const faqs = stored.length > 0 ? stored.map((faq) => ({ q: faq.question, a: faq.answer })) : DEFAULT_FAQS;
 
@@ -25,7 +27,7 @@ export default async function FaqPage() {
 
   return (
     <div className="shell max-w-3xl py-12 md:py-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <p className="eyebrow">Help</p>
       <h1 className="mt-3 text-4xl">Frequently asked</h1>
       <p className="mt-4 text-sand/70">

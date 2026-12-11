@@ -4,6 +4,7 @@ import { BrandMark } from "@/components/brand/brand-mark";
 import { CandleScene } from "@/components/experience/candle-scene";
 import { QuickAdd } from "@/components/experience/quick-add";
 import { Reveal } from "@/components/experience/reveal";
+import { headers } from "next/headers";
 import { Icon } from "@/components/ui/icons";
 import { BRAND, POLICIES } from "@/lib/brand";
 import { FREE_SHIPPING_THRESHOLD, formatMoney } from "@/lib/money";
@@ -58,6 +59,7 @@ function firstAvailableVariant(product: ProductDetail) {
  * the live catalogue; nothing on this page is invented.
  */
 export async function ExperienceLanding() {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const [featured, hero] = await Promise.all([
     listProducts({ sort: "featured", page: 1, perPage: 3 }),
     // The admin panel's Homepage editor writes this document, so the landing
@@ -138,6 +140,7 @@ export async function ExperienceLanding() {
     <div className="experience-root">
       <script
         type="application/ld+json"
+        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
       />
 

@@ -10,6 +10,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { BRAND } from "@/lib/brand";
 import { formatMoney } from "@/lib/money";
+import { headers } from "next/headers";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -36,6 +37,8 @@ export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
+
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   const [reviews, user, related] = await Promise.all([
     listPublishedReviews(product.id),
@@ -91,7 +94,7 @@ export default async function ProductPage({ params }: PageProps) {
 
   return (
     <div className="shell py-10 md:py-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <nav aria-label="Breadcrumb" className="mb-8 text-xs text-sand/70">
         <ol className="flex flex-wrap items-center gap-2">
