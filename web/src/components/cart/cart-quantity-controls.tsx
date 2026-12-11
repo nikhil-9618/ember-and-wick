@@ -59,12 +59,12 @@ export function CartQuantityControls({
         type="button"
         disabled={busy}
         onClick={() => update(0)}
-        className="mt-1 text-xs text-sand/70 underline underline-offset-4 hover:text-clay disabled:opacity-40"
+        className="mt-1 text-xs text-sand/70 underline underline-offset-4 hover:text-[#d99055] disabled:opacity-40"
       >
         Remove
       </button>
       {error ? (
-        <p role="alert" className="mt-1 text-xs text-clay">
+        <p role="alert" className="mt-1 text-xs text-[#d99055]">
           {error}
         </p>
       ) : null}

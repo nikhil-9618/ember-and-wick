@@ -29,7 +29,7 @@ export function SiteFooter() {
         <div>
           <p className="font-display text-lg">
             {BRAND.name}
-            <span className="text-clay">.</span>
+            <span className="text-[#d99055]">.</span>
           </p>
           <p className="mt-3 max-w-xs text-sm text-sand/70">{BRAND.description}</p>
           <p className="mt-4 text-xs text-sand/70">

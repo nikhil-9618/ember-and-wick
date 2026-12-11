@@ -38,7 +38,7 @@ export async function SiteHeader() {
       <div className="shell flex h-16 items-center justify-between gap-6">
         <Link href="/" className="font-display text-xl tracking-tight text-ivory">
           {BRAND.name}
-          <span className="ml-1 text-clay">.</span>
+          <span className="ml-1 text-[#d99055]">.</span>
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-7 md:flex">

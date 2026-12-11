@@ -30,7 +30,7 @@ export default async function FaqPage() {
       <h1 className="mt-3 text-4xl">Frequently asked</h1>
       <p className="mt-4 text-sand/70">
         Everything about burning, shipping and returns. Still stuck?{" "}
-        <Link href="/contact" className="text-clay underline underline-offset-4">
+        <Link href="/contact" className="text-[#d99055] underline underline-offset-4">
           Write to the studio
         </Link>
         .

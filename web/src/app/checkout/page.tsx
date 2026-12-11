@@ -19,7 +19,7 @@ export default async function CheckoutPage() {
       <div className="shell py-20 text-center">
         <h1 className="text-3xl">Your cart is empty</h1>
         <p className="mt-3 text-sand/70">Add a candle before checking out.</p>
-        <Link href="/shop" className="mt-6 inline-block bg-ink px-6 py-3 text-sm text-ivory">
+        <Link href="/shop" className="mt-6 inline-block bg-ivory px-6 py-3 text-sm text-ink">
           Shop candles
         </Link>
       </div>

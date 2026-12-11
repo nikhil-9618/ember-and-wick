@@ -19,7 +19,7 @@ export default async function AccountPasswordPage() {
       <PasswordForm />
       <p className="mt-6 text-xs text-sand/70">
         Forgotten your current password?{" "}
-        <a href="/forgot-password" className="text-clay hover:underline">
+        <a href="/forgot-password" className="text-[#d99055] hover:underline">
           Reset it by email code
         </a>
         .

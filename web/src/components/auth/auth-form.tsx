@@ -152,7 +152,7 @@ export function AuthForm({ mode, next }: Props) {
     return (
       <form onSubmit={submitSecondFactor} className="space-y-4 page-enter" noValidate>
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-ivory/12 bg-[#171310] text-clay">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-ivory/12 bg-[#171310] text-[#d99055]">
             <Icon name="shield" size={18} />
           </span>
           <div>
@@ -183,7 +183,7 @@ export function AuthForm({ mode, next }: Props) {
         </div>
 
         {error ? (
-          <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
+          <p role="alert" className="border border-[#f0a07a] bg-[#f0a07a]/10 px-3 py-2 text-sm text-[#d99055]">
             {error}
           </p>
         ) : null}
@@ -217,7 +217,7 @@ export function AuthForm({ mode, next }: Props) {
     return (
       <form onSubmit={submitCode} className="space-y-4 page-enter" noValidate>
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-ivory/12 bg-[#171310] text-clay">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-ivory/12 bg-[#171310] text-[#d99055]">
             <Icon name="mail" size={18} />
           </span>
           <div>
@@ -246,11 +246,11 @@ export function AuthForm({ mode, next }: Props) {
             className="mt-1 block w-full border border-ivory/25 bg-[#171310] px-3 py-3 text-center text-xl tracking-[0.5em]"
             aria-invalid={Boolean(error)}
           />
-          {fieldErrors.code ? <p className="mt-1 text-xs text-clay">{fieldErrors.code}</p> : null}
+          {fieldErrors.code ? <p className="mt-1 text-xs text-[#d99055]">{fieldErrors.code}</p> : null}
         </div>
 
         {error ? (
-          <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
+          <p role="alert" className="border border-[#f0a07a] bg-[#f0a07a]/10 px-3 py-2 text-sm text-[#d99055]">
             {error}
           </p>
         ) : null}
@@ -281,7 +281,7 @@ export function AuthForm({ mode, next }: Props) {
             type="button"
             onClick={resendCode}
             disabled={resendIn > 0 || state === "sending"}
-            className="flex items-center gap-1 text-clay underline underline-offset-4 disabled:no-underline disabled:opacity-60"
+            className="flex items-center gap-1 text-[#d99055] underline underline-offset-4 disabled:no-underline disabled:opacity-60"
           >
             <Icon name="refresh" size={13} />
             {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
@@ -314,7 +314,7 @@ export function AuthForm({ mode, next }: Props) {
               aria-invalid={Boolean(fieldErrors.name)}
             />
           </div>
-          {fieldErrors.name ? <p className="mt-1 text-xs text-clay">{fieldErrors.name}</p> : null}
+          {fieldErrors.name ? <p className="mt-1 text-xs text-[#d99055]">{fieldErrors.name}</p> : null}
         </div>
       ) : null}
 
@@ -336,7 +336,7 @@ export function AuthForm({ mode, next }: Props) {
             aria-invalid={Boolean(fieldErrors.email)}
           />
         </div>
-        {fieldErrors.email ? <p className="mt-1 text-xs text-clay">{fieldErrors.email}</p> : null}
+        {fieldErrors.email ? <p className="mt-1 text-xs text-[#d99055]">{fieldErrors.email}</p> : null}
       </div>
 
       {mode === "register" ? (
@@ -357,7 +357,7 @@ export function AuthForm({ mode, next }: Props) {
               aria-invalid={Boolean(fieldErrors.phone)}
             />
           </div>
-          {fieldErrors.phone ? <p className="mt-1 text-xs text-clay">{fieldErrors.phone}</p> : null}
+          {fieldErrors.phone ? <p className="mt-1 text-xs text-[#d99055]">{fieldErrors.phone}</p> : null}
         </div>
       ) : null}
 
@@ -386,11 +386,11 @@ export function AuthForm({ mode, next }: Props) {
             At least 8 characters, with a letter and a number. We&apos;ll email a code to verify the address.
           </p>
         ) : null}
-        {fieldErrors.password ? <p className="mt-1 text-xs text-clay">{fieldErrors.password}</p> : null}
+        {fieldErrors.password ? <p className="mt-1 text-xs text-[#d99055]">{fieldErrors.password}</p> : null}
       </div>
 
       {error ? (
-        <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
+        <p role="alert" className="border border-[#f0a07a] bg-[#f0a07a]/10 px-3 py-2 text-sm text-[#d99055]">
           {error}
         </p>
       ) : null}
@@ -406,7 +406,7 @@ export function AuthForm({ mode, next }: Props) {
 
       {mode === "login" ? (
         <p className="text-center text-xs text-sand/70">
-          <Link href="/forgot-password" className="text-clay underline underline-offset-4">
+          <Link href="/forgot-password" className="text-[#d99055] underline underline-offset-4">
             Forgot your password?
           </Link>
         </p>
@@ -416,14 +416,14 @@ export function AuthForm({ mode, next }: Props) {
         {mode === "register" ? (
           <>
             Already have an account?{" "}
-            <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-clay underline underline-offset-4">
+            <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-[#d99055] underline underline-offset-4">
               Sign in
             </Link>
           </>
         ) : (
           <>
             New here?{" "}
-            <Link href={`/register?next=${encodeURIComponent(next)}`} className="text-clay underline underline-offset-4">
+            <Link href={`/register?next=${encodeURIComponent(next)}`} className="text-[#d99055] underline underline-offset-4">
               Create an account
             </Link>
           </>

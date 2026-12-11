@@ -23,7 +23,7 @@ export default function ContactPage() {
           <div>
             <dt className="eyebrow">Email</dt>
             <dd className="mt-1">
-              <a href={`mailto:${BRAND.supportEmail}`} className="text-clay hover:underline">
+              <a href={`mailto:${BRAND.supportEmail}`} className="text-[#d99055] hover:underline">
                 {BRAND.supportEmail}
               </a>
             </dd>

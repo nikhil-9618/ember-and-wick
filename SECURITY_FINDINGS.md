@@ -121,3 +121,19 @@ Two external scans were run against the live domain (`https://www.emberandwick.c
 
 These headers exist in this branch. The live domain serves an older build, so a new scan will keep
 reporting them until this branch is deployed.
+
+## Staff accounts and email confirmation
+
+Staff and customers are separate worlds:
+
+- Customers sign in at `/login` and land on `/account`. The cookie is `ew_session`.
+- Staff sign in at `/admin/login`, must pass an authenticator challenge, and land on `/admin`. The
+  cookie is `ew_admin_session`. `loginWithPassword` refuses a staff account on the customer route and
+  a customer account on the staff route with the same generic message.
+- Staff accounts are created only from `/admin/staff` by someone who already has `staff:manage`.
+  Creating a Super Admin needs a second Super Admin to approve it.
+- A new staff account starts with `email_verified_at: null` and a one-time invitation token (stored as
+  a SHA-256 hash, valid seven days). The person opens `/admin/verify?token=…` to confirm the address.
+  Sign-in is refused until then. If the mail provider is not configured, the creating admin sees the
+  link and passes it on through a trusted channel.
+- Existing accounts that were created before this change keep their verified state.

@@ -50,7 +50,7 @@ export default async function AccountReturnsPage() {
                 <li key={refund._id} className="flex flex-wrap items-start justify-between gap-3 py-4">
                   <div>
                     {order ? (
-                      <Link href={`/account/orders/${order.number}`} className="text-sm hover:text-clay">
+                      <Link href={`/account/orders/${order.number}`} className="text-sm hover:text-[#d99055]">
                         {order.number}
                       </Link>
                     ) : null}
@@ -77,7 +77,7 @@ export default async function AccountReturnsPage() {
         {eligible.length === 0 ? (
           <p className="mt-2 text-sm text-sand/70">
             No delivered orders inside the {POLICIES.returnWindowDays}-day window. Questions about an older order?{" "}
-            <Link href="/account/support" className="text-clay hover:underline">
+            <Link href="/account/support" className="text-[#d99055] hover:underline">
               Write to support
             </Link>
             .
@@ -87,7 +87,7 @@ export default async function AccountReturnsPage() {
             {eligible.map((order) => (
               <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <div>
-                  <Link href={`/account/orders/${order.number}`} className="text-sm hover:text-clay">
+                  <Link href={`/account/orders/${order.number}`} className="text-sm hover:text-[#d99055]">
                     {order.number}
                   </Link>
                   <p className="text-xs text-sand/70">

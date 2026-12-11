@@ -44,12 +44,12 @@ export default async function CartPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <Link href={`/products/${item.productSlug}`} className="text-base hover:text-clay">
+                      <Link href={`/products/${item.productSlug}`} className="text-base hover:text-[#d99055]">
                         {item.productName}
                       </Link>
                       <p className="text-xs text-sand/70">{item.variantName}</p>
                       {item.stock <= 5 ? (
-                        <p className="mt-1 text-xs text-clay">Only {item.stock} left</p>
+                        <p className="mt-1 text-xs text-[#d99055]">Only {item.stock} left</p>
                       ) : null}
                     </div>
                     <p className="text-sm">{formatMoney(item.lineTotal)}</p>

@@ -79,7 +79,7 @@ export function ContactForm({ defaultName = "", defaultEmail = "" }: { defaultNa
         />
       </label>
       {error ? (
-        <p role="alert" className="text-sm text-clay">
+        <p role="alert" className="text-sm text-[#d99055]">
           {error}
         </p>
       ) : null}

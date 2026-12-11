@@ -117,7 +117,7 @@ export function ResetPasswordForm({ challengeId, email }: { challengeId: string;
       </div>
 
       {error ? (
-        <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
+        <p role="alert" className="border border-[#f0a07a] bg-[#f0a07a]/10 px-3 py-2 text-sm text-[#d99055]">
           {error}
         </p>
       ) : null}
@@ -133,7 +133,7 @@ export function ResetPasswordForm({ challengeId, email }: { challengeId: string;
 
       <p className="text-center text-xs text-sand/70">
         Need a new code?{" "}
-        <Link href="/forgot-password" className="text-clay underline underline-offset-4">
+        <Link href="/forgot-password" className="text-[#d99055] underline underline-offset-4">
           Request another
         </Link>
       </p>

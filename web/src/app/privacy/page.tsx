@@ -65,7 +65,7 @@ export default async function PrivacyPage() {
         <p>
           You can access and correct your profile and addresses in your account at any time. To request a copy
           of your data, a deletion of your account, or to object to processing, write to{" "}
-          <a href={`mailto:${BRAND.supportEmail}`} className="text-clay underline underline-offset-4">
+          <a href={`mailto:${BRAND.supportEmail}`} className="text-[#d99055] underline underline-offset-4">
             {BRAND.supportEmail}
           </a>
           . We respond within 30 days. Deletion requests are honoured except where records must be kept for tax

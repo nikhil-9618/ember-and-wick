@@ -32,7 +32,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
           {children}
           <p className="mt-12 border-t border-ivory/12 pt-4 text-xs text-sand/70">
             Need help?{" "}
-            <Link href="/account/support" className="text-clay hover:underline">
+            <Link href="/account/support" className="text-[#d99055] hover:underline">
               Write to the studio
             </Link>{" "}
             — we reply within one business day.

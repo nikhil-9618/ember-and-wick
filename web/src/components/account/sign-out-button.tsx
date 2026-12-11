@@ -4,7 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, errorMessage } from "@/lib/client/api";
 
-export function SignOutButton({ variant = "button" }: { variant?: "button" | "link" }) {
+export function SignOutButton({
+  variant = "button",
+  tone = "light",
+}: {
+  variant?: "button" | "link";
+  /** "dark" is for the storefront's dark surfaces; "light" is the admin panel. */
+  tone?: "light" | "dark";
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,17 +30,25 @@ export function SignOutButton({ variant = "button" }: { variant?: "button" | "li
   }
 
   if (variant === "link") {
+    const idle =
+      tone === "dark"
+        ? "text-sand/70 hover:border-ivory/12 hover:text-ivory"
+        : "text-ink-soft hover:border-line hover:text-ink";
     return (
       <div>
         <button
           type="button"
           onClick={signOut}
           disabled={busy}
-          className="flex w-full items-center border-l-2 border-transparent py-1 pl-3 text-left text-ink-soft transition-colors hover:border-line hover:text-ink disabled:opacity-50"
+          className={`flex w-full items-center border-l-2 border-transparent py-1 pl-3 text-left transition-colors disabled:opacity-50 ${idle}`}
         >
           {busy ? "Signing out…" : "Logout"}
         </button>
-        {error ? <p role="alert" className="mt-1 pl-3 text-xs text-clay-dark">{error}</p> : null}
+        {error ? (
+          <p role="alert" className={`mt-1 pl-3 text-xs ${tone === "dark" ? "text-[#f0a07a]" : "text-clay-dark"}`}>
+            {error}
+          </p>
+        ) : null}
       </div>
     );
   }

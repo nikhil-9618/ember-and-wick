@@ -235,7 +235,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
           </h2>
 
           {paymentMode === "unconfigured" ? (
-            <p className="mt-4 border border-clay/40 bg-clay/5 px-4 py-3 text-sm text-clay">
+            <p className="mt-4 border border-[#f0a07a] bg-[#f0a07a]/10 px-4 py-3 text-sm text-[#d99055]">
               Online payments are not connected yet, so checkout is paused. Nothing will be charged. Please contact{" "}
               <a href="mailto:hello@emberandwick.com" className="underline">
                 hello@emberandwick.com
@@ -409,7 +409,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
         </dl>
 
         {error ? (
-          <p role="alert" className="mt-4 border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
+          <p role="alert" className="mt-4 border border-[#f0a07a] bg-[#f0a07a]/10 px-3 py-2 text-sm text-[#d99055]">
             {error}
           </p>
         ) : null}

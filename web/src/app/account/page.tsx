@@ -66,14 +66,14 @@ export default async function AccountOverviewPage() {
           <h2 id="recent-heading" className="text-xl">
             Recent orders
           </h2>
-          <Link href="/account/orders" className="text-xs text-clay hover:underline">
+          <Link href="/account/orders" className="text-xs text-[#d99055] hover:underline">
             All orders →
           </Link>
         </div>
         {recent.length === 0 ? (
           <div className="mt-4 border border-ivory/12 bg-[#171310] p-8 text-center">
             <p className="text-sm text-sand/70">No orders yet. Your first candle is waiting.</p>
-            <Link href="/shop" className="mt-4 inline-block bg-ink px-5 py-2.5 text-sm text-ivory">
+            <Link href="/shop" className="mt-4 inline-block bg-ivory px-5 py-2.5 text-sm text-ink">
               Shop candles
             </Link>
           </div>
@@ -82,7 +82,7 @@ export default async function AccountOverviewPage() {
             {recent.map((order) => (
               <li key={order.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
                 <div>
-                  <Link href={`/account/orders/${order.number}`} className="hover:text-clay">
+                  <Link href={`/account/orders/${order.number}`} className="hover:text-[#d99055]">
                     {order.number}
                   </Link>
                   <p className="text-xs text-sand/70">

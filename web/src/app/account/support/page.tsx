@@ -24,7 +24,7 @@ export default async function AccountSupportPage() {
         <h2 className="text-xl">Customer support</h2>
         <p className="mt-1 mb-5 text-sm text-sand/70">
           Write to{" "}
-          <a href={`mailto:${settings.supportEmail}`} className="text-clay hover:underline">
+          <a href={`mailto:${settings.supportEmail}`} className="text-[#d99055] hover:underline">
             {settings.supportEmail}
           </a>{" "}
           or call {settings.supportPhone}. We reply within one business day, Monday to Saturday.

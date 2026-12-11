@@ -59,7 +59,7 @@ export default function AboutPage() {
         <p>
           Our studio is at {BRAND.address}. We don&apos;t have a walk-in shop yet, but you can collect a
           pre-paid order by arrangement — write to{" "}
-          <a href={`mailto:${BRAND.supportEmail}`} className="text-clay underline underline-offset-4">
+          <a href={`mailto:${BRAND.supportEmail}`} className="text-[#d99055] underline underline-offset-4">
             {BRAND.supportEmail}
           </a>
           .

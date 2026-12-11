@@ -40,7 +40,7 @@ export default async function TrackOrderPage({
       </form>
 
       {number && !order ? (
-        <p className="mt-4 border border-clay/40 bg-clay/10 px-3 py-2 text-sm text-clay">
+        <p className="mt-4 border border-[#f0a07a] bg-clay/10 px-3 py-2 text-sm text-[#d99055]">
           We couldn&apos;t find that order on your account. Check the number and try again, or{" "}
           <Link href="/account/support" className="underline">
             write to support
@@ -96,7 +96,7 @@ export default async function TrackOrderPage({
             </ol>
           )}
 
-          <Link href={`/account/orders/${order.number}`} className="mt-5 inline-block text-xs text-clay hover:underline">
+          <Link href={`/account/orders/${order.number}`} className="mt-5 inline-block text-xs text-[#d99055] hover:underline">
             Full order details →
           </Link>
         </section>
@@ -108,7 +108,7 @@ export default async function TrackOrderPage({
           <ul className="mt-2 divide-y divide-ivory/12 border-y border-ivory/12">
             {recent.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                <Link href={`/account/track?number=${encodeURIComponent(item.number)}`} className="hover:text-clay">
+                <Link href={`/account/track?number=${encodeURIComponent(item.number)}`} className="hover:text-[#d99055]">
                   {item.number}
                 </Link>
                 <span className="text-xs text-sand/70">{ORDER_STATUS_LABELS[item.status] ?? item.status}</span>

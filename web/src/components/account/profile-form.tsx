@@ -45,7 +45,7 @@ export function ProfileForm({ name, phone }: { name: string; phone: string | nul
           className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
         />
       </label>
-      {error ? <p role="alert" className="text-sm text-clay">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-[#d99055]">{error}</p> : null}
       <button
         type="submit"
         disabled={state === "saving"}
@@ -106,7 +106,7 @@ export function PasswordForm() {
           At least 8 characters with a letter and a number. Other devices will be signed out.
         </span>
       </label>
-      {error ? <p role="alert" className="text-sm text-clay">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-[#d99055]">{error}</p> : null}
       <button
         type="submit"
         disabled={state === "saving"}

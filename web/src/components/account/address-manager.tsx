@@ -160,7 +160,7 @@ export function AddressManager({ initial }: { initial: Address[] }) {
                 <button
                   type="button"
                   onClick={() => remove(address.id)}
-                  className="text-clay underline underline-offset-4"
+                  className="text-[#d99055] underline underline-offset-4"
                 >
                   Delete
                 </button>
@@ -187,9 +187,9 @@ export function AddressManager({ initial }: { initial: Address[] }) {
             {input("state", "State", { required: true, autoComplete: "address-level1" })}
             <div className="sm:col-span-2">{input("label", "Label (optional, e.g. Home)")}</div>
           </div>
-          {error ? <p role="alert" className="text-sm text-clay">{error}</p> : null}
+          {error ? <p role="alert" className="text-sm text-[#d99055]">{error}</p> : null}
           <div className="flex gap-3">
-            <button type="submit" disabled={busy} className="bg-ink px-5 py-2.5 text-sm text-ivory disabled:opacity-50">
+            <button type="submit" disabled={busy} className="bg-ivory px-5 py-2.5 text-sm text-ink disabled:opacity-50">
               {busy ? "Saving…" : "Save address"}
             </button>
             <button type="button" onClick={() => setEditing(null)} className="border border-ivory/12 px-5 py-2.5 text-sm">
@@ -199,7 +199,7 @@ export function AddressManager({ initial }: { initial: Address[] }) {
         </form>
       )}
 
-      {error && editing === null ? <p role="alert" className="text-sm text-clay">{error}</p> : null}
+      {error && editing === null ? <p role="alert" className="text-sm text-[#d99055]">{error}</p> : null}
     </div>
   );
 }

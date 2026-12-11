@@ -150,7 +150,7 @@ export default function PayPage() {
       {status === "checking" && !error ? <p className="mt-6 text-sm text-sand/70">Checking your order…</p> : null}
 
       {error ? (
-        <div className="mt-6 border border-clay/40 bg-clay/5 px-4 py-3 text-sm text-clay">
+        <div className="mt-6 border border-[#f0a07a] bg-[#f0a07a]/10 px-4 py-3 text-sm text-[#d99055]">
           <p>{error}</p>
           <p className="mt-2 text-xs">
             If this keeps happening, open the app from your signed-in session and retry from the order page.

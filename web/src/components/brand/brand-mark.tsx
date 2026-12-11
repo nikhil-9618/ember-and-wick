@@ -39,7 +39,7 @@ export function BrandMark({ className = "", symbolOnly = false, size = 34 }: Pro
       </svg>
       {symbolOnly ? null : (
         <span className="font-display uppercase leading-none tracking-[0.2em]">
-          Ember <span className="text-clay">&amp;</span> Wick
+          Ember <span className="text-[#d99055]">&amp;</span> Wick
         </span>
       )}
     </span>

@@ -77,7 +77,7 @@ export function OrderActions({ orderNumber, canCancel, canRetryPayment, email }:
     }
   }
 
-  if (!canCancel && !canRetryPayment) return error ? <p className="text-xs text-clay">{error}</p> : null;
+  if (!canCancel && !canRetryPayment) return error ? <p className="text-xs text-[#d99055]">{error}</p> : null;
 
   return (
     <div className="space-y-2">
@@ -102,7 +102,7 @@ export function OrderActions({ orderNumber, canCancel, canRetryPayment, email }:
         </button>
       ) : null}
       {error ? (
-        <p role="alert" className="text-xs text-clay">
+        <p role="alert" className="text-xs text-[#d99055]">
           {error}
         </p>
       ) : null}

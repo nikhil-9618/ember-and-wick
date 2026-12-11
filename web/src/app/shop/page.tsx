@@ -151,7 +151,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
               ))}
               {query.minPrice !== undefined || query.maxPrice !== undefined ? (
                 <li>
-                  <Link href={buildHref({ minPrice: undefined, maxPrice: undefined })} className="text-clay">
+                  <Link href={buildHref({ minPrice: undefined, maxPrice: undefined })} className="text-[#d99055]">
                     Clear price
                   </Link>
                 </li>
@@ -200,7 +200,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
             <div className="mt-12 border border-ivory/12 bg-[#171310] p-8 text-center">
               <p className="text-lg">No candles match that search.</p>
               <p className="mt-2 text-sm text-sand/70">Try a broader term, or browse the full collection.</p>
-              <Link href="/shop" className="mt-5 inline-block bg-ink px-5 py-2.5 text-sm text-ivory">
+              <Link href="/shop" className="mt-5 inline-block bg-ivory px-5 py-2.5 text-sm text-ink">
                 Reset filters
               </Link>
             </div>
@@ -215,7 +215,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
           {result.pages > 1 ? (
             <nav aria-label="Pagination" className="mt-14 flex items-center justify-between border-t border-ivory/12 pt-6">
               {result.page > 1 ? (
-                <Link href={buildHref({ page: String(result.page - 1) })} className="text-sm hover:text-clay">
+                <Link href={buildHref({ page: String(result.page - 1) })} className="text-sm hover:text-[#d99055]">
                   ← Previous
                 </Link>
               ) : (
@@ -225,7 +225,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
                 {result.page} / {result.pages}
               </span>
               {result.page < result.pages ? (
-                <Link href={buildHref({ page: String(result.page + 1) })} className="text-sm hover:text-clay">
+                <Link href={buildHref({ page: String(result.page + 1) })} className="text-sm hover:text-[#d99055]">
                   Next →
                 </Link>
               ) : (

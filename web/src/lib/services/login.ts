@@ -67,7 +67,9 @@ export async function loginWithPassword(input: {
   if (!row.email_verified_at) {
     throw new ApiError(
       "email_unverified",
-      "Verify your email address first. Sign up again with this email to get a new verification code.",
+      scope === "admin"
+        ? "Confirm your staff email first. Open the confirmation link in your invitation email, then sign in here."
+        : "Verify your email address first. Sign up again with this email to get a new verification code.",
       403,
     );
   }

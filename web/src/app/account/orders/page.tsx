@@ -18,7 +18,7 @@ export default async function OrdersPage() {
       <div className="border border-ivory/12 bg-[#171310] p-10 text-center">
         <h2 className="text-xl">No orders yet</h2>
         <p className="mt-2 text-sm text-sand/70">When you place an order it will appear here with live tracking.</p>
-        <Link href="/shop" className="mt-6 inline-block bg-ink px-6 py-3 text-sm text-ivory">
+        <Link href="/shop" className="mt-6 inline-block bg-ivory px-6 py-3 text-sm text-ink">
           Shop candles
         </Link>
       </div>
@@ -33,7 +33,7 @@ export default async function OrdersPage() {
           <li key={order.id} className="py-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <Link href={`/account/orders/${order.number}`} className="text-base hover:text-clay">
+                <Link href={`/account/orders/${order.number}`} className="text-base hover:text-[#d99055]">
                   {order.number}
                 </Link>
                 <p className="text-xs text-sand/70">

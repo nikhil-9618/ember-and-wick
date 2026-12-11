@@ -23,7 +23,7 @@ export default async function ResetPasswordPage({
         ) : (
           <div className="mt-8 border border-ivory/12 bg-[#171310] p-6 text-sm text-sand/70">
             <p>This reset link is incomplete. Start again to receive a fresh code.</p>
-            <Link href="/forgot-password" className="mt-4 inline-block bg-ink px-5 py-2.5 text-sm text-ivory">
+            <Link href="/forgot-password" className="mt-4 inline-block bg-ivory px-5 py-2.5 text-sm text-ink">
               Request a reset code
             </Link>
           </div>

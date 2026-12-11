@@ -35,7 +35,7 @@ export function NotificationList({ initial, limit = 8 }: { initial: Item[]; limi
   return (
     <div className="mt-4">
       {unread > 0 ? (
-        <button type="button" onClick={markAllRead} className="mb-3 text-xs text-clay hover:underline">
+        <button type="button" onClick={markAllRead} className="mb-3 text-xs text-[#d99055] hover:underline">
           Mark all as read ({unread})
         </button>
       ) : null}
@@ -50,7 +50,7 @@ export function NotificationList({ initial, limit = 8 }: { initial: Item[]; limi
           </li>
         ))}
       </ul>
-      {error ? <p role="alert" className="mt-2 text-xs text-clay">{error}</p> : null}
+      {error ? <p role="alert" className="mt-2 text-xs text-[#d99055]">{error}</p> : null}
     </div>
   );
 }

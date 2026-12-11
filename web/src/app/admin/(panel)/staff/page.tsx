@@ -105,6 +105,11 @@ export default async function AdminStaffPage({
                         <span className="ml-2 text-[0.625rem] uppercase tracking-wider text-ink-soft">you</span>
                       ) : null}
                       <span className="block text-xs text-ink-soft">{member.email}</span>
+                      {member.staff_invite_token_hash ? (
+                        <span className="mt-1 inline-block border border-clay/40 bg-clay/10 px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wider text-clay-dark">
+                          Email not confirmed
+                        </span>
+                      ) : null}
                     </td>
                     <td className="py-2.5">
                       <span className="text-sm">{roleLabel(member.role)}</span>

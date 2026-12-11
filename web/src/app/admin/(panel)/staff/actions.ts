@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb, isDuplicateKeyError } from "@/lib/db";
-import { randomId } from "@/lib/crypto";
+import { randomId, randomToken, sha256Hex } from "@/lib/crypto";
+import { sendCampaignEmail } from "@/lib/services/email";
 import { hashPassword } from "@/lib/password";
 import { backWith, field, requireCapabilityPage } from "@/lib/admin-guard";
 import { recordAudit } from "@/lib/services/audit";
@@ -15,6 +16,47 @@ import {
 } from "@/lib/permissions";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const SITE = "https://www.emberandwick.cv";
+const INVITE_DAYS = 7;
+
+/**
+ * A new staff account is not usable until the person proves they own the
+ * address. The token is stored as a hash, so a database leak does not hand out a
+ * working invitation. If the mail provider is not configured the caller gets the
+ * link back and must pass it on through a channel the studio already trusts.
+ */
+async function issueStaffInvite(
+  db: Awaited<ReturnType<typeof getDb>>,
+  userId: string,
+  email: string,
+  name: string,
+): Promise<{ link: string; sent: boolean }> {
+  const token = randomToken(32);
+  const expiresAt = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await db.users.updateOne(
+    { _id: userId },
+    {
+      $set: {
+        email_verified_at: null,
+        staff_invite_token_hash: await sha256Hex(token),
+        staff_invite_expires_at: expiresAt,
+        updated_at: new Date().toISOString(),
+      },
+    } as any,
+  );
+
+  const link = `${SITE}/admin/verify?token=${token}`;
+  try {
+    await sendCampaignEmail(email, {
+      subject: "Confirm your Ember & Wick staff account",
+      text: `Hello ${name},\n\nA staff account was created for ${email}. Open this link to confirm the address and turn the account on:\n\n${link}\n\nThe link expires in ${INVITE_DAYS} days. If you did not expect this, ignore the email.`,
+      html: `<p>Hello ${name},</p><p>A staff account was created for <strong>${email}</strong>. Open this link to confirm the address and turn the account on:</p><p><a href="${link}">Confirm staff email</a></p><p>The link expires in ${INVITE_DAYS} days. If you did not expect this, ignore the email.</p>`,
+    });
+    return { link, sent: true };
+  } catch {
+    return { link, sent: false };
+  }
+}
 
 const STAFF_ROLES = ROLE_CATALOGUE.map((definition) => definition.role);
 
@@ -87,26 +129,31 @@ export async function createStaffAction(formData: FormData) {
       role: role!,
       created_at: now,
       updated_at: now,
-      email_verified_at: now,
+      email_verified_at: null,
     } as any);
   } catch (error) {
     if (isDuplicateKeyError(error)) backWith("/admin/staff", "error", "An account with that email already exists.");
     throw error;
   }
 
+  const invite = await issueStaffInvite(db, id, email, name);
+
   await recordAudit({
     actor: { id: admin.id, email: admin.email },
     action: "staff.created",
     entityType: "user",
     entityId: id,
-    summary: `Created ${roleLabel(role!)} account ${email}`,
+    summary: `Created ${roleLabel(role!)} account ${email} (awaiting email confirmation)`,
+    detail: { invitationEmailSent: invite.sent },
   });
 
   revalidatePath("/admin/staff");
   backWith(
     "/admin/staff",
     "notice",
-    `${name} can now sign in as ${roleLabel(role!)}. Share the temporary password over a secure channel.`,
+    invite.sent
+      ? `${name} is created as ${roleLabel(role!)}. A confirmation email went to ${email}. The account turns on after they open the link, then they sign in with the temporary password and set up an authenticator.`
+      : `${name} is created as ${roleLabel(role!)}. The email could not be sent. Send this link to ${email} yourself: ${invite.link}`,
   );
 }
 
@@ -239,8 +286,9 @@ export async function approveStaffGrantAction(formData: FormData) {
   if (g.kind === "create") {
     const existing = await db.users.findOne({ email: g.email });
     if (existing) backWith("/admin/staff", "error", "An account with that email already exists.");
+    const createdId = randomId("usr");
     await db.users.insertOne({
-      _id: randomId("usr"),
+      _id: createdId,
       email: g.email,
       password_hash: g.password_hash,
       name: g.name,
@@ -248,8 +296,9 @@ export async function approveStaffGrantAction(formData: FormData) {
       role: "super_admin",
       created_at: now,
       updated_at: now,
-      email_verified_at: now,
+      email_verified_at: null,
     } as any);
+    await issueStaffInvite(db, createdId, g.email, g.name ?? "there");
   } else {
     const user = await db.users.findOne({ _id: g.target_user_id });
     if (!user) backWith("/admin/staff", "error", "That account no longer exists.");

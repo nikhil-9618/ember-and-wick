@@ -60,14 +60,14 @@ export function WishlistList({ initial }: { initial: Item[] }) {
               <Link href={`/products/${item.slug}`} className="underline underline-offset-4">
                 View candle
               </Link>
-              <button type="button" onClick={() => remove(item.productId)} className="text-clay underline underline-offset-4">
+              <button type="button" onClick={() => remove(item.productId)} className="text-[#d99055] underline underline-offset-4">
                 Remove
               </button>
             </div>
           </li>
         ))}
       </ul>
-      {error ? <p role="alert" className="mt-3 text-sm text-clay">{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 text-sm text-[#d99055]">{error}</p> : null}
     </div>
   );
 }

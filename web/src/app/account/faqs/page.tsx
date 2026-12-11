@@ -14,7 +14,7 @@ export default async function AccountFaqsPage() {
       <h2 className="text-xl">Frequently asked</h2>
       <p className="mt-1 text-sm text-sand/70">
         Still stuck?{" "}
-        <Link href="/account/support" className="text-clay hover:underline">
+        <Link href="/account/support" className="text-[#d99055] hover:underline">
           Write to the studio
         </Link>{" "}
         and a person answers.

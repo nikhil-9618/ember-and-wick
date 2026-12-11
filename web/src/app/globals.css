@@ -48,8 +48,14 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-clay);
+    outline: 2px solid #e0a06a;
     outline-offset: 3px;
+  }
+
+  /* Dark surfaces need a placeholder that stays readable. */
+  ::placeholder {
+    color: #a2968a;
+    opacity: 1;
   }
 
   input,

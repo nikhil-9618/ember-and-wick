@@ -93,7 +93,7 @@ export function ReviewForm({ slug, signedIn }: { slug: string; signedIn: boolean
         />
       </div>
       {error ? (
-        <p role="alert" className="text-sm text-clay">
+        <p role="alert" className="text-sm text-[#d99055]">
           {error}
         </p>
       ) : null}

@@ -42,7 +42,7 @@ export function AccountNav({ isAdmin }: { isAdmin: boolean }) {
     <nav aria-label="Account" className="h-fit text-sm">
       {GROUPS.map((group) => (
         <div key={group.title} className="mb-6 last:mb-0">
-          <p className="text-[0.625rem] uppercase tracking-[0.18em] text-sand/70/70">{group.title}</p>
+          <p className="text-[0.625rem] uppercase tracking-[0.18em] text-sand/70">{group.title}</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 md:flex-col md:gap-y-1">
             {group.items.map((item) => (
               <li key={item.href}>
@@ -61,14 +61,14 @@ export function AccountNav({ isAdmin }: { isAdmin: boolean }) {
             ))}
             {group.title === "Settings" ? (
               <li>
-                <SignOutButton variant="link" />
+                <SignOutButton variant="link" tone="dark" />
               </li>
             ) : null}
           </ul>
         </div>
       ))}
       {isAdmin ? (
-        <Link href="/admin" className="mt-2 inline-block text-xs text-clay hover:underline">
+        <Link href="/admin" className="mt-2 inline-block text-xs text-[#d99055] hover:underline">
           Admin dashboard →
         </Link>
       ) : null}

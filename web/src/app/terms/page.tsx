@@ -61,7 +61,7 @@ export default async function TermsPage() {
         <p>
           Unlit candles may be returned within 7 days of delivery in their original packaging. Refunds are made
           to the original payment method within 5-7 business days of us receiving the return. See the{" "}
-          <a href="/refund-policy" className="text-clay underline underline-offset-4">
+          <a href="/refund-policy" className="text-[#d99055] underline underline-offset-4">
             refund policy
           </a>{" "}
           for details.

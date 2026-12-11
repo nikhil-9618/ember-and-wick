@@ -48,7 +48,7 @@ export default async function RefundPolicyPage() {
         <h2 className="pt-4 text-xl text-ivory">Damaged or incorrect orders</h2>
         <p>
           If a candle arrives cracked, melted or is not what you ordered, email{" "}
-          <a href={`mailto:${BRAND.supportEmail}`} className="text-clay underline underline-offset-4">
+          <a href={`mailto:${BRAND.supportEmail}`} className="text-[#d99055] underline underline-offset-4">
             {BRAND.supportEmail}
           </a>{" "}
           within 48 hours with your order number and a photograph. We will ship a replacement at our cost, or
@@ -59,7 +59,7 @@ export default async function RefundPolicyPage() {
         <ol className="list-decimal space-y-1 pl-5">
           <li>
             Go to{" "}
-            <Link href="/account/orders" className="text-clay underline underline-offset-4">
+            <Link href="/account/orders" className="text-[#d99055] underline underline-offset-4">
               your orders
             </Link>{" "}
             and note the order number, then email us with the reason.

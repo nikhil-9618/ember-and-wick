@@ -162,7 +162,7 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
       ) : null}
 
       {error ? (
-        <p role="alert" className="mt-3 border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
+        <p role="alert" className="mt-3 border border-[#f0a07a] bg-[#f0a07a]/10 px-3 py-2 text-sm text-[#d99055]">
           {error}
         </p>
       ) : null}
