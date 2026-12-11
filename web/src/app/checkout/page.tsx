@@ -16,7 +16,7 @@ export default async function CheckoutPage() {
   const cart = await getCart(user.id);
   if (cart.items.length === 0) {
     return (
-      <div className="shell py-20 text-center">
+      <div className="shell m-enter py-20 text-center">
         <h1 className="text-3xl">Your cart is empty</h1>
         <p className="mt-3 text-sand/70">Add a candle before checking out.</p>
         <Link href="/shop" className="mt-6 inline-block bg-ivory px-6 py-3 text-sm text-ink">
@@ -38,7 +38,7 @@ export default async function CheckoutPage() {
         </p>
       </div>
 
-      <div className="mt-10">
+      <div className="m-enter mt-10">
         <CheckoutForm
           addresses={addresses}
           initialTotals={cart.totals}

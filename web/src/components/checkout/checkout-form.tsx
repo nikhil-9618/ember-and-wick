@@ -272,7 +272,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
           ) : null}
 
           {mode === "saved" && addresses.length > 0 ? (
-            <ul className="mt-4 space-y-3">
+            <ul className="m-stagger mt-4 space-y-3">
               {addresses.map((address) => (
                 <li key={address.id}>
                   <label className="flex cursor-pointer gap-3 border border-ivory/12 p-4 has-checked:border-ivory/25">
@@ -383,7 +383,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
         </section>
       </div>
 
-      <aside aria-label="Order summary" className="h-fit border border-ivory/12 bg-[#171310] p-6">
+      <aside aria-label="Order summary" className="m-enter h-fit border border-ivory/12 bg-[#171310] p-6" style={{ animationDelay: "120ms" }}>
         <h2 className="text-lg">Order summary</h2>
         <p className="mt-1 text-xs text-sand/70">{itemCount} item{itemCount === 1 ? "" : "s"}</p>
         <dl className="mt-4 space-y-2 text-sm">

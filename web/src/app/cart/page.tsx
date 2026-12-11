@@ -24,7 +24,7 @@ export default async function CartPage() {
       </p>
 
       {cart.items.length === 0 ? (
-        <div className="mt-10 border border-ivory/12 bg-[#171310] p-10 text-center">
+        <div className="m-enter mt-10 border border-ivory/12 bg-[#171310] p-10 text-center">
           <p className="text-lg">Your cart is empty.</p>
           <p className="mt-2 text-sm text-sand/70">Find a candle that suits the room you&apos;re in.</p>
           <Link href="/shop" className="mt-6 inline-block bg-ivory px-6 py-3 text-sm text-ink hover:bg-sand">
@@ -33,7 +33,7 @@ export default async function CartPage() {
         </div>
       ) : (
         <div className="mt-10 grid gap-12 lg:grid-cols-[1.6fr_1fr]">
-          <ul className="divide-y divide-ivory/12 border-y border-ivory/12">
+          <ul className="m-stagger divide-y divide-ivory/12 border-y border-ivory/12">
             {cart.items.map((item) => (
               <li key={item.id} className="flex gap-4 py-5">
                 <Link href={`/products/${item.productSlug}`} className="relative h-24 w-24 shrink-0 overflow-hidden bg-[#171310]">
@@ -63,7 +63,7 @@ export default async function CartPage() {
             ))}
           </ul>
 
-          <aside aria-label="Order summary" className="h-fit border border-ivory/12 bg-[#171310] p-6">
+          <aside aria-label="Order summary" className="m-enter h-fit border border-ivory/12 bg-[#171310] p-6" style={{ animationDelay: "120ms" }}>
             <h2 className="text-lg">Summary</h2>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
