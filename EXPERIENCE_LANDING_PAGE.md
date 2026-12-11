@@ -1,13 +1,32 @@
-# /experience — cinematic landing page
+# The 3D landing page — `/` and `/experience`
 
-Route: `/experience`. The existing storefront is untouched. The page is additive and uses the same
-catalogue, cart and checkout.
+The 3D landing page is the homepage. `/` and `/experience` render the same page from
+`web/src/components/experience/experience-landing.tsx`; `/experience` keeps its own title and points
+its canonical URL at `/`. The shop, cart and checkout are unchanged.
+
+## Mobile hero layout
+
+On a phone the hero is split into two zones so the candle can never sit under the words:
+
+- The words occupy the top ~44 % of the viewport (title, sub-line, two buttons).
+- The canvas is a separate box from 44 % to 100 %, so the 3D candle is drawn only in the lower part.
+- From `md` (768 px) up the canvas fills the hero and the words sit on the left, as before.
+
+There is no hard edge between the zones: the glow layer spans the whole hero and the scrims inside
+the canvas box are transparent at its top edge.
+
+## Homepage copy
+
+The hero reads `getHomepage()`, the same document the admin Homepage editor saves. Headline, sub-line,
+eyebrow and both buttons change from `/admin/homepage` with no deploy. A blank field falls back to the
+shipped copy, and the second button is hidden when its label is blank. Keep the headline short
+(about 40 characters). Long copy still fits, but it eats into the space above the candle on a phone.
 
 ## What was built
 
 | Section | Source of content | File |
 | --- | --- | --- |
-| Pinned hero with a procedural 3D candle | Brand copy; product image as the fallback poster | `web/src/app/experience/page.tsx`, `web/src/components/experience/candle-scene.tsx` |
+| Pinned hero with a procedural 3D candle | `/admin/homepage` copy (eyebrow, headline, sub-line, both button labels and links); product image as the fallback poster | `web/src/components/experience/experience-landing.tsx`, `web/src/components/experience/candle-scene.tsx` |
 | Ingredients | Claims already published on the storefront (beeswax, soy, FSC wicks, essential oils) | `page.tsx` |
 | Mood discovery | Live categories with at least one active product; links to `/shop?category=…` | `listCategories()` |
 | Product showcase | Live featured products, prices, variants, stock, ratings | `listProducts()`, `getProductBySlug()` |

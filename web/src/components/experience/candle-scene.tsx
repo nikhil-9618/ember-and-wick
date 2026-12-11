@@ -63,9 +63,9 @@ export function CandleScene({ poster = "/images/products/amber.jpg" }: { poster?
       camera.position.set(0, 0.45, 5.6);
 
       const group = new THREE.Group();
-      group.scale.setScalar(small ? 0.44 : 0.8);
-      group.position.x = small ? 0.5 : 1.0;
-      group.position.y = small ? -3.0 : -0.1;
+      group.scale.setScalar(small ? 0.52 : 0.8);
+      group.position.x = small ? 0 : 1.0;
+      group.position.y = small ? -0.12 : -0.1;
       scene.add(group);
 
       // Warm key light and a cool rim keep the glass readable on dark ivory.
@@ -303,11 +303,13 @@ export function CandleScene({ poster = "/images/products/amber.jpg" }: { poster?
 
         group.rotation.y = -0.55 + progress * 2.3 + pointerX * 0.16;
         group.rotation.x = pointerY * 0.05 + Math.sin(time * 0.5) * 0.012;
-        group.position.y = -0.04 + progress * 0.1;
+        group.position.y = (small ? -0.12 : -0.04) + progress * 0.1;
 
-        camera.position.z = (small ? 8.6 : 6.5) - progress * 0.5;
+        // On a phone the canvas only covers the lower part of the hero, so the
+        // camera sits closer and looks straight through the candle's centre.
+        camera.position.z = (small ? 4.3 : 6.5) - progress * 0.5;
         camera.position.y = 0.45 + progress * 0.3;
-        camera.lookAt(small ? 0.1 : 0.45, 0.2, 0);
+        camera.lookAt(small ? 0 : 0.45, small ? -0.1 : 0.2, 0);
 
         flame.rotation.z = swayX;
         flame.rotation.x = swayZ;

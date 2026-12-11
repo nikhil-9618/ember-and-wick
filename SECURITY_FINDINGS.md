@@ -101,3 +101,23 @@ Scope: `web/` (storefront, admin, API) and `mobile/`. Reviewed 22 November 2026.
 The application layer is sound for a controlled launch: no known critical or high-severity issues
 remain open in the code. The single high-risk item is operational — the live payment integration has
 not been exercised with real credentials.
+
+## External scanner findings — 11 December 2026
+
+Two external scans were run against the live domain (`https://www.emberandwick.cv/`): an API scan
+(6 findings) and a light website scan (4 low, 2 info). Status of each in this repository:
+
+| Finding | Status in code | Notes |
+| --- | --- | --- |
+| Content-Security-Policy header not set | Fixed in `web/next.config.ts` | An enforced policy (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`) is sent on every response, plus the full policy as `Content-Security-Policy-Report-Only`. Enforcing `script-src` needs a nonce and a live Razorpay rehearsal, which is still open. |
+| Strict-Transport-Security header not set | Fixed in `web/next.config.ts` | `max-age=63072000; includeSubDomains; preload` on every response, and repeated on `/_next/static`, `/_next/image`, `/robots.txt` and `/sitemap.xml`, which the platform otherwise serves without it. |
+| X-Content-Type-Options not set | Fixed in `web/next.config.ts` | `nosniff` on every response. |
+| Referrer-Policy not set | Fixed in `web/next.config.ts` | `strict-origin-when-cross-origin`. |
+| Cross-domain misconfiguration (`Access-Control-Allow-Origin: *`) | Mitigated in `web/next.config.ts` | The wildcard on static files, images, `robots.txt` and `sitemap.xml` is replaced with the canonical origin and `Cross-Origin-Resource-Policy: same-origin`. The platform may also add its own wildcard; after a deploy, confirm with a header check that only one value is sent. |
+| `security.txt` missing | Fixed | `web/public/.well-known/security.txt`. |
+| TCP timestamps information disclosure | Not fixable in this repository | Set by the Vercel front end and the client's TCP stack, not by application code. The information exposed is uptime only, rated Low (2.6). |
+| Open ports 80 and 443 | Expected | Both are required for HTTP→HTTPS redirect and HTTPS. No other ports were found open. |
+| Server software and technology found | Partly mitigated | `poweredByHeader: false` already removes `X-Powered-By`. The framework version is still visible in static asset paths and is not worth breaking caching over. |
+
+These headers exist in this branch. The live domain serves an older build, so a new scan will keep
+reporting them until this branch is deployed.
