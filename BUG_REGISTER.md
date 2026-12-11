@@ -20,6 +20,8 @@ Status values: Fixed · Open · Open (blocked) · Won't fix.
 | 12 | High | Refunds | A partial refund reset a shipped/delivered order back to `paid`, and the same refund could be requested twice | Partial refunds now leave the order status untouched; `request_key` and `provider_refund_id` are UNIQUE and the approve step is a conditional status claim |
 | 13 | Medium | Migrations | New migration files were never applied to an existing database, and `db:migrate:local` only ran `0001` | Added `scripts/migrate-local.mjs` and made the runtime bootstrap apply pending migrations tracked by `settings.schema_version` |
 | 14 | Medium | Tests | The API suite was not exercising the admin refund flow, so duplicate execution was invisible | Added threshold, self-approval, approval, replay and duplicate-approval assertions (86 assertions total) |
+| 15 | Medium | SEO | Canonical URLs, the sitemap and robots fell back to the retired `emberandwick.in` host | Defaults are now `https://www.emberandwick.cv` in `layout.tsx`, `sitemap.ts` and `robots.ts`; `/experience` is in the sitemap |
+| 16 | Medium | Storefront | There was no separate acquisition experience; every visitor landed on the catalogue homepage | Added `/experience` with a procedural 3D hero, live catalogue data, live reviews and the existing cart API. See `EXPERIENCE_LANDING_PAGE.md` |
 
 ## Open
 

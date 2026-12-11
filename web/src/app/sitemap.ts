@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 import { listProducts } from "@/lib/services/catalog";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://emberandwick.in";
-  const staticPages = ["", "/shop", "/about", "/contact", "/faq", "/privacy", "/terms", "/refund-policy"].map(
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://www.emberandwick.cv";
+  const staticPages = ["", "/experience", "/shop", "/about", "/contact", "/faq", "/privacy", "/terms", "/refund-policy"].map(
     (path) => ({
       url: `${base}${path}`,
       lastModified: new Date(),

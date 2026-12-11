@@ -103,6 +103,95 @@
   animation: page-in 280ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
+/* ---------------------------------------------------------------------------
+   /experience — a separate cinematic surface.
+   The global site header and footer step aside on this route only.
+--------------------------------------------------------------------------- */
+body:has(.experience-root) > header,
+body:has(.experience-root) > footer {
+  display: none;
+}
+
+.experience-root {
+  background-color: #0f0c0a;
+}
+
+.xp-hero-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 55% 45% at 62% 46%, rgba(255, 166, 92, 0.22), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgba(164, 92, 43, 0.18), transparent 70%),
+    linear-gradient(180deg, #100d0b 0%, #171310 55%, #0f0c0a 100%);
+  animation: xp-breathe 9s ease-in-out infinite alternate;
+}
+
+@keyframes xp-breathe {
+  from { opacity: 0.85; }
+  to { opacity: 1; }
+}
+
+/* Word-by-word headline reveal, one controlled lift. */
+.xp-word {
+  display: inline-block;
+  animation: xp-rise 900ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes xp-rise {
+  from { opacity: 0; transform: translate3d(0, 0.55em, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.xp-fade {
+  animation: xp-fade-in 1100ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes xp-fade-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.xp-scroll-line {
+  transform-origin: top;
+  animation: xp-scroll 2.6s ease-in-out infinite;
+}
+
+@keyframes xp-scroll {
+  0% { transform: scaleY(0.2); opacity: 0.2; }
+  45% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+/* Scroll reveal: visible without JavaScript, animated when supported. */
+.xp-reveal {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity 720ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 720ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.xp-reveal[data-revealed="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-word,
+  .xp-fade,
+  .xp-hero-glow,
+  .xp-scroll-line {
+    animation: none;
+  }
+
+  .xp-reveal,
+  .xp-reveal[data-revealed="true"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 /* Links and buttons respond immediately, without bounce or overshoot. */
 a,
 button {
