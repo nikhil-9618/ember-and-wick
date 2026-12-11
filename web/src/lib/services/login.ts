@@ -1,6 +1,6 @@
 import { getDb } from "../db";
 import { ApiError, rateLimited, unauthenticated } from "../errors";
-import { fakeVerify, verifyPassword } from "../password";
+import { fakeVerify, hashPassword, passwordNeedsRehash, verifyPassword } from "../password";
 import { checkRateLimit } from "../rate-limit";
 import { createSession, touchCartForUser, type SessionUser } from "../auth";
 import { isStaffRole, type Role } from "../permissions";
@@ -63,6 +63,15 @@ export async function loginWithPassword(input: {
 
   const valid = await verifyPassword(input.password, row.password_hash);
   if (!valid) throw unauthenticated("Email or password is incorrect.");
+
+  // Rehash legacy or weaker hashes on a successful login (SEC-5).
+  if (passwordNeedsRehash(row.password_hash)) {
+    const newHash = await hashPassword(input.password);
+    await db.users.updateOne(
+      { _id: row._id },
+      { $set: { password_hash: newHash, updated_at: new Date().toISOString() } },
+    );
+  }
 
   if (!row.email_verified_at) {
     throw new ApiError(

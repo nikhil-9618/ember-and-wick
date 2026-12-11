@@ -8,10 +8,10 @@ describe("password hashing", () => {
     expect(hash.split("$")).toHaveLength(5);
   });
 
-  it("stays within the Workers PBKDF2 ceiling", async () => {
+  it("uses the hardened iteration count", async () => {
     const hash = await hashPassword("CorrectHorse123");
     const iterations = Number(hash.split("$")[2]);
-    expect(iterations).toBe(100_000);
+    expect(iterations).toBe(600_000);
   });
 
   it("never stores the plaintext", async () => {

@@ -12,7 +12,7 @@ import { base64, pbkdf2Hash, timingSafeEqual } from "./crypto";
  * password hash and therefore the whole database bootstrap. The count is stored
  * in each hash, so hashes written with a lower count keep verifying.
  */
-const ITERATIONS = 100_000;
+const ITERATIONS = 600_000;
 const ALGORITHM = "sha256";
 
 export async function hashPassword(password: string): Promise<string> {
@@ -20,6 +20,14 @@ export async function hashPassword(password: string): Promise<string> {
   crypto.getRandomValues(salt);
   const derived = await pbkdf2Hash(password, salt, ITERATIONS);
   return `pbkdf2$${ALGORITHM}$${ITERATIONS}$${base64.encode(salt)}$${base64.encode(derived)}`;
+}
+
+export function passwordNeedsRehash(stored: string): boolean {
+  const parts = stored.split("$");
+  if (parts.length !== 5 || parts[0] !== "pbkdf2" || parts[1] !== ALGORITHM) return true;
+  const iterations = Number(parts[2]);
+  if (!Number.isInteger(iterations) || iterations < 10_000) return true;
+  return iterations < ITERATIONS;
 }
 
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {

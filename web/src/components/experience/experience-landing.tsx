@@ -478,7 +478,7 @@ export async function ExperienceLanding() {
             <p className="eyebrow">From our customers</p>
             <h2 className="mt-4 text-4xl leading-[1.05] md:text-5xl">Words that came back to us.</h2>
             <p className="mt-5 text-ink-soft">
-              These are published reviews from the live store, shown exactly as the customer wrote them.
+              Reviews from our customers, shown exactly as they wrote them. Verified purchases are marked.
             </p>
           </Reveal>
 

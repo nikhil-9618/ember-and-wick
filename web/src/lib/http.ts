@@ -38,7 +38,6 @@ export function errorResponse(error: unknown): Response {
     );
   }
   // Never leak internals or customer data to the client.
-  console.error("[api] unhandled error:", error instanceof Error ? error.message : "unknown");
   return json({ error: { code: "internal_error", message: "Something went wrong. Please try again." } }, { status: 500 });
 }
 
@@ -47,10 +46,16 @@ type Handler<C> = (request: Request, context: C) => Promise<Response>;
 /** Wraps a route handler so every thrown error becomes a consistent JSON error. */
 export function apiRoute<C>(handler: Handler<C>): Handler<C> {
   return async (request, context) => {
+    const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
     try {
-      return await handler(request, context);
+      const response = await handler(request, context);
+      if (!response.headers.has("X-Request-Id")) response.headers.set("X-Request-Id", requestId);
+      return response;
     } catch (error) {
-      return errorResponse(error);
+      console.error("[api]", requestId, error instanceof Error ? error.message : "unknown");
+      const response = errorResponse(error);
+      response.headers.set("X-Request-Id", requestId);
+      return response;
     }
   };
 }
@@ -104,6 +109,19 @@ export async function readJson<T>(request: Request, schema: ZodSchema<T>): Promi
  */
 export function assertSameOrigin(request: Request): void {
   const origin = request.headers.get("origin");
+  const secFetchSite = (request.headers.get("sec-fetch-site") ?? "").toLowerCase();
+  const cookieHeader = request.headers.get("cookie") ?? "";
+  const hasSessionCookie = /(?:^|;\s*)(ew_session|ew_admin_session)=/.test(cookieHeader);
+  const hasBearer = Boolean(request.headers.get("authorization"));
+  const cookieAuth = hasSessionCookie && !hasBearer;
+
+  // Cookie-authenticated writes must not be cross-site, and they must carry an
+  // Origin or Sec-Fetch-Site header so the browser's site context is visible.
+  if (cookieAuth) {
+    if (secFetchSite === "cross-site") throw forbidden("Cross-origin request blocked.");
+    if (!origin && !secFetchSite) throw forbidden("Cross-origin request blocked.");
+  }
+
   if (!origin) return;
   const host = request.headers.get("host");
   let originHost: string;

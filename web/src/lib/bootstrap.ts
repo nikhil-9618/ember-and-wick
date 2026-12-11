@@ -18,6 +18,7 @@ export function ensureDatabaseReady(store: Store): Promise<void> {
 
 async function run(store: Store): Promise<void> {
   await ensureIndexes(store);
+  await cleanupSeedReviews(store);
   if ((process.env.BOOTSTRAP_DB ?? "") === "1") await seedCatalogue(store);
   await seedDemoAccounts(store);
 }
@@ -89,6 +90,8 @@ async function ensureIndexes(store: Store): Promise<void> {
 }
 
 async function seedCatalogue(store: Store): Promise<void> {
+  // Never seed demo catalogue, coupons or content into a production database.
+  if ((process.env.NODE_ENV ?? "").toLowerCase() === "production") return;
   const now = new Date().toISOString();
   const productCount = await store.products.countDocuments({});
   if (productCount > 0) return;
@@ -170,24 +173,7 @@ async function seedCatalogue(store: Store): Promise<void> {
     } as any);
   }
 
-  // seed reviews
-  const reviews = [
-    ["rev_seed_1", "prd_cedar_vanilla", "The crackle alone is worth it. Filled our living room within ten minutes without being overpowering.", 5, "usr_demo"],
-    ["rev_seed_2", "prd_lavender_bergamot", "Burns clean and even. No tunnelling, no soot on the glass. Repurchased twice.", 5, "usr_demo"],
-    ["rev_seed_3", "prd_sandalwood", "You can tell it is real beeswax — the honey note is subtle and lovely.", 4, "usr_admin"],
-  ];
-  for (const [id, productId, body, rating, userId] of reviews) {
-    await store.reviews.insertOne({
-      _id: id,
-      product_id: productId,
-      user_id: userId,
-      rating,
-      title: null,
-      body,
-      status: "published",
-      created_at: now,
-    } as any);
-  }
+  // No seeded reviews: ratings come only from real verified purchases.
 
   // refresh ratings
   for (const product of seed.products) {
@@ -226,6 +212,31 @@ async function seedCatalogue(store: Store): Promise<void> {
     { $set: { value: "mongodb" } },
     { upsert: true },
   );
+}
+
+/**
+ * Remove fake reviews that older versions of the seed inserted, and recompute
+ * the affected product ratings so no fabricated testimonial remains.
+ */
+async function cleanupSeedReviews(store: Store): Promise<void> {
+  const ids = ["rev_seed_1", "rev_seed_2", "rev_seed_3"];
+  const existing = await store.reviews.find({ _id: { $in: ids } }).toArray();
+  if (existing.length === 0) return;
+  const productIds = [...new Set(existing.map((row: any) => row.product_id))];
+  await store.reviews.deleteMany({ _id: { $in: ids } } as any);
+  for (const productId of productIds) {
+    const agg = await store.reviews
+      .aggregate<{ avg: number; count: number }>([
+        { $match: { product_id: productId, status: "published" } },
+        { $group: { _id: null, avg: { $avg: "$rating" }, count: { $sum: 1 } } },
+      ])
+      .toArray();
+    const row = agg[0];
+    await store.products.updateOne(
+      { _id: productId },
+      { $set: { rating_avg: row?.avg ?? 0, rating_count: row?.count ?? 0 } },
+    );
+  }
 }
 
 /**
