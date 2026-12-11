@@ -7,6 +7,9 @@ import { can, isStaffRole, roleLabel, type Capability, type Need, type Role } fr
 import { recordAudit } from "./services/audit";
 
 export const SESSION_COOKIE = "ew_session";
+/** The staff panel uses its own cookie, so a storefront session is never an admin session. */
+export const ADMIN_SESSION_COOKIE = "ew_admin_session";
+export type SessionScope = "customer" | "admin";
 const SESSION_TTL_DAYS = 30;
 /** Staff sessions are short: a leaked operator token stops working in a day. */
 const STAFF_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -26,6 +29,7 @@ export interface AuthContext {
   user: SessionUser;
   sessionId: string;
   via: "cookie" | "bearer";
+  scope: SessionScope;
 }
 
 interface SessionRow extends SessionUser {
@@ -38,6 +42,7 @@ export async function createSession(
   db: Store,
   userId: string,
   userAgent: string | null,
+  scope: SessionScope = "customer",
 ): Promise<{ token: string; expiresAt: string; sessionId: string }> {
   const token = randomToken(32);
   const sessionId = await sha256Hex(token);
@@ -58,6 +63,7 @@ export async function createSession(
     expires_at: expiresAt,
     revoked_at: null,
     user_agent: userAgent,
+    scope,
   } as any);
 
   return { token, expiresAt, sessionId };
@@ -71,7 +77,18 @@ export async function revokeSession(sessionId: string): Promise<void> {
   );
 }
 
-export async function userForToken(token: string): Promise<SessionUser | null> {
+export interface ResolvedSession {
+  user: SessionUser;
+  sessionId: string;
+  scope: SessionScope;
+}
+
+/**
+ * Reads one session. `expectedScope` makes a staff cookie useless on the
+ * storefront and a storefront cookie useless in the panel. Sessions created
+ * before the scope field existed count as customer sessions.
+ */
+async function sessionForToken(token: string, expectedScope?: SessionScope): Promise<ResolvedSession | null> {
   if (!token || token.length < 20) return null;
   const db = await getDb();
   const sessionId = await sha256Hex(token);
@@ -79,16 +96,29 @@ export async function userForToken(token: string): Promise<SessionUser | null> {
   if (!session) return null;
   if (session.revoked_at) return null;
   if (new Date(session.expires_at).getTime() < Date.now()) return null;
+
+  const scope: SessionScope = (session as any).scope === "admin" ? "admin" : "customer";
+  if (expectedScope && scope !== expectedScope) return null;
+
   const user = await db.users.findOne({ _id: session.user_id });
   if (!user) return null;
   return {
-    id: user._id,
-    email: user.email,
-    name: user.name,
-    phone: user.phone,
-    role: user.role,
-    created_at: user.created_at,
+    user: {
+      id: user._id,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+      role: user.role,
+      created_at: user.created_at,
+    },
+    sessionId,
+    scope,
   };
+}
+
+export async function userForToken(token: string): Promise<SessionUser | null> {
+  const resolved = await sessionForToken(token);
+  return resolved?.user ?? null;
 }
 
 function bearerToken(request: Request): string | null {
@@ -99,28 +129,42 @@ function bearerToken(request: Request): string | null {
   return value.trim();
 }
 
-export function cookieToken(request: Request): string | null {
+function requestCookie(request: Request, name: string): string | null {
   const header = request.headers.get("cookie");
   if (!header) return null;
   for (const part of header.split(";")) {
-    const [name, ...rest] = part.trim().split("=");
-    if (name === SESSION_COOKIE) return decodeURIComponent(rest.join("="));
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
   }
   return null;
 }
 
+export function cookieToken(request: Request): string | null {
+  return requestCookie(request, SESSION_COOKIE);
+}
+
 export async function resolveAuth(request: Request): Promise<AuthContext | null> {
+  // The staff cookie is checked first, so the panel always uses its own session.
+  const adminToken = requestCookie(request, ADMIN_SESSION_COOKIE);
+  if (adminToken) {
+    const resolved = await sessionForToken(adminToken, "admin");
+    if (resolved) {
+      return { user: resolved.user, sessionId: resolved.sessionId, via: "cookie", scope: "admin" };
+    }
+  }
+
   const bearer = bearerToken(request);
   if (bearer) {
-    const user = await userForToken(bearer);
-    if (!user) return null;
-    return { user, sessionId: await sha256Hex(bearer), via: "bearer" };
+    const resolved = await sessionForToken(bearer);
+    if (!resolved) return null;
+    return { user: resolved.user, sessionId: resolved.sessionId, via: "bearer", scope: resolved.scope };
   }
-  const token = cookieToken(request);
+
+  const token = requestCookie(request, SESSION_COOKIE);
   if (!token) return null;
-  const user = await userForToken(token);
-  if (!user) return null;
-  return { user, sessionId: await sha256Hex(token), via: "cookie" };
+  const resolved = await sessionForToken(token, "customer");
+  if (!resolved) return null;
+  return { user: resolved.user, sessionId: resolved.sessionId, via: "cookie", scope: "customer" };
 }
 
 export async function requireUser(request: Request): Promise<AuthContext> {
@@ -187,6 +231,11 @@ export async function requireAdminCapability(
 export async function requireStaff(request: Request): Promise<AuthContext> {
   const auth = await requireUser(request);
   if (!isStaffRole(auth.user.role)) throw forbidden("Admin access required.");
+  // A browser session must come from the staff portal. A bearer token is an API
+  // credential and keeps its existing contract.
+  if (auth.via === "cookie" && auth.scope !== "admin") {
+    throw forbidden("Sign in at the staff portal.");
+  }
   return auth;
 }
 
@@ -200,22 +249,70 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   try {
-    return await userForToken(token);
+    const resolved = await sessionForToken(token, "customer");
+    return resolved?.user ?? null;
   } catch {
     return null;
   }
 }
 
-export function sessionCookie(token: string, expiresAt: string): string {
+/** The staff panel reads only the staff cookie. */
+export async function getStaffUser(): Promise<SessionUser | null> {
+  const jar = await cookies();
+  const token = jar.get(ADMIN_SESSION_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const resolved = await sessionForToken(token, "admin");
+    return resolved?.user ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The current session from either cookie, used by sign-out. */
+export async function getSignedInSessions(): Promise<ResolvedSession[]> {
+  const jar = await cookies();
+  const found: ResolvedSession[] = [];
+  const adminToken = jar.get(ADMIN_SESSION_COOKIE)?.value;
+  const customerToken = jar.get(SESSION_COOKIE)?.value;
+  for (const [token, expected] of [
+    [adminToken, "admin"],
+    [customerToken, "customer"],
+  ] as const) {
+    if (!token) continue;
+    try {
+      const resolved = await sessionForToken(token, expected);
+      if (resolved) found.push(resolved);
+    } catch {
+      // An unreachable database is treated as no session here; sign-out still clears the cookies.
+    }
+  }
+  return found;
+}
+
+function cookieHeader(name: string, value: string, expiresAt: string): string {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Expires=${new Date(
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Expires=${new Date(
     expiresAt,
   ).toUTCString()}${secure}`;
+}
+
+export function sessionCookie(token: string, expiresAt: string): string {
+  return cookieHeader(SESSION_COOKIE, token, expiresAt);
+}
+
+export function adminSessionCookie(token: string, expiresAt: string): string {
+  return cookieHeader(ADMIN_SESSION_COOKIE, token, expiresAt);
 }
 
 export function clearedSessionCookie(): string {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
+}
+
+export function clearedAdminSessionCookie(): string {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${ADMIN_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
 }
 
 export async function touchCartForUser(userId: string): Promise<string> {

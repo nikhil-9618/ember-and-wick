@@ -1,0 +1,5 @@
+Contact: mailto:hello@emberandwick.com
+Expires: 2027-12-31T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://www.emberandwick.cv/.well-known/security.txt
+Policy: https://www.emberandwick.cv/privacy

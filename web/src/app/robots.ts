@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://emberandwick.in";
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://www.emberandwick.cv";
   return {
     rules: [
       {

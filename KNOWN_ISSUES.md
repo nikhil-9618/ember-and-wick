@@ -21,8 +21,9 @@ Everything below is verified to be *unfinished or unverified*. Nothing here is p
 4. **Push notifications do not deliver.** `POST /api/v1/devices` stores Expo tokens, and the app
    registers them, but no Expo projectId/FCM/APNs credentials exist. The in-app notification feed
    works.
-5. **Canonical URLs and the sitemap fall back to `localhost`** unless `NEXT_PUBLIC_APP_URL` is set
-   before the build. The preview therefore emits localhost canonicals.
+5. **Resolved (11 Dec 2026): canonical URLs and the sitemap.** The fallback host was the old
+   `emberandwick.in`; it is now `https://www.emberandwick.cv` in `layout.tsx`, `sitemap.ts` and
+   `robots.ts`. Setting `NEXT_PUBLIC_APP_URL` still overrides it per environment.
 6. **The demo deployment has public credentials.** The preview runs with `SEED_DEMO_ACCOUNTS=1`, so
    admin, manager and customer accounts with documented passwords exist. Remove the switch and the
    demo users before the store takes real orders. Separately, sign-up needs a provider key plus
@@ -32,12 +33,10 @@ Everything below is verified to be *unfinished or unverified*. Nothing here is p
 7. **Shipping is a flat rule, not a courier integration.** There is no live rate calculation, AWB or
    tracking-provider sync; order tracking reflects internal statuses only.
 8. **Product images are single-resolution files.** No responsive `srcset`/CDN variants are generated.
-9. **Vercel needs a libSQL database before it serves data.** The data layer is portable now (D1 on
-   Workers, libSQL/Turso on Node, a local file in development), but a Vercel deployment without
-   `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` has no storage and fails closed with a clear message.
-   Turso has not been provisioned in this environment (no account access here); the free database
-   takes about two minutes to create and both values are set in Vercel → Settings → Environment
-   Variables.
+9. **Resolved (11 Dec 2026): the data layer is MongoDB only.** The running code uses the MongoDB
+   driver (`web/src/lib/db.ts`); there is no D1, Turso or libSQL client left. A deployment needs
+   `MONGODB_URI` (a replica set, for transactions) and fails closed with a clear message without it.
+   See `ARCHITECTURE.md`.
 
 ## Administration platform gaps (master prompt §03, §07–§39)
 

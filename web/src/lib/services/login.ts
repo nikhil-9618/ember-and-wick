@@ -3,31 +3,50 @@ import { ApiError, rateLimited, unauthenticated } from "../errors";
 import { fakeVerify, verifyPassword } from "../password";
 import { checkRateLimit } from "../rate-limit";
 import { createSession, touchCartForUser, type SessionUser } from "../auth";
-import { createLoginChallenge } from "./totp";
+import { isStaffRole, type Role } from "../permissions";
+import { createAdminEnrolmentChallenge, createLoginChallenge } from "./totp";
 
 interface LoginRow {
   _id: string;
+  email: string;
+  role: Role;
   password_hash: string;
   email_verified_at: string | null;
   totp_enabled_at?: string | null;
 }
 
+export type LoginScope = "customer" | "admin";
+
 /**
  * A correct password either signs the person in, or — when the account has an
  * authenticator — earns a five-minute challenge that only a second-factor code
  * can turn into a session (PRD §5).
+ *
+ * The staff portal uses `scope: "admin"`: a customer account is refused, and a
+ * staff account always gets a challenge. A staff account without an
+ * authenticator gets an enrolment challenge instead, so no staff session is
+ * created until a code from a real app proves the second factor.
  */
 export type LoginResult =
-  | { secondFactorRequired: true; challenge: string; expiresAt: string }
-  | { secondFactorRequired: false; user: SessionUser; token: string; expiresAt: string };
+  | {
+      secondFactorRequired: true;
+      challenge: string;
+      expiresAt: string;
+      enrolmentRequired?: boolean;
+      secret?: string;
+      otpauthUri?: string;
+    }
+  | { secondFactorRequired: false; user: SessionUser; token: string; expiresAt: string; scope: LoginScope };
 
 export async function loginWithPassword(input: {
   email: string;
   password: string;
   ip: string;
   userAgent: string | null;
+  scope?: LoginScope;
 }): Promise<LoginResult> {
   const db = await getDb();
+  const scope: LoginScope = input.scope ?? "customer";
 
   const ipLimit = await checkRateLimit(db, `login:ip:${input.ip}`, 30, 15 * 60);
   const accountLimit = await checkRateLimit(db, `login:email:${input.email}`, 10, 15 * 60);
@@ -53,6 +72,35 @@ export async function loginWithPassword(input: {
     );
   }
 
+  const staff = isStaffRole(row.role);
+
+  if (scope === "admin") {
+    // The same generic message as a wrong password keeps the staff portal from
+    // telling a customer that an address exists but is not a staff account.
+    if (!staff) throw unauthenticated("Email or password is incorrect.");
+
+    if (row.totp_enabled_at) {
+      const challenge = await createLoginChallenge(db, row._id, "admin");
+      return { secondFactorRequired: true, challenge: challenge.challenge, expiresAt: challenge.expiresAt };
+    }
+
+    const enrolment = await createAdminEnrolmentChallenge(db, row._id, row.email);
+    return {
+      secondFactorRequired: true,
+      enrolmentRequired: true,
+      challenge: enrolment.challenge,
+      expiresAt: enrolment.expiresAt,
+      secret: enrolment.secret,
+      otpauthUri: enrolment.uri,
+    };
+  }
+
+  // A staff account must not get a customer session, even with the right
+  // password: the panel has its own sign-in and its own cookie.
+  if (staff) {
+    throw new ApiError("use_admin_login", "This account signs in at the staff portal.", 403);
+  }
+
   if (row.totp_enabled_at) {
     const challenge = await createLoginChallenge(db, row._id);
     return { secondFactorRequired: true, challenge: challenge.challenge, expiresAt: challenge.expiresAt };
@@ -76,5 +124,6 @@ export async function loginWithPassword(input: {
     },
     token: session.token,
     expiresAt: session.expiresAt,
+    scope: "customer",
   };
 }

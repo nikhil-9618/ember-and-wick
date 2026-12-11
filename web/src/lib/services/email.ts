@@ -398,6 +398,18 @@ export function explainEmailFailure(failure: EmailFailure): EmailFailureExplanat
     };
   }
 
+  // The key is valid, but the account does not own the domain in the sender.
+  // Resend words this as "This API key is not authorized to send emails from X".
+  const senderDomainRefused = /not authori[sz]ed to send|not allowed to send|not permitted to send/.test(
+    message,
+  );
+  if (senderDomainRefused) {
+    return {
+      summary: `${label} will not send from ${domain ?? sender}, because that domain is not verified on this account.`,
+      fix: `Keep ${keyEnv} as it is. Set OTP_FROM_EMAIL to an address on the domain you verified in ${label} → Domains, for example noreply@yourdomain.cv. Then redeploy in Vercel.`,
+    };
+  }
+
   if (failure.status === 401 || failure.status === 403 || /api.?key|unauthori[sz]ed|authenticat/.test(message)) {
     return {
       summary: `${label} rejected the API key, so no mail can be sent.`,

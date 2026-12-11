@@ -6,6 +6,7 @@ import { totpAt } from "./totp";
 import { clearTestDatabase, restoreEnv, startTestDatabase, stopTestDatabase } from "./test/mongo";
 import { loginWithPassword } from "./services/login";
 import {
+  completeAdminLoginChallenge,
   completeLoginChallenge,
   confirmTotpEnrollment,
   createLoginChallenge,
@@ -127,12 +128,13 @@ describe("sign-in with a second factor", () => {
       password: PASSWORD,
       ip: "203.0.113.10",
       userAgent: "vitest",
+      scope: "admin",
     });
     expect(first.secondFactorRequired).toBe(true);
     expect(await store.sessions.countDocuments({ user_id: user._id })).toBe(0);
 
     const challenge = (first as { challenge: string }).challenge;
-    const done = await completeLoginChallenge({
+    const done = await completeAdminLoginChallenge({
       challenge,
       code: await totpAt(secret),
       userAgent: "vitest",
@@ -140,7 +142,8 @@ describe("sign-in with a second factor", () => {
     });
     expect(done.user.email).toBe(user.email);
     expect(done.token.length).toBeGreaterThan(20);
-    expect(await store.sessions.countDocuments({ user_id: user._id, revoked_at: null })).toBe(1);
+    const session = (await store.sessions.findOne({ user_id: user._id, revoked_at: null })) as any;
+    expect(session.scope).toBe("admin");
   });
 
   it("counts wrong codes and closes the challenge after five", async () => {
@@ -204,16 +207,56 @@ describe("sign-in with a second factor", () => {
     ).rejects.toThrow(/took too long/);
   });
 
-  it("keeps the password-only path for an account without a factor", async () => {
+  it("forces enrolment for a staff account that has no authenticator", async () => {
     const user = await createStaff({ email: "plain@emberandwick.in" });
-    const result = await loginWithPassword({
+    const first = await loginWithPassword({
       email: user.email,
       password: PASSWORD,
       ip: "203.0.113.14",
       userAgent: "vitest",
+      scope: "admin",
     });
-    expect(result.secondFactorRequired).toBe(false);
-    expect(await store.sessions.countDocuments({ user_id: user._id })).toBe(1);
+    expect(first.secondFactorRequired).toBe(true);
+    expect((first as { enrolmentRequired?: boolean }).enrolmentRequired).toBe(true);
+    const secret = (first as { secret?: string }).secret!;
+    expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+    expect(await store.sessions.countDocuments({ user_id: user._id })).toBe(0);
+
+    const done = await completeAdminLoginChallenge({
+      challenge: (first as { challenge: string }).challenge,
+      code: await totpAt(secret),
+      userAgent: "vitest",
+      ip: "203.0.113.14",
+    });
+    expect(done.recoveryCodes).toHaveLength(8);
+    expect((await totpStatus(user._id)).enabled).toBe(true);
+    expect(await store.sessions.countDocuments({ user_id: user._id, revoked_at: null })).toBe(1);
+  });
+
+  it("refuses a staff password at the customer sign-in", async () => {
+    const user = await createStaff({ email: "both@emberandwick.in" });
+    await expect(
+      loginWithPassword({
+        email: user.email,
+        password: PASSWORD,
+        ip: "203.0.113.15",
+        userAgent: "vitest",
+      }),
+    ).rejects.toMatchObject({ status: 403, code: "use_admin_login" });
+    expect(await store.sessions.countDocuments({ user_id: user._id })).toBe(0);
+  });
+
+  it("refuses a customer at the staff sign-in", async () => {
+    const customer = await createStaff({ role: "customer", email: "shopper-portal@example.com" });
+    await expect(
+      loginWithPassword({
+        email: customer.email,
+        password: PASSWORD,
+        ip: "203.0.113.16",
+        userAgent: "vitest",
+        scope: "admin",
+      }),
+    ).rejects.toMatchObject({ status: 401 });
   });
 });
 

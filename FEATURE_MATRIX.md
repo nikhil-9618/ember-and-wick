@@ -182,3 +182,18 @@ control centre the prompt specifies.
 | 8 | Return window and damaged-item evidence policy | §25 eligibility rules |
 | 9 | Timezone and order-number format | §11 date boundaries, §38 settings |
 | 10 | Whether backorders are permitted | §17 negative-stock policy |
+
+## Addendum — cinematic landing page (11 December 2026)
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Separate `/experience` route, storefront untouched | Existing | `web/src/app/experience/page.tsx`; route present in `next build` |
+| Cinematic hero with 3D candle, flame, embers, parallax | Existing | `web/src/components/experience/candle-scene.tsx`; rendered in a production build and checked in a browser |
+| Scroll-driven rotation and pointer lean | Existing | Same file; scroll progress drives group rotation and camera |
+| Ingredients, mood discovery, product showcase, story, gifting, trust, closing CTA | Existing | `page.tsx`; all data from `listProducts`, `listCategories`, `listPublishedReviews` |
+| Cart integration | Existing | `quick-add.tsx` posts to `/api/v1/cart`; not exercised while signed in |
+| Reduced motion and no-WebGL fallback | Existing | `prefers-reduced-motion` branch and poster fallback in `candle-scene.tsx` |
+| SEO metadata, canonical, JSON-LD, sitemap entry | Existing | `metadata` export in `page.tsx`; `sitemap.ts` |
+| Brand logo system (symbol, lockup, monogram, mono, reversed, email header) | Existing | `web/public/brand/*.svg`, `web/src/components/brand/brand-mark.tsx` |
+| PNG email header | Blocked | No SVG rasteriser in the environment; export `email-header.svg` at 2× before use in Gmail |
+| Live payment from the experience page | Not started | Reuses checkout; no live Razorpay credentials |

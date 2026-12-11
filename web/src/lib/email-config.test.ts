@@ -65,6 +65,23 @@ describe("explainEmailFailure", () => {
     expect(reason.fix).toContain("OTP_FROM_EMAIL");
   });
 
+  it("puts a sender on an unverified domain on OTP_FROM_EMAIL, not on the key", () => {
+    const reason = explainEmailFailure(
+      failure({
+        status: 403,
+        response: JSON.stringify({
+          statusCode: 403,
+          message: "This API key is not authorized to send emails from emberandwick.com",
+        }),
+      }),
+    );
+    expect(reason.summary).toContain("emberandwick.com");
+    expect(reason.summary).toContain("not verified");
+    expect(reason.fix).toContain("OTP_FROM_EMAIL");
+    expect(reason.fix).toContain("redeploy");
+    expect(reason.fix).not.toContain("Make a new key");
+  });
+
   it("names the key variable when the provider rejects the API key", () => {
     const reason = explainEmailFailure(
       failure({ status: 401, response: JSON.stringify({ message: "API key is invalid" }) }),

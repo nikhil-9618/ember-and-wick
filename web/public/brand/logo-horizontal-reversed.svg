@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 80" width="560" height="80" role="img" aria-label="Ember and Wick">
+  <g transform="translate(8 8)">
+    <path d="M32 5.5c8.7 0 15.1 6.4 15.1 14.4 0 5.4-2.9 9.9-7.5 13.7-3.7 3.1-6.3 6-7.6 9.5-1.3-3.5-3.9-6.4-7.6-9.5-4.6-3.8-7.5-8.3-7.5-13.7C17 11.9 23.3 5.5 32 5.5Z" fill="none" stroke="#FAF7F2" stroke-opacity="0.65" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M32 15.4c4.9 3.6 7.1 7.8 7.1 12 0 4.9-3.1 8.4-7.1 10.8-4-2.4-7.1-5.9-7.1-10.8 0-4.2 2.2-8.4 7.1-12Z" fill="#FAF7F2"/>
+    <path d="M32 43.5V52" stroke="#FAF7F2" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <text x="92" y="50" font-family="Georgia, 'Times New Roman', serif" font-size="31" letter-spacing="8.5" fill="#FAF7F2">EMBER <tspan fill="#C98050">&amp;</tspan> WICK</text>
+</svg>
