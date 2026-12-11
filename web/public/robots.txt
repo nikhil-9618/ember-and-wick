@@ -1,0 +1,12 @@
+User-Agent: *
+Allow: /
+
+Disallow: /account
+Disallow: /admin
+Disallow: /checkout
+Disallow: /cart
+Disallow: /api/
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://emberandwick.cv/sitemap.xml
