@@ -76,9 +76,9 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
       <p className="flex items-baseline gap-3">
         <span className="text-2xl">{variant ? formatMoney(variant.price) : "—"}</span>
         {compareAtPrice && variant && compareAtPrice > variant.price ? (
-          <span className="text-sm text-ink-soft line-through">{formatMoney(compareAtPrice)}</span>
+          <span className="text-sm text-sand/70 line-through">{formatMoney(compareAtPrice)}</span>
         ) : null}
-        <span className="text-xs text-ink-soft">incl. GST</span>
+        <span className="text-xs text-sand/70">incl. GST</span>
       </p>
 
       <fieldset className="mt-6">
@@ -99,7 +99,7 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
                   setStatus("idle");
                 }}
                 className={`border px-4 py-2 text-sm transition-colors ${
-                  selected ? "border-ink bg-ink text-ivory" : "border-line text-ink hover:border-ink"
+                  selected ? "border-ivory bg-ivory text-ink" : "border-ivory/25 text-ivory hover:border-ivory/50"
                 } ${disabled ? "cursor-not-allowed opacity-40 line-through" : ""}`}
               >
                 {item.name}
@@ -119,7 +119,7 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
           value={quantity}
           onChange={(event) => setQuantity(Number(event.target.value))}
           disabled={soldOut}
-          className="border border-line bg-ivory px-3 py-2 text-sm"
+          className="border border-ivory/25 bg-[#171310] px-3 py-2 text-sm"
         >
           {Array.from({ length: Math.max(1, maxQuantity) }, (_, index) => index + 1).map((value) => (
             <option key={value} value={value}>
@@ -127,7 +127,7 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
             </option>
           ))}
         </select>
-        <span className="text-xs text-ink-soft">
+        <span className="text-xs text-sand/70">
           {soldOut ? "Sold out" : variant.stock <= 5 ? `Only ${variant.stock} left` : "In stock"}
         </span>
       </div>
@@ -137,7 +137,7 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
           type="button"
           onClick={addToCart}
           disabled={soldOut || status === "adding"}
-          className="flex-1 bg-ink px-6 py-3.5 text-[0.8125rem] font-medium tracking-wide text-ivory transition-colors hover:bg-clay-dark disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex-1 bg-ivory px-6 py-3.5 text-[0.8125rem] font-medium tracking-wide text-ink transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:opacity-50"
         >
           {soldOut ? "Sold out" : status === "adding" ? "Adding…" : status === "added" ? "Added to cart ✓" : "Add to cart"}
         </button>
@@ -146,14 +146,14 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
           onClick={toggleWishlist}
           disabled={wishlistBusy}
           aria-pressed={wishlisted}
-          className="border border-line px-5 py-3.5 text-[0.8125rem] transition-colors hover:border-ink disabled:opacity-50"
+          className="border border-ivory/12 px-5 py-3.5 text-[0.8125rem] transition-colors hover:border-ivory/25 disabled:opacity-50"
         >
           {wishlisted ? "♥ Saved" : "♡ Save"}
         </button>
       </div>
 
       {status === "added" ? (
-        <p className="mt-3 text-sm text-sage">
+        <p className="mt-3 text-sm text-[#9db08f]">
           Added.{" "}
           <Link href="/cart" className="underline underline-offset-4">
             View cart
@@ -162,12 +162,12 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
       ) : null}
 
       {error ? (
-        <p role="alert" className="mt-3 border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay-dark">
+        <p role="alert" className="mt-3 border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
           {error}
         </p>
       ) : null}
 
-      <ul className="mt-5 space-y-1.5 text-xs text-ink-soft">
+      <ul className="mt-5 space-y-1.5 text-xs text-sand/70">
         <li>Free shipping over ₹1,499 · dispatched in 1-2 business days</li>
         <li>7-day returns on unlit candles · secure UPI and card payments</li>
       </ul>

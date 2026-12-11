@@ -235,7 +235,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
           </h2>
 
           {paymentMode === "unconfigured" ? (
-            <p className="mt-4 border border-clay/40 bg-clay/5 px-4 py-3 text-sm text-clay-dark">
+            <p className="mt-4 border border-clay/40 bg-clay/5 px-4 py-3 text-sm text-clay">
               Online payments are not connected yet, so checkout is paused. Nothing will be charged. Please contact{" "}
               <a href="mailto:hello@emberandwick.com" className="underline">
                 hello@emberandwick.com
@@ -243,7 +243,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
               to order.
             </p>
           ) : paymentMode === "test" ? (
-            <p className="mt-4 border border-sage/50 bg-sage/10 px-4 py-3 text-sm text-ink">
+            <p className="mt-4 border border-sage/50 bg-sage/10 px-4 py-3 text-sm text-ivory">
               <strong>Test mode.</strong> No real payment will be taken. Use the test button to confirm the order.
             </p>
           ) : null}
@@ -254,7 +254,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
                 type="button"
                 onClick={() => setMode("saved")}
                 className={`border px-3 py-1.5 text-xs uppercase tracking-wider ${
-                  mode === "saved" ? "border-ink bg-ink text-ivory" : "border-line"
+                  mode === "saved" ? "border-ivory/60 bg-[#171310] text-ivory" : "border-ivory/12"
                 }`}
               >
                 Saved address
@@ -263,7 +263,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
                 type="button"
                 onClick={() => setMode("new")}
                 className={`border px-3 py-1.5 text-xs uppercase tracking-wider ${
-                  mode === "new" ? "border-ink bg-ink text-ivory" : "border-line"
+                  mode === "new" ? "border-ivory/60 bg-[#171310] text-ivory" : "border-ivory/12"
                 }`}
               >
                 New address
@@ -275,7 +275,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
             <ul className="mt-4 space-y-3">
               {addresses.map((address) => (
                 <li key={address.id}>
-                  <label className="flex cursor-pointer gap-3 border border-line p-4 has-checked:border-ink">
+                  <label className="flex cursor-pointer gap-3 border border-ivory/12 p-4 has-checked:border-ivory/25">
                     <input
                       type="radio"
                       name="address"
@@ -287,14 +287,14 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
                     <span className="text-sm">
                       <span className="block font-medium">
                         {address.fullName}
-                        {address.isDefault ? <span className="ml-2 text-xs text-sage">Default</span> : null}
+                        {address.isDefault ? <span className="ml-2 text-xs text-[#9db08f]">Default</span> : null}
                       </span>
-                      <span className="block text-ink-soft">
+                      <span className="block text-sand/70">
                         {address.line1}
                         {address.line2 ? `, ${address.line2}` : ""}, {address.city}, {address.state}{" "}
                         {address.postalCode}
                       </span>
-                      <span className="block text-xs text-ink-soft">{address.phone}</span>
+                      <span className="block text-xs text-sand/70">{address.phone}</span>
                     </span>
                   </label>
                 </li>
@@ -304,31 +304,31 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="block sm:col-span-2">
                 <span className="eyebrow">Full name</span>
-                <input {...field("fullName")} required autoComplete="name" className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm" />
+                <input {...field("fullName")} required autoComplete="name" className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm" />
               </label>
               <label className="block">
                 <span className="eyebrow">Phone</span>
-                <input {...field("phone")} required type="tel" autoComplete="tel" className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm" />
+                <input {...field("phone")} required type="tel" autoComplete="tel" className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm" />
               </label>
               <label className="block">
                 <span className="eyebrow">PIN code</span>
-                <input {...field("postalCode")} required inputMode="numeric" pattern="[1-9][0-9]{5}" autoComplete="postal-code" className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm" />
+                <input {...field("postalCode")} required inputMode="numeric" pattern="[1-9][0-9]{5}" autoComplete="postal-code" className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm" />
               </label>
               <label className="block sm:col-span-2">
                 <span className="eyebrow">Address line 1</span>
-                <input {...field("line1")} required autoComplete="address-line1" className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm" />
+                <input {...field("line1")} required autoComplete="address-line1" className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm" />
               </label>
               <label className="block sm:col-span-2">
                 <span className="eyebrow">Address line 2 (optional)</span>
-                <input {...field("line2")} autoComplete="address-line2" className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm" />
+                <input {...field("line2")} autoComplete="address-line2" className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm" />
               </label>
               <label className="block">
                 <span className="eyebrow">City</span>
-                <input {...field("city")} required autoComplete="address-level2" className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm" />
+                <input {...field("city")} required autoComplete="address-level2" className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm" />
               </label>
               <label className="block">
                 <span className="eyebrow">State</span>
-                <input {...field("state")} required autoComplete="address-level1" className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm" />
+                <input {...field("state")} required autoComplete="address-level1" className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm" />
               </label>
             </div>
           )}
@@ -340,7 +340,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
               onChange={(event) => setNotes(event.target.value)}
               rows={2}
               maxLength={500}
-              className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm"
+              className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
               placeholder="We'll write this on the card by hand."
             />
           </label>
@@ -356,7 +356,7 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
                 <p className="flex-1 border border-sage/50 bg-sage/10 px-3 py-2.5 text-sm">
                   {appliedCoupon} applied — {formatMoney(totals.discount)} off
                 </p>
-                <button type="button" onClick={clearCoupon} className="border border-line px-4 text-sm">
+                <button type="button" onClick={clearCoupon} className="border border-ivory/12 px-4 text-sm">
                   Remove
                 </button>
               </>
@@ -366,14 +366,14 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
                   value={couponCode}
                   onChange={(event) => setCouponCode(event.target.value.toUpperCase())}
                   placeholder="WELCOME10"
-                  className="min-w-0 flex-1 border border-line bg-ivory px-3 py-2.5 text-sm uppercase"
+                  className="min-w-0 flex-1 border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm uppercase"
                   aria-label="Coupon code"
                 />
                 <button
                   type="button"
                   onClick={applyCoupon}
                   disabled={couponBusy || !couponCode.trim()}
-                  className="border border-ink px-4 text-sm uppercase tracking-wider disabled:opacity-50"
+                  className="border border-ivory/25 px-4 text-sm uppercase tracking-wider disabled:opacity-50"
                 >
                   {couponBusy ? "…" : "Apply"}
                 </button>
@@ -383,33 +383,33 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
         </section>
       </div>
 
-      <aside aria-label="Order summary" className="h-fit border border-line bg-sand/30 p-6">
+      <aside aria-label="Order summary" className="h-fit border border-ivory/12 bg-[#171310] p-6">
         <h2 className="text-lg">Order summary</h2>
-        <p className="mt-1 text-xs text-ink-soft">{itemCount} item{itemCount === 1 ? "" : "s"}</p>
+        <p className="mt-1 text-xs text-sand/70">{itemCount} item{itemCount === 1 ? "" : "s"}</p>
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between">
-            <dt className="text-ink-soft">Subtotal</dt>
+            <dt className="text-sand/70">Subtotal</dt>
             <dd>{formatMoney(totals.subtotal)}</dd>
           </div>
           {totals.discount > 0 ? (
-            <div className="flex justify-between text-sage">
+            <div className="flex justify-between text-[#9db08f]">
               <dt>Discount</dt>
               <dd>− {formatMoney(totals.discount)}</dd>
             </div>
           ) : null}
           <div className="flex justify-between">
-            <dt className="text-ink-soft">Shipping</dt>
+            <dt className="text-sand/70">Shipping</dt>
             <dd>{totals.shippingFee === 0 ? "Free" : formatMoney(totals.shippingFee)}</dd>
           </div>
-          <div className="flex justify-between border-t border-line pt-2 text-base">
+          <div className="flex justify-between border-t border-ivory/12 pt-2 text-base">
             <dt>Total</dt>
             <dd>{formatMoney(totals.total)}</dd>
           </div>
-          <p className="text-xs text-ink-soft">Includes {formatMoney(totals.tax)} GST</p>
+          <p className="text-xs text-sand/70">Includes {formatMoney(totals.tax)} GST</p>
         </dl>
 
         {error ? (
-          <p role="alert" className="mt-4 border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay-dark">
+          <p role="alert" className="mt-4 border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
             {error}
           </p>
         ) : null}
@@ -427,16 +427,16 @@ export function CheckoutForm({ addresses, initialTotals, itemCount, email, payme
           <button
             type="submit"
             disabled={busy || paymentMode === "unconfigured"}
-            className="mt-5 w-full bg-ink px-6 py-3.5 text-sm font-medium text-ivory hover:bg-clay-dark disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-5 w-full bg-ivory px-6 py-3.5 text-sm font-medium text-ink hover:bg-sand disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Starting secure payment…" : `Pay ${formatMoney(totals.total)}`}
           </button>
         )}
 
-        <p className="mt-3 text-center text-xs text-ink-soft">
+        <p className="mt-3 text-center text-xs text-sand/70">
           Secure payment by Razorpay · UPI, cards, netbanking
         </p>
-        <p className="mt-2 text-center text-xs text-ink-soft">
+        <p className="mt-2 text-center text-xs text-sand/70">
           <Link href="/refund-policy" className="underline underline-offset-4">
             Returns &amp; refund policy
           </Link>

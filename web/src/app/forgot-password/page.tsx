@@ -14,7 +14,7 @@ export default async function ForgotPasswordPage() {
       <div className="w-full max-w-sm">
         <p className="eyebrow">Account recovery</p>
         <h1 className="mt-3 text-3xl">Forgot your password?</h1>
-        <p className="mt-2 text-sm text-ink-soft">
+        <p className="mt-2 text-sm text-sand/70">
           Enter the email on your account and we&apos;ll send a one-time code to that address. You never need to
           share your password with anyone.
         </p>

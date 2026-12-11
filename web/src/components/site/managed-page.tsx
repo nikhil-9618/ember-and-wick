@@ -14,13 +14,13 @@ export function ManagedPageView({ page, eyebrow = "Policies" }: { page: ManagedP
     <article className="shell max-w-3xl py-12 md:py-16">
       <p className="eyebrow">{eyebrow}</p>
       <h1 className="mt-3 text-4xl">{page.title}</h1>
-      {page.summary ? <p className="mt-3 text-sm text-ink-soft">{page.summary}</p> : null}
+      {page.summary ? <p className="mt-3 text-sm text-sand/70">{page.summary}</p> : null}
       {page.updatedAt ? (
-        <p className="mt-2 text-xs text-ink-soft">
+        <p className="mt-2 text-xs text-sand/70">
           Last updated {new Date(page.updatedAt).toLocaleDateString("en-IN", { dateStyle: "long" })}
         </p>
       ) : null}
-      <div className="mt-10 space-y-4 text-sm leading-relaxed text-ink-soft">
+      <div className="mt-10 space-y-4 text-sm leading-relaxed text-sand/70">
         {paragraphs.length === 0 ? (
           <p>This page has not been written yet.</p>
         ) : (

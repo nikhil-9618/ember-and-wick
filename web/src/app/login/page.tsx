@@ -20,7 +20,7 @@ export default async function LoginPage({
       <div className="w-full max-w-sm">
         <p className="eyebrow">Welcome back</p>
         <h1 className="mt-3 text-3xl">Sign in</h1>
-        <p className="mt-2 text-sm text-ink-soft">
+        <p className="mt-2 text-sm text-sand/70">
           Sign in with the email and password you verified when you created your account.
         </p>
         <div className="mt-8">

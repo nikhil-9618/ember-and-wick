@@ -42,7 +42,7 @@ export function AccountNav({ isAdmin }: { isAdmin: boolean }) {
     <nav aria-label="Account" className="h-fit text-sm">
       {GROUPS.map((group) => (
         <div key={group.title} className="mb-6 last:mb-0">
-          <p className="text-[0.625rem] uppercase tracking-[0.18em] text-ink-soft/70">{group.title}</p>
+          <p className="text-[0.625rem] uppercase tracking-[0.18em] text-sand/70/70">{group.title}</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 md:flex-col md:gap-y-1">
             {group.items.map((item) => (
               <li key={item.href}>
@@ -51,8 +51,8 @@ export function AccountNav({ isAdmin }: { isAdmin: boolean }) {
                   aria-current={isActive(item.href) ? "page" : undefined}
                   className={`block border-l-2 py-1 pl-3 transition-colors ${
                     isActive(item.href)
-                      ? "border-clay font-medium text-ink"
-                      : "border-transparent text-ink-soft hover:border-line hover:text-ink"
+                      ? "border-clay font-medium text-ivory"
+                      : "border-transparent text-sand/70 hover:border-ivory/12 hover:text-ivory"
                   }`}
                 >
                   {item.label}

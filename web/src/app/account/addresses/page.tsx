@@ -16,7 +16,7 @@ export default async function AddressesPage() {
       <h2 id="addresses-heading" className="text-xl">
         Delivery addresses
       </h2>
-      <p className="mt-1 mb-6 text-sm text-ink-soft">
+      <p className="mt-1 mb-6 text-sm text-sand/70">
         Saved addresses are used at checkout. You can also enter a new address there without saving it.
       </p>
       <AddressManager initial={addresses} />

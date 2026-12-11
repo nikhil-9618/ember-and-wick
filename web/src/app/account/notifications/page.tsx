@@ -16,7 +16,7 @@ export default async function AccountNotificationsPage() {
   return (
     <div>
       <h2 className="text-xl">Notifications</h2>
-      <p className="mt-1 text-sm text-ink-soft">
+      <p className="mt-1 text-sm text-sand/70">
         Order confirmations, dispatch notices and refund updates for this account. {unread > 0 ? `${unread} unread.` : "All read."}
       </p>
       <NotificationList initial={notifications} limit={50} />

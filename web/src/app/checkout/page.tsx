@@ -18,7 +18,7 @@ export default async function CheckoutPage() {
     return (
       <div className="shell py-20 text-center">
         <h1 className="text-3xl">Your cart is empty</h1>
-        <p className="mt-3 text-ink-soft">Add a candle before checking out.</p>
+        <p className="mt-3 text-sand/70">Add a candle before checking out.</p>
         <Link href="/shop" className="mt-6 inline-block bg-ink px-6 py-3 text-sm text-ivory">
           Shop candles
         </Link>
@@ -33,7 +33,7 @@ export default async function CheckoutPage() {
       <div className="max-w-xl">
         <p className="eyebrow">Almost there</p>
         <h1 className="mt-3 text-3xl md:text-4xl">Checkout</h1>
-        <p className="mt-2 text-sm text-ink-soft">
+        <p className="mt-2 text-sm text-sand/70">
           Shipping and taxes are calculated on the server. You&apos;ll confirm payment securely with Razorpay.
         </p>
       </div>

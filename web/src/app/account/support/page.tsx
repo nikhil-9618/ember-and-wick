@@ -22,7 +22,7 @@ export default async function AccountSupportPage() {
     <div className="grid gap-10 lg:grid-cols-[1fr_0.9fr]">
       <section>
         <h2 className="text-xl">Customer support</h2>
-        <p className="mt-1 mb-5 text-sm text-ink-soft">
+        <p className="mt-1 mb-5 text-sm text-sand/70">
           Write to{" "}
           <a href={`mailto:${settings.supportEmail}`} className="text-clay hover:underline">
             {settings.supportEmail}
@@ -35,24 +35,24 @@ export default async function AccountSupportPage() {
       <aside>
         <h2 className="text-xl">Your messages</h2>
         {messages.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-soft">Nothing sent from this address yet.</p>
+          <p className="mt-3 text-sm text-sand/70">Nothing sent from this address yet.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-line border-y border-line">
+          <ul className="mt-3 divide-y divide-ivory/12 border-y border-ivory/12">
             {messages.map((message) => (
               <li key={message._id} className="py-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="text-sm">{message.subject ?? "No subject"}</p>
-                  <span className="text-xs uppercase tracking-wider text-ink-soft">{message.status}</span>
+                  <span className="text-xs uppercase tracking-wider text-sand/70">{message.status}</span>
                 </div>
-                <p className="mt-1 line-clamp-3 text-xs text-ink-soft">{message.message}</p>
-                <p className="mt-1 text-xs text-ink-soft">
+                <p className="mt-1 line-clamp-3 text-xs text-sand/70">{message.message}</p>
+                <p className="mt-1 text-xs text-sand/70">
                   {new Date(message.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
                 </p>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-4 text-xs text-ink-soft">
+        <p className="mt-4 text-xs text-sand/70">
           A reply comes by email to this address. Check your spam folder if you don&apos;t see it within a day.
         </p>
       </aside>

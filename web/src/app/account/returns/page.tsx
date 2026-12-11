@@ -30,20 +30,20 @@ export default async function AccountReturnsPage() {
     <div className="space-y-8">
       <section>
         <h2 className="text-xl">Returns &amp; refunds</h2>
-        <p className="mt-1 text-sm text-ink-soft">
+        <p className="mt-1 text-sm text-sand/70">
           Unlit candles can be returned within {POLICIES.returnWindowDays} days of delivery. Refunds go back to the original
           payment method once the parcel reaches the studio.
         </p>
       </section>
 
       <section aria-labelledby="refunds-heading">
-        <h3 id="refunds-heading" className="text-sm uppercase tracking-wider text-ink-soft">
+        <h3 id="refunds-heading" className="text-sm uppercase tracking-wider text-sand/70">
           Your refunds
         </h3>
         {refunds.length === 0 ? (
-          <p className="mt-2 border border-line bg-sand/30 p-5 text-sm text-ink-soft">No refunds on your account.</p>
+          <p className="mt-2 border border-ivory/12 bg-[#171310] p-5 text-sm text-sand/70">No refunds on your account.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-line border-y border-line">
+          <ul className="mt-2 divide-y divide-ivory/12 border-y border-ivory/12">
             {refunds.map((refund) => {
               const order = orderById.get(refund.order_id);
               return (
@@ -54,14 +54,14 @@ export default async function AccountReturnsPage() {
                         {order.number}
                       </Link>
                     ) : null}
-                    <p className="text-xs text-ink-soft">
+                    <p className="text-xs text-sand/70">
                       {refund.reason} · requested{" "}
                       {new Date(refund.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm">{formatMoney(refund.amount)}</p>
-                    <p className="text-xs uppercase tracking-wider text-ink-soft">{refund.status}</p>
+                    <p className="text-xs uppercase tracking-wider text-sand/70">{refund.status}</p>
                   </div>
                 </li>
               );
@@ -71,11 +71,11 @@ export default async function AccountReturnsPage() {
       </section>
 
       <section aria-labelledby="eligible-heading">
-        <h3 id="eligible-heading" className="text-sm uppercase tracking-wider text-ink-soft">
+        <h3 id="eligible-heading" className="text-sm uppercase tracking-wider text-sand/70">
           Eligible to return
         </h3>
         {eligible.length === 0 ? (
-          <p className="mt-2 text-sm text-ink-soft">
+          <p className="mt-2 text-sm text-sand/70">
             No delivered orders inside the {POLICIES.returnWindowDays}-day window. Questions about an older order?{" "}
             <Link href="/account/support" className="text-clay hover:underline">
               Write to support
@@ -83,19 +83,19 @@ export default async function AccountReturnsPage() {
             .
           </p>
         ) : (
-          <ul className="mt-2 divide-y divide-line border-y border-line">
+          <ul className="mt-2 divide-y divide-ivory/12 border-y border-ivory/12">
             {eligible.map((order) => (
               <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <div>
                   <Link href={`/account/orders/${order.number}`} className="text-sm hover:text-clay">
                     {order.number}
                   </Link>
-                  <p className="text-xs text-ink-soft">
+                  <p className="text-xs text-sand/70">
                     Delivered{" "}
                     {order.deliveredAt ? new Date(order.deliveredAt).toLocaleDateString("en-IN", { dateStyle: "medium" }) : ""}
                   </p>
                 </div>
-                <Link href="/account/support" className="border border-ink px-3 py-1.5 text-xs uppercase tracking-wider hover:bg-sand">
+                <Link href="/account/support" className="border border-ivory/25 px-3 py-1.5 text-xs uppercase tracking-wider hover:bg-[#171310]">
                   Request a return
                 </Link>
               </li>
@@ -104,8 +104,8 @@ export default async function AccountReturnsPage() {
         )}
       </section>
 
-      <section className="border border-line bg-sand/20 p-5 text-sm text-ink-soft">
-        <h3 className="text-sm uppercase tracking-wider text-ink">How a return works</h3>
+      <section className="border border-ivory/12 bg-[#171310]/60 p-5 text-sm text-sand/70">
+        <h3 className="text-sm uppercase tracking-wider text-ivory">How a return works</h3>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
           <li>Write to support with the order number and what went wrong.</li>
           <li>We confirm the return and share a pickup slot with our courier.</li>

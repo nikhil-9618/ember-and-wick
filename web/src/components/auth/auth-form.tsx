@@ -152,12 +152,12 @@ export function AuthForm({ mode, next }: Props) {
     return (
       <form onSubmit={submitSecondFactor} className="space-y-4 page-enter" noValidate>
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-sand/40 text-clay">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-ivory/12 bg-[#171310] text-clay">
             <Icon name="shield" size={18} />
           </span>
           <div>
             <p className="eyebrow">Step 2 of 2 · Second factor</p>
-            <p className="mt-2 text-sm text-ink-soft">
+            <p className="mt-2 text-sm text-sand/70">
               Open your authenticator app and enter the 6-digit code for Ember &amp; Wick. If the phone is lost, enter
               one of your recovery codes instead.
             </p>
@@ -177,13 +177,13 @@ export function AuthForm({ mode, next }: Props) {
             maxLength={12}
             value={code}
             onChange={(event) => setCode(event.target.value.replace(/\s/g, "").slice(0, 12))}
-            className="mt-1 block w-full border border-line bg-ivory px-3 py-3 text-center text-xl tracking-[0.4em]"
+            className="mt-1 block w-full border border-ivory/25 bg-[#171310] px-3 py-3 text-center text-xl tracking-[0.4em]"
             aria-invalid={Boolean(error)}
           />
         </div>
 
         {error ? (
-          <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay-dark">
+          <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
             {error}
           </p>
         ) : null}
@@ -191,7 +191,7 @@ export function AuthForm({ mode, next }: Props) {
         <button
           type="submit"
           disabled={state === "sending" || code.trim().length < 6}
-          className="flex w-full items-center justify-center gap-2 bg-ink px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-clay-dark disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 bg-ivory px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-sand disabled:opacity-50"
         >
           <Icon name="check" size={16} />
           {state === "sending" ? "Checking…" : "Finish signing in"}
@@ -205,7 +205,7 @@ export function AuthForm({ mode, next }: Props) {
             setCode("");
             setError(null);
           }}
-          className="w-full text-center text-xs text-ink-soft underline underline-offset-4 hover:text-ink"
+          className="w-full text-center text-xs text-sand/70 underline underline-offset-4 hover:text-ivory"
         >
           Start again
         </button>
@@ -217,13 +217,13 @@ export function AuthForm({ mode, next }: Props) {
     return (
       <form onSubmit={submitCode} className="space-y-4 page-enter" noValidate>
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-line bg-sand/40 text-clay">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-ivory/12 bg-[#171310] text-clay">
             <Icon name="mail" size={18} />
           </span>
           <div>
             <p className="eyebrow">Step 2 of 2 · Verify email</p>
-            <p className="mt-2 text-sm text-ink-soft">
-              We emailed a 6-digit code to <span className="text-ink">{challenge.email}</span>. Enter it to finish
+            <p className="mt-2 text-sm text-sand/70">
+              We emailed a 6-digit code to <span className="text-ivory">{challenge.email}</span>. Enter it to finish
               creating your account. It expires in 10 minutes.
             </p>
           </div>
@@ -243,14 +243,14 @@ export function AuthForm({ mode, next }: Props) {
             maxLength={6}
             value={code}
             onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-            className="mt-1 block w-full border border-line bg-ivory px-3 py-3 text-center text-xl tracking-[0.5em]"
+            className="mt-1 block w-full border border-ivory/25 bg-[#171310] px-3 py-3 text-center text-xl tracking-[0.5em]"
             aria-invalid={Boolean(error)}
           />
-          {fieldErrors.code ? <p className="mt-1 text-xs text-clay-dark">{fieldErrors.code}</p> : null}
+          {fieldErrors.code ? <p className="mt-1 text-xs text-clay">{fieldErrors.code}</p> : null}
         </div>
 
         {error ? (
-          <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay-dark">
+          <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
             {error}
           </p>
         ) : null}
@@ -258,7 +258,7 @@ export function AuthForm({ mode, next }: Props) {
         <button
           type="submit"
           disabled={state === "sending" || code.length !== 6}
-          className="flex w-full items-center justify-center gap-2 bg-ink px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-clay-dark disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 bg-ivory px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-sand disabled:opacity-50"
         >
           <Icon name="check" size={16} />
           {state === "sending" ? "Verifying…" : "Verify and create account"}
@@ -273,7 +273,7 @@ export function AuthForm({ mode, next }: Props) {
               setCode("");
               setError(null);
             }}
-            className="text-ink-soft underline underline-offset-4 hover:text-ink"
+            className="text-sand/70 underline underline-offset-4 hover:text-ivory"
           >
             Change details
           </button>
@@ -292,7 +292,7 @@ export function AuthForm({ mode, next }: Props) {
   }
 
   const fieldClass =
-    "mt-1 block w-full border border-line bg-ivory py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-clay";
+    "mt-1 block w-full border border-ivory/25 bg-[#171310] py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-clay";
 
   return (
     <form onSubmit={submitDetails} className="space-y-4" noValidate>
@@ -302,7 +302,7 @@ export function AuthForm({ mode, next }: Props) {
             Full name
           </label>
           <div className="relative">
-            <Icon name="user" size={16} className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-ink-soft" />
+            <Icon name="user" size={16} className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-sand/70" />
             <input
               id="name"
               name="name"
@@ -314,7 +314,7 @@ export function AuthForm({ mode, next }: Props) {
               aria-invalid={Boolean(fieldErrors.name)}
             />
           </div>
-          {fieldErrors.name ? <p className="mt-1 text-xs text-clay-dark">{fieldErrors.name}</p> : null}
+          {fieldErrors.name ? <p className="mt-1 text-xs text-clay">{fieldErrors.name}</p> : null}
         </div>
       ) : null}
 
@@ -323,7 +323,7 @@ export function AuthForm({ mode, next }: Props) {
           Email
         </label>
         <div className="relative">
-          <Icon name="mail" size={16} className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-ink-soft" />
+          <Icon name="mail" size={16} className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-sand/70" />
           <input
             id="email"
             name="email"
@@ -336,7 +336,7 @@ export function AuthForm({ mode, next }: Props) {
             aria-invalid={Boolean(fieldErrors.email)}
           />
         </div>
-        {fieldErrors.email ? <p className="mt-1 text-xs text-clay-dark">{fieldErrors.email}</p> : null}
+        {fieldErrors.email ? <p className="mt-1 text-xs text-clay">{fieldErrors.email}</p> : null}
       </div>
 
       {mode === "register" ? (
@@ -345,7 +345,7 @@ export function AuthForm({ mode, next }: Props) {
             Phone (optional)
           </label>
           <div className="relative">
-            <Icon name="phone" size={16} className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-ink-soft" />
+            <Icon name="phone" size={16} className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-sand/70" />
             <input
               id="phone"
               name="phone"
@@ -357,7 +357,7 @@ export function AuthForm({ mode, next }: Props) {
               aria-invalid={Boolean(fieldErrors.phone)}
             />
           </div>
-          {fieldErrors.phone ? <p className="mt-1 text-xs text-clay-dark">{fieldErrors.phone}</p> : null}
+          {fieldErrors.phone ? <p className="mt-1 text-xs text-clay">{fieldErrors.phone}</p> : null}
         </div>
       ) : null}
 
@@ -366,7 +366,7 @@ export function AuthForm({ mode, next }: Props) {
           Password
         </label>
         <div className="relative">
-          <Icon name="lock" size={16} className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-ink-soft" />
+          <Icon name="lock" size={16} className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-sand/70" />
           <input
             id="password"
             name="password"
@@ -381,16 +381,16 @@ export function AuthForm({ mode, next }: Props) {
           />
         </div>
         {mode === "register" ? (
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-sand/70">
             <Icon name="shield" size={13} />
             At least 8 characters, with a letter and a number. We&apos;ll email a code to verify the address.
           </p>
         ) : null}
-        {fieldErrors.password ? <p className="mt-1 text-xs text-clay-dark">{fieldErrors.password}</p> : null}
+        {fieldErrors.password ? <p className="mt-1 text-xs text-clay">{fieldErrors.password}</p> : null}
       </div>
 
       {error ? (
-        <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay-dark">
+        <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
           {error}
         </p>
       ) : null}
@@ -398,21 +398,21 @@ export function AuthForm({ mode, next }: Props) {
       <button
         type="submit"
         disabled={state === "sending"}
-        className="flex w-full items-center justify-center gap-2 bg-ink px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-clay-dark disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 bg-ivory px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-sand disabled:opacity-50"
       >
         <Icon name={mode === "register" ? "mail" : "arrow-right"} size={16} />
         {state === "sending" ? "Please wait…" : mode === "register" ? "Send verification code" : "Sign in"}
       </button>
 
       {mode === "login" ? (
-        <p className="text-center text-xs text-ink-soft">
+        <p className="text-center text-xs text-sand/70">
           <Link href="/forgot-password" className="text-clay underline underline-offset-4">
             Forgot your password?
           </Link>
         </p>
       ) : null}
 
-      <p className="text-center text-xs text-ink-soft">
+      <p className="text-center text-xs text-sand/70">
         {mode === "register" ? (
           <>
             Already have an account?{" "}

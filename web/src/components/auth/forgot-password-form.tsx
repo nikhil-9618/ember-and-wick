@@ -47,7 +47,7 @@ export function ForgotPasswordForm() {
           <Icon
             name="mail"
             size={16}
-            className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-ink-soft"
+            className="pointer-events-none absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-sand/70"
           />
           <input
             id="email"
@@ -57,13 +57,13 @@ export function ForgotPasswordForm() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="mt-1 block w-full border border-line bg-ivory py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-clay"
+            className="mt-1 block w-full border border-ivory/25 bg-[#171310] py-2.5 pl-10 pr-3 text-sm outline-none transition-colors focus:border-clay"
           />
         </div>
       </div>
 
       {error ? (
-        <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay-dark">
+        <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
           {error}
         </p>
       ) : null}
@@ -71,18 +71,18 @@ export function ForgotPasswordForm() {
       <button
         type="submit"
         disabled={busy}
-        className="flex w-full items-center justify-center gap-2 bg-ink px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-clay-dark disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 bg-ivory px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-sand disabled:opacity-50"
       >
         <Icon name="mail" size={16} />
         {busy ? "Sending…" : "Email me a reset code"}
       </button>
 
-      <p className="text-xs text-ink-soft">
+      <p className="text-xs text-sand/70">
         The 6-digit code comes from Ember &amp; Wick&apos;s email service and expires in 10 minutes. If an account
         exists for the address, you will receive one.
       </p>
 
-      <p className="text-center text-xs text-ink-soft">
+      <p className="text-center text-xs text-sand/70">
         Remembered it?{" "}
         <Link href="/login" className="text-clay underline underline-offset-4">
           Sign in

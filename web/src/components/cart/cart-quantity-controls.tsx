@@ -32,13 +32,13 @@ export function CartQuantityControls({
 
   return (
     <div>
-      <div className="flex items-center border border-line">
+      <div className="flex items-center border border-ivory/12">
         <button
           type="button"
           aria-label="Decrease quantity"
           disabled={busy}
           onClick={() => update(quantity - 1)}
-          className="px-2.5 py-1 text-sm hover:bg-sand disabled:opacity-40"
+          className="px-2.5 py-1 text-sm hover:bg-[#171310] disabled:opacity-40"
         >
           −
         </button>
@@ -50,7 +50,7 @@ export function CartQuantityControls({
           aria-label="Increase quantity"
           disabled={busy || quantity >= max}
           onClick={() => update(quantity + 1)}
-          className="px-2.5 py-1 text-sm hover:bg-sand disabled:opacity-40"
+          className="px-2.5 py-1 text-sm hover:bg-[#171310] disabled:opacity-40"
         >
           +
         </button>
@@ -59,12 +59,12 @@ export function CartQuantityControls({
         type="button"
         disabled={busy}
         onClick={() => update(0)}
-        className="mt-1 text-xs text-ink-soft underline underline-offset-4 hover:text-clay disabled:opacity-40"
+        className="mt-1 text-xs text-sand/70 underline underline-offset-4 hover:text-clay disabled:opacity-40"
       >
         Remove
       </button>
       {error ? (
-        <p role="alert" className="mt-1 text-xs text-clay-dark">
+        <p role="alert" className="mt-1 text-xs text-clay">
           {error}
         </p>
       ) : null}

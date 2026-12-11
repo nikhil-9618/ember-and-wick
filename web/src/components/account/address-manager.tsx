@@ -123,7 +123,7 @@ export function AddressManager({ initial }: { initial: Address[] }) {
       <input
         value={draft[key]}
         onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
-        className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm"
+        className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
         {...extra}
       />
     </label>
@@ -132,22 +132,22 @@ export function AddressManager({ initial }: { initial: Address[] }) {
   return (
     <div className="space-y-6">
       {addresses.length === 0 && editing === null ? (
-        <p className="border border-line bg-sand/30 p-5 text-sm text-ink-soft">No saved addresses yet.</p>
+        <p className="border border-ivory/12 bg-[#171310] p-5 text-sm text-sand/70">No saved addresses yet.</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {addresses.map((address) => (
-            <li key={address.id} className="border border-line p-5 text-sm">
+            <li key={address.id} className="border border-ivory/12 p-5 text-sm">
               <p className="font-medium">
                 {address.fullName}
-                {address.isDefault ? <span className="ml-2 text-xs text-sage">Default</span> : null}
+                {address.isDefault ? <span className="ml-2 text-xs text-[#9db08f]">Default</span> : null}
               </p>
-              <p className="mt-1 text-ink-soft">
+              <p className="mt-1 text-sand/70">
                 {address.line1}
                 {address.line2 ? `, ${address.line2}` : ""}
                 <br />
                 {address.city}, {address.state} {address.postalCode}
               </p>
-              <p className="mt-1 text-xs text-ink-soft">{address.phone}</p>
+              <p className="mt-1 text-xs text-sand/70">{address.phone}</p>
               <div className="mt-3 flex flex-wrap gap-3 text-xs">
                 <button type="button" onClick={() => startEdit(address)} className="underline underline-offset-4">
                   Edit
@@ -160,7 +160,7 @@ export function AddressManager({ initial }: { initial: Address[] }) {
                 <button
                   type="button"
                   onClick={() => remove(address.id)}
-                  className="text-clay-dark underline underline-offset-4"
+                  className="text-clay underline underline-offset-4"
                 >
                   Delete
                 </button>
@@ -171,11 +171,11 @@ export function AddressManager({ initial }: { initial: Address[] }) {
       )}
 
       {editing === null ? (
-        <button type="button" onClick={startNew} className="bg-ink px-5 py-2.5 text-sm text-ivory hover:bg-clay-dark">
+        <button type="button" onClick={startNew} className="bg-ivory px-5 py-2.5 text-sm text-ink hover:bg-sand">
           Add address
         </button>
       ) : (
-        <form onSubmit={save} className="max-w-xl space-y-4 border border-line p-5">
+        <form onSubmit={save} className="max-w-xl space-y-4 border border-ivory/12 p-5">
           <h3 className="text-lg">{editing === "new" ? "New address" : "Edit address"}</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">{input("fullName", "Full name", { required: true, autoComplete: "name" })}</div>
@@ -187,19 +187,19 @@ export function AddressManager({ initial }: { initial: Address[] }) {
             {input("state", "State", { required: true, autoComplete: "address-level1" })}
             <div className="sm:col-span-2">{input("label", "Label (optional, e.g. Home)")}</div>
           </div>
-          {error ? <p role="alert" className="text-sm text-clay-dark">{error}</p> : null}
+          {error ? <p role="alert" className="text-sm text-clay">{error}</p> : null}
           <div className="flex gap-3">
             <button type="submit" disabled={busy} className="bg-ink px-5 py-2.5 text-sm text-ivory disabled:opacity-50">
               {busy ? "Saving…" : "Save address"}
             </button>
-            <button type="button" onClick={() => setEditing(null)} className="border border-line px-5 py-2.5 text-sm">
+            <button type="button" onClick={() => setEditing(null)} className="border border-ivory/12 px-5 py-2.5 text-sm">
               Cancel
             </button>
           </div>
         </form>
       )}
 
-      {error && editing === null ? <p role="alert" className="text-sm text-clay-dark">{error}</p> : null}
+      {error && editing === null ? <p role="alert" className="text-sm text-clay">{error}</p> : null}
     </div>
   );
 }

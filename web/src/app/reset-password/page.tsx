@@ -21,7 +21,7 @@ export default async function ResetPasswordPage({
             <ResetPasswordForm challengeId={challenge} email={email ?? ""} />
           </div>
         ) : (
-          <div className="mt-8 border border-line bg-sand/40 p-6 text-sm text-ink-soft">
+          <div className="mt-8 border border-ivory/12 bg-[#171310] p-6 text-sm text-sand/70">
             <p>This reset link is incomplete. Start again to receive a fresh code.</p>
             <Link href="/forgot-password" className="mt-4 inline-block bg-ink px-5 py-2.5 text-sm text-ivory">
               Request a reset code

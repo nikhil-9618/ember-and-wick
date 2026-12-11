@@ -29,7 +29,7 @@ export function NotificationList({ initial, limit = 8 }: { initial: Item[]; limi
   }
 
   if (items.length === 0) {
-    return <p className="mt-4 text-sm text-ink-soft">No updates yet. Order confirmations and shipping notices appear here.</p>;
+    return <p className="mt-4 text-sm text-sand/70">No updates yet. Order confirmations and shipping notices appear here.</p>;
   }
 
   return (
@@ -39,18 +39,18 @@ export function NotificationList({ initial, limit = 8 }: { initial: Item[]; limi
           Mark all as read ({unread})
         </button>
       ) : null}
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="divide-y divide-ivory/12 border-y border-ivory/12">
         {items.slice(0, limit).map((item) => (
           <li key={item.id} className={`py-3 text-sm ${item.readAt ? "opacity-70" : ""}`}>
             <p className="font-medium">{item.title}</p>
-            <p className="mt-0.5 text-ink-soft">{item.body}</p>
-            <p className="mt-1 text-xs text-ink-soft">
+            <p className="mt-0.5 text-sand/70">{item.body}</p>
+            <p className="mt-1 text-xs text-sand/70">
               {new Date(item.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
             </p>
           </li>
         ))}
       </ul>
-      {error ? <p role="alert" className="mt-2 text-xs text-clay-dark">{error}</p> : null}
+      {error ? <p role="alert" className="mt-2 text-xs text-clay">{error}</p> : null}
     </div>
   );
 }

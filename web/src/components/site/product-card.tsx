@@ -11,7 +11,7 @@ export function ProductCard({ product, priority = false }: { product: ProductLis
   return (
     <article className="group">
       <Link href={`/products/${product.slug}`} className="block">
-        <div className="relative aspect-4/3 overflow-hidden bg-sand">
+        <div className="relative aspect-4/3 overflow-hidden bg-[#171310]">
           {product.imageUrl ? (
             <Image
               src={product.imageUrl}
@@ -22,7 +22,7 @@ export function ProductCard({ product, priority = false }: { product: ProductLis
               className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-ink-soft">Image coming soon</div>
+            <div className="flex h-full items-center justify-center text-xs text-sand/70">Image coming soon</div>
           )}
 
           <div className="absolute left-3 top-3 flex flex-col gap-1">
@@ -37,7 +37,7 @@ export function ProductCard({ product, priority = false }: { product: ProductLis
               </span>
             ) : null}
             {onSale ? (
-              <span className="bg-ivory/95 px-2 py-1 text-[0.625rem] uppercase tracking-[0.12em] text-clay-dark">
+              <span className="bg-clay px-2 py-1 text-[0.625rem] uppercase tracking-[0.12em] text-ivory">
                 On offer
               </span>
             ) : null}
@@ -47,14 +47,14 @@ export function ProductCard({ product, priority = false }: { product: ProductLis
         <div className="mt-4 space-y-1">
           <p className="eyebrow">{product.categoryName ?? "Candles"}</p>
           <h3 className="text-lg leading-snug">{product.name}</h3>
-          {product.tagline ? <p className="text-sm text-ink-soft">{product.tagline}</p> : null}
+          {product.tagline ? <p className="text-sm text-sand/70">{product.tagline}</p> : null}
           <p className="flex items-baseline gap-2 pt-1 text-sm">
             <span>{formatMoney(product.price)}</span>
             {onSale ? (
-              <span className="text-xs text-ink-soft line-through">{formatMoney(product.compareAtPrice!)}</span>
+              <span className="text-xs text-sand/70 line-through">{formatMoney(product.compareAtPrice!)}</span>
             ) : null}
             {product.variantCount > 1 ? (
-              <span className="text-xs text-ink-soft">· {product.variantCount} sizes</span>
+              <span className="text-xs text-sand/70">· {product.variantCount} sizes</span>
             ) : null}
           </p>
         </div>

@@ -20,7 +20,7 @@ export default async function RegisterPage({
       <div className="w-full max-w-sm">
         <p className="eyebrow">Join the studio</p>
         <h1 className="mt-3 text-3xl">Create an account</h1>
-        <p className="mt-2 text-sm text-ink-soft">
+        <p className="mt-2 text-sm text-sand/70">
           We&apos;ll email a 6-digit code to confirm your address. Save addresses, track orders and keep a wishlist
           across your phone and laptop.
         </p>

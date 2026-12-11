@@ -12,7 +12,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     <div className="shell flex min-h-[50vh] flex-col items-start justify-center py-24">
       <p className="eyebrow">Something went wrong</p>
       <h1 className="mt-3 text-3xl">We hit a snag.</h1>
-      <p className="mt-3 max-w-md text-ink-soft">
+      <p className="mt-3 max-w-md text-sand/70">
         This page couldn&apos;t load. Your cart and orders are safe — please try again, or contact us if it keeps
         happening.
       </p>
@@ -20,11 +20,11 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         <button
           type="button"
           onClick={reset}
-          className="bg-ink px-5 py-3 text-sm text-ivory hover:bg-clay-dark"
+          className="bg-ivory px-5 py-3 text-sm text-ink hover:bg-sand"
         >
           Try again
         </button>
-        <a href="/contact" className="border border-line px-5 py-3 text-sm hover:border-ink">
+        <a href="/contact" className="border border-ivory/12 px-5 py-3 text-sm hover:border-ivory/25">
           Contact support
         </a>
       </div>

@@ -11,8 +11,13 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 
 export const dynamic = "force-dynamic";
 
+// The public domain is always the canonical host, even when the app runs on a
+// preview or vercel.app URL. `NEXT_PUBLIC_APP_URL` is still used for absolute
+// links that must match the host actually serving the request.
+export const SITE_URL = "https://www.emberandwick.cv";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://www.emberandwick.cv"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${BRAND.name} — ${BRAND.tagline}`,
     template: `%s — ${BRAND.name}`,
@@ -39,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf7f2",
+  themeColor: "#0f0c0a",
   width: "device-width",
   initialScale: 1,
 };

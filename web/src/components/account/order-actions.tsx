@@ -77,7 +77,7 @@ export function OrderActions({ orderNumber, canCancel, canRetryPayment, email }:
     }
   }
 
-  if (!canCancel && !canRetryPayment) return error ? <p className="text-xs text-clay-dark">{error}</p> : null;
+  if (!canCancel && !canRetryPayment) return error ? <p className="text-xs text-clay">{error}</p> : null;
 
   return (
     <div className="space-y-2">
@@ -86,7 +86,7 @@ export function OrderActions({ orderNumber, canCancel, canRetryPayment, email }:
           type="button"
           onClick={retryPayment}
           disabled={busy}
-          className="w-full bg-ink px-5 py-3 text-sm text-ivory hover:bg-clay-dark disabled:opacity-50"
+          className="w-full bg-ivory px-5 py-3 text-sm text-ink hover:bg-sand disabled:opacity-50"
         >
           {busy ? "Please wait…" : "Complete payment"}
         </button>
@@ -96,13 +96,13 @@ export function OrderActions({ orderNumber, canCancel, canRetryPayment, email }:
           type="button"
           onClick={cancelOrder}
           disabled={busy}
-          className="w-full border border-line px-5 py-3 text-sm hover:border-ink disabled:opacity-50"
+          className="w-full border border-ivory/12 px-5 py-3 text-sm hover:border-ivory/25 disabled:opacity-50"
         >
           Cancel order
         </button>
       ) : null}
       {error ? (
-        <p role="alert" className="text-xs text-clay-dark">
+        <p role="alert" className="text-xs text-clay">
           {error}
         </p>
       ) : null}

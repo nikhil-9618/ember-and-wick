@@ -13,7 +13,7 @@ export function ReviewForm({ slug, signedIn }: { slug: string; signedIn: boolean
 
   if (!signedIn) {
     return (
-      <p className="mt-3 text-sm text-ink-soft">
+      <p className="mt-3 text-sm text-sand/70">
         <Link href="/login" className="underline underline-offset-4">
           Sign in
         </Link>{" "}
@@ -24,7 +24,7 @@ export function ReviewForm({ slug, signedIn }: { slug: string; signedIn: boolean
 
   if (state === "sent") {
     return (
-      <p className="mt-3 border border-sage/40 bg-sage/10 px-4 py-3 text-sm text-ink">
+      <p className="mt-3 border border-sage/40 bg-sage/10 px-4 py-3 text-sm text-ivory">
         Thank you — your review will appear once it has been checked.
       </p>
     );
@@ -56,7 +56,7 @@ export function ReviewForm({ slug, signedIn }: { slug: string; signedIn: boolean
           id="rating"
           value={rating}
           onChange={(event) => setRating(Number(event.target.value))}
-          className="mt-1 block w-full border border-line bg-ivory px-3 py-2 text-sm"
+          className="mt-1 block w-full border border-ivory/25 bg-[#171310] px-3 py-2 text-sm"
         >
           {[5, 4, 3, 2, 1].map((value) => (
             <option key={value} value={value}>
@@ -74,7 +74,7 @@ export function ReviewForm({ slug, signedIn }: { slug: string; signedIn: boolean
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           maxLength={100}
-          className="mt-1 block w-full border border-line bg-ivory px-3 py-2 text-sm"
+          className="mt-1 block w-full border border-ivory/25 bg-[#171310] px-3 py-2 text-sm"
         />
       </div>
       <div>
@@ -89,18 +89,18 @@ export function ReviewForm({ slug, signedIn }: { slug: string; signedIn: boolean
           required
           minLength={10}
           maxLength={2000}
-          className="mt-1 block w-full border border-line bg-ivory px-3 py-2 text-sm"
+          className="mt-1 block w-full border border-ivory/25 bg-[#171310] px-3 py-2 text-sm"
         />
       </div>
       {error ? (
-        <p role="alert" className="text-sm text-clay-dark">
+        <p role="alert" className="text-sm text-clay">
           {error}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={state === "sending"}
-        className="bg-ink px-5 py-2.5 text-sm text-ivory hover:bg-clay-dark disabled:opacity-50"
+        className="bg-ivory px-5 py-2.5 text-sm text-ink hover:bg-sand disabled:opacity-50"
       >
         {state === "sending" ? "Sending…" : "Submit review"}
       </button>

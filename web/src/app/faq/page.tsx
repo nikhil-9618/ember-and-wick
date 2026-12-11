@@ -28,7 +28,7 @@ export default async function FaqPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <p className="eyebrow">Help</p>
       <h1 className="mt-3 text-4xl">Frequently asked</h1>
-      <p className="mt-4 text-ink-soft">
+      <p className="mt-4 text-sand/70">
         Everything about burning, shipping and returns. Still stuck?{" "}
         <Link href="/contact" className="text-clay underline underline-offset-4">
           Write to the studio
@@ -36,16 +36,16 @@ export default async function FaqPage() {
         .
       </p>
 
-      <div className="mt-10 divide-y divide-line border-y border-line">
+      <div className="mt-10 divide-y divide-ivory/12 border-y border-ivory/12">
         {faqs.map((item) => (
           <details key={item.q} className="group py-4">
             <summary className="flex cursor-pointer items-start justify-between gap-4 text-[0.9375rem]">
               <span>{item.q}</span>
-              <span aria-hidden className="text-ink-soft group-open:rotate-45">
+              <span aria-hidden className="text-sand/70 group-open:rotate-45">
                 +
               </span>
             </summary>
-            <p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">{item.a}</p>
+            <p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-sand/70">{item.a}</p>
           </details>
         ))}
       </div>

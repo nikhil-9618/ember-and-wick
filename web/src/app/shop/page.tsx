@@ -75,7 +75,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
       <header className="max-w-2xl">
         <p className="eyebrow">The collection</p>
         <h1 className="mt-3 text-4xl md:text-5xl">{activeCategory ? activeCategory.name : "All candles"}</h1>
-        <p className="mt-4 text-ink-soft">
+        <p className="mt-4 text-sand/70">
           {activeCategory?.description ??
             "Six blends, poured by hand in Bengaluru. Every candle is made with natural wax, a wooden wick and essential oils."}
         </p>
@@ -94,9 +94,9 @@ export default async function ShopPage({ searchParams }: PageProps) {
                 type="search"
                 defaultValue={query.q ?? ""}
                 placeholder="Cedar, lavender…"
-                className="min-w-0 flex-1 border border-line bg-ivory px-3 py-2 text-sm"
+                className="min-w-0 flex-1 border border-ivory/25 bg-[#171310] px-3 py-2 text-sm"
               />
-              <button type="submit" className="border border-ink px-3 py-2 text-xs uppercase tracking-wider">
+              <button type="submit" className="border border-ivory/25 px-3 py-2 text-xs uppercase tracking-wider">
                 Go
               </button>
             </div>
@@ -110,7 +110,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
               <li>
                 <Link
                   href={buildHref({ category: undefined, page: "1" })}
-                  className={!query.category ? "text-ink underline underline-offset-4" : "text-ink-soft hover:text-ink"}
+                  className={!query.category ? "text-ivory underline underline-offset-4" : "text-sand/70 hover:text-ivory"}
                 >
                   All candles
                 </Link>
@@ -121,11 +121,11 @@ export default async function ShopPage({ searchParams }: PageProps) {
                     href={buildHref({ category: category.slug, page: "1" })}
                     className={
                       query.category === category.slug
-                        ? "text-ink underline underline-offset-4"
-                        : "text-ink-soft hover:text-ink"
+                        ? "text-ivory underline underline-offset-4"
+                        : "text-sand/70 hover:text-ivory"
                     }
                   >
-                    {category.name} <span className="text-xs text-ink-soft">({category.productCount})</span>
+                    {category.name} <span className="text-xs text-sand/70">({category.productCount})</span>
                   </Link>
                 </li>
               ))}
@@ -143,7 +143,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
                       maxPrice: String(band.max),
                       page: "1",
                     })}
-                    className="text-ink-soft hover:text-ink"
+                    className="text-sand/70 hover:text-ivory"
                   >
                     {band.label}
                   </Link>
@@ -168,7 +168,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
                 id="sort"
                 name="sort"
                 defaultValue={query.sort}
-                className="min-w-0 flex-1 border border-line bg-ivory px-3 py-2 text-sm"
+                className="min-w-0 flex-1 border border-ivory/25 bg-[#171310] px-3 py-2 text-sm"
               >
                 {SORT_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -176,7 +176,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
                   </option>
                 ))}
               </select>
-              <button type="submit" className="border border-ink px-3 py-2 text-xs uppercase tracking-wider">
+              <button type="submit" className="border border-ivory/25 px-3 py-2 text-xs uppercase tracking-wider">
                 Apply
               </button>
             </div>
@@ -186,20 +186,20 @@ export default async function ShopPage({ searchParams }: PageProps) {
         </aside>
 
         <section aria-live="polite">
-          <div className="flex items-baseline justify-between border-b border-line pb-3">
-            <p className="text-sm text-ink-soft">
+          <div className="flex items-baseline justify-between border-b border-ivory/12 pb-3">
+            <p className="text-sm text-sand/70">
               {result.total} candle{result.total === 1 ? "" : "s"}
               {query.q ? ` for “${query.q}”` : ""}
             </p>
-            <p className="text-xs text-ink-soft">
+            <p className="text-xs text-sand/70">
               Page {result.page} of {result.pages}
             </p>
           </div>
 
           {result.items.length === 0 ? (
-            <div className="mt-12 border border-line bg-sand/40 p-8 text-center">
+            <div className="mt-12 border border-ivory/12 bg-[#171310] p-8 text-center">
               <p className="text-lg">No candles match that search.</p>
-              <p className="mt-2 text-sm text-ink-soft">Try a broader term, or browse the full collection.</p>
+              <p className="mt-2 text-sm text-sand/70">Try a broader term, or browse the full collection.</p>
               <Link href="/shop" className="mt-5 inline-block bg-ink px-5 py-2.5 text-sm text-ivory">
                 Reset filters
               </Link>
@@ -213,7 +213,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
           )}
 
           {result.pages > 1 ? (
-            <nav aria-label="Pagination" className="mt-14 flex items-center justify-between border-t border-line pt-6">
+            <nav aria-label="Pagination" className="mt-14 flex items-center justify-between border-t border-ivory/12 pt-6">
               {result.page > 1 ? (
                 <Link href={buildHref({ page: String(result.page - 1) })} className="text-sm hover:text-clay">
                   ← Previous
@@ -221,7 +221,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
               ) : (
                 <span />
               )}
-              <span className="text-xs text-ink-soft">
+              <span className="text-xs text-sand/70">
                 {result.page} / {result.pages}
               </span>
               {result.page < result.pages ? (

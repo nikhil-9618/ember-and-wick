@@ -33,31 +33,31 @@ export default async function AccountOverviewPage() {
         <h2 id="hello-heading" className="text-2xl">
           Hello, {user.name.split(" ")[0]}.
         </h2>
-        <p className="mt-1 text-sm text-ink-soft">
+        <p className="mt-1 text-sm text-sand/70">
           Member since {new Date(user.created_at).toLocaleDateString("en-IN", { dateStyle: "long" })}.
         </p>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-4" aria-label="Account summary">
-        <Link href="/account/orders" className="border border-line bg-sand/30 p-4 transition-colors hover:border-ink">
+        <Link href="/account/orders" className="border border-ivory/12 bg-[#171310] p-4 transition-colors hover:border-ivory/25">
           <p className="eyebrow">Orders</p>
           <p className="mt-1 text-2xl">{orders.length}</p>
-          <p className="text-xs text-ink-soft">{inFlight} in progress</p>
+          <p className="text-xs text-sand/70">{inFlight} in progress</p>
         </Link>
-        <Link href="/account/wishlist" className="border border-line bg-sand/30 p-4 transition-colors hover:border-ink">
+        <Link href="/account/wishlist" className="border border-ivory/12 bg-[#171310] p-4 transition-colors hover:border-ivory/25">
           <p className="eyebrow">Wishlist</p>
           <p className="mt-1 text-2xl">{wishlistCount}</p>
-          <p className="text-xs text-ink-soft">saved candles</p>
+          <p className="text-xs text-sand/70">saved candles</p>
         </Link>
-        <Link href="/account/addresses" className="border border-line bg-sand/30 p-4 transition-colors hover:border-ink">
+        <Link href="/account/addresses" className="border border-ivory/12 bg-[#171310] p-4 transition-colors hover:border-ivory/25">
           <p className="eyebrow">Addresses</p>
           <p className="mt-1 text-2xl">{addressCount}</p>
-          <p className="text-xs text-ink-soft">saved for checkout</p>
+          <p className="text-xs text-sand/70">saved for checkout</p>
         </Link>
-        <Link href="/account/notifications" className="border border-line bg-sand/30 p-4 transition-colors hover:border-ink">
+        <Link href="/account/notifications" className="border border-ivory/12 bg-[#171310] p-4 transition-colors hover:border-ivory/25">
           <p className="eyebrow">Updates</p>
           <p className="mt-1 text-2xl">{unread}</p>
-          <p className="text-xs text-ink-soft">unread</p>
+          <p className="text-xs text-sand/70">unread</p>
         </Link>
       </section>
 
@@ -71,35 +71,35 @@ export default async function AccountOverviewPage() {
           </Link>
         </div>
         {recent.length === 0 ? (
-          <div className="mt-4 border border-line bg-sand/30 p-8 text-center">
-            <p className="text-sm text-ink-soft">No orders yet. Your first candle is waiting.</p>
+          <div className="mt-4 border border-ivory/12 bg-[#171310] p-8 text-center">
+            <p className="text-sm text-sand/70">No orders yet. Your first candle is waiting.</p>
             <Link href="/shop" className="mt-4 inline-block bg-ink px-5 py-2.5 text-sm text-ivory">
               Shop candles
             </Link>
           </div>
         ) : (
-          <ul className="mt-4 divide-y divide-line border-y border-line">
+          <ul className="mt-4 divide-y divide-ivory/12 border-y border-ivory/12">
             {recent.map((order) => (
               <li key={order.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
                 <div>
                   <Link href={`/account/orders/${order.number}`} className="hover:text-clay">
                     {order.number}
                   </Link>
-                  <p className="text-xs text-ink-soft">
+                  <p className="text-xs text-sand/70">
                     {new Date(order.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })} ·{" "}
                     {order.items.map((item) => item.productName).join(", ")}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="text-sm">{formatMoney(order.total)}</p>
-                  <p className="text-xs text-sage">{ORDER_STATUS_LABELS[order.status] ?? order.status}</p>
+                  <p className="text-xs text-[#9db08f]">{ORDER_STATUS_LABELS[order.status] ?? order.status}</p>
                 </div>
               </li>
             ))}
           </ul>
         )}
         {spent > 0 ? (
-          <p className="mt-3 text-xs text-ink-soft">Lifetime spend with the studio: {formatMoney(spent)}.</p>
+          <p className="mt-3 text-xs text-sand/70">Lifetime spend with the studio: {formatMoney(spent)}.</p>
         ) : null}
       </section>
 
@@ -108,21 +108,21 @@ export default async function AccountOverviewPage() {
           Shortcuts
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Link href="/account/track" className="border border-line p-4 text-sm transition-colors hover:border-ink">
+          <Link href="/account/track" className="border border-ivory/12 p-4 text-sm transition-colors hover:border-ivory/25">
             Track a parcel
-            <span className="mt-1 block text-xs text-ink-soft">See the live status and courier for any order.</span>
+            <span className="mt-1 block text-xs text-sand/70">See the live status and courier for any order.</span>
           </Link>
-          <Link href="/account/returns" className="border border-line p-4 text-sm transition-colors hover:border-ink">
+          <Link href="/account/returns" className="border border-ivory/12 p-4 text-sm transition-colors hover:border-ivory/25">
             Returns &amp; refunds
-            <span className="mt-1 block text-xs text-ink-soft">Check a refund or start a return.</span>
+            <span className="mt-1 block text-xs text-sand/70">Check a refund or start a return.</span>
           </Link>
-          <Link href="/account/profile" className="border border-line p-4 text-sm transition-colors hover:border-ink">
+          <Link href="/account/profile" className="border border-ivory/12 p-4 text-sm transition-colors hover:border-ivory/25">
             Edit your profile
-            <span className="mt-1 block text-xs text-ink-soft">Name, phone and contact details.</span>
+            <span className="mt-1 block text-xs text-sand/70">Name, phone and contact details.</span>
           </Link>
-          <Link href="/account/password" className="border border-line p-4 text-sm transition-colors hover:border-ink">
+          <Link href="/account/password" className="border border-ivory/12 p-4 text-sm transition-colors hover:border-ivory/25">
             Change password
-            <span className="mt-1 block text-xs text-ink-soft">Signs out every other device.</span>
+            <span className="mt-1 block text-xs text-sand/70">Signs out every other device.</span>
           </Link>
         </div>
       </section>

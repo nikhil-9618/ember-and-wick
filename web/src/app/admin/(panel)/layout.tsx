@@ -14,6 +14,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!isStaffRole(user.role)) redirect("/account");
 
   return (
+    // The admin panel keeps the light surface: it is a dense working tool, not
+    // the dark storefront.
+    <div className="min-h-dvh bg-ivory text-ink">
     <div className="shell py-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div>
@@ -36,6 +39,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </aside>
         <div className="min-w-0">{children}</div>
       </div>
+    </div>
     </div>
   );
 }

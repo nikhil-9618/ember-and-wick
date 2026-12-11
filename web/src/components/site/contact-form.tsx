@@ -26,7 +26,7 @@ export function ContactForm({ defaultName = "", defaultEmail = "" }: { defaultNa
     return (
       <div className="border border-sage/50 bg-sage/10 p-6">
         <p className="text-lg">Thank you for writing in.</p>
-        <p className="mt-2 text-sm text-ink-soft">We reply within one business day, Monday to Saturday.</p>
+        <p className="mt-2 text-sm text-sand/70">We reply within one business day, Monday to Saturday.</p>
         <button type="button" onClick={() => setState("idle")} className="mt-4 text-sm underline underline-offset-4">
           Send another message
         </button>
@@ -35,7 +35,7 @@ export function ContactForm({ defaultName = "", defaultEmail = "" }: { defaultNa
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 border border-line p-6">
+    <form onSubmit={submit} className="space-y-4 border border-ivory/12 p-6">
       <label className="block">
         <span className="eyebrow">Your name</span>
         <input
@@ -44,7 +44,7 @@ export function ContactForm({ defaultName = "", defaultEmail = "" }: { defaultNa
           value={values.name}
           onChange={(event) => setValues({ ...values, name: event.target.value })}
           autoComplete="name"
-          className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm"
+          className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
         />
       </label>
       <label className="block">
@@ -55,7 +55,7 @@ export function ContactForm({ defaultName = "", defaultEmail = "" }: { defaultNa
           value={values.email}
           onChange={(event) => setValues({ ...values, email: event.target.value })}
           autoComplete="email"
-          className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm"
+          className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
         />
       </label>
       <label className="block">
@@ -63,7 +63,7 @@ export function ContactForm({ defaultName = "", defaultEmail = "" }: { defaultNa
         <input
           value={values.subject}
           onChange={(event) => setValues({ ...values, subject: event.target.value })}
-          className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm"
+          className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
         />
       </label>
       <label className="block">
@@ -75,18 +75,18 @@ export function ContactForm({ defaultName = "", defaultEmail = "" }: { defaultNa
           maxLength={2000}
           value={values.message}
           onChange={(event) => setValues({ ...values, message: event.target.value })}
-          className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm"
+          className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
         />
       </label>
       {error ? (
-        <p role="alert" className="text-sm text-clay-dark">
+        <p role="alert" className="text-sm text-clay">
           {error}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={state === "sending"}
-        className="w-full bg-ink px-6 py-3 text-sm text-ivory hover:bg-clay-dark disabled:opacity-50"
+        className="w-full bg-ivory px-6 py-3 text-sm text-ink hover:bg-sand disabled:opacity-50"
       >
         {state === "sending" ? "Sending…" : "Send message"}
       </button>

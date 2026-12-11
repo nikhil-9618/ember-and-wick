@@ -33,7 +33,7 @@ export function ProfileForm({ name, phone }: { name: string; phone: string | nul
           onChange={(event) => setValues({ ...values, name: event.target.value })}
           required
           minLength={2}
-          className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm"
+          className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
         />
       </label>
       <label className="block">
@@ -42,14 +42,14 @@ export function ProfileForm({ name, phone }: { name: string; phone: string | nul
           value={values.phone}
           onChange={(event) => setValues({ ...values, phone: event.target.value })}
           type="tel"
-          className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm"
+          className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
         />
       </label>
-      {error ? <p role="alert" className="text-sm text-clay-dark">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-clay">{error}</p> : null}
       <button
         type="submit"
         disabled={state === "saving"}
-        className="bg-ink px-5 py-2.5 text-sm text-ivory hover:bg-clay-dark disabled:opacity-50"
+        className="bg-ivory px-5 py-2.5 text-sm text-ink hover:bg-sand disabled:opacity-50"
       >
         {state === "saving" ? "Saving…" : state === "saved" ? "Saved ✓" : "Save changes"}
       </button>
@@ -88,7 +88,7 @@ export function PasswordForm() {
           onChange={(event) => setCurrentPassword(event.target.value)}
           required
           autoComplete="current-password"
-          className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm"
+          className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
         />
       </label>
       <label className="block">
@@ -100,17 +100,17 @@ export function PasswordForm() {
           required
           minLength={8}
           autoComplete="new-password"
-          className="mt-1 w-full border border-line bg-ivory px-3 py-2.5 text-sm"
+          className="mt-1 w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm"
         />
-        <span className="mt-1 block text-xs text-ink-soft">
+        <span className="mt-1 block text-xs text-sand/70">
           At least 8 characters with a letter and a number. Other devices will be signed out.
         </span>
       </label>
-      {error ? <p role="alert" className="text-sm text-clay-dark">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-clay">{error}</p> : null}
       <button
         type="submit"
         disabled={state === "saving"}
-        className="border border-ink px-5 py-2.5 text-sm hover:bg-sand disabled:opacity-50"
+        className="border border-ivory/25 px-5 py-2.5 text-sm hover:bg-[#171310] disabled:opacity-50"
       >
         {state === "saving" ? "Updating…" : state === "saved" ? "Password updated ✓" : "Update password"}
       </button>

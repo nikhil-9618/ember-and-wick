@@ -50,7 +50,7 @@ export default async function WishlistPage() {
       <h2 id="wishlist-heading" className="text-xl">
         Saved candles
       </h2>
-      <p className="mt-1 mb-6 text-sm text-ink-soft">Keep an eye on the ones you loved and add them when you&apos;re ready.</p>
+      <p className="mt-1 mb-6 text-sm text-sand/70">Keep an eye on the ones you loved and add them when you&apos;re ready.</p>
       <WishlistList
         initial={rows.map((row) => ({
           productId: row.product_id,

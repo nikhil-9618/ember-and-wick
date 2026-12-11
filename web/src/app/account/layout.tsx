@@ -19,7 +19,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
           <p className="eyebrow">Ember &amp; Wick</p>
           <h1 className="mt-1 text-3xl md:text-4xl">My account</h1>
         </div>
-        <p className="text-sm text-ink-soft">
+        <p className="text-sm text-sand/70">
           {user.name} · {user.email}
         </p>
       </div>
@@ -30,7 +30,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
         </aside>
         <div className="min-w-0">
           {children}
-          <p className="mt-12 border-t border-line pt-4 text-xs text-ink-soft">
+          <p className="mt-12 border-t border-ivory/12 pt-4 text-xs text-sand/70">
             Need help?{" "}
             <Link href="/account/support" className="text-clay hover:underline">
               Write to the studio

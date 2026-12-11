@@ -122,3 +122,18 @@ environment, so the PNG is not committed.
   spacing correct.
 - Not verified: a real add-to-cart from this page while signed in, checkout, and a live payment.
   Those paths reuse the existing cart and checkout code and were not exercised here.
+
+## The storefront theme
+
+The landing page sets the look for the whole shop. Every customer-facing page now uses the same dark
+surface (`#0f0c0a`), warm secondary surface (`#171310`), ivory text, sand secondary text, clay accent
+and hairline borders (`border-ivory/12`). Primary buttons are ivory with dark text.
+
+The admin panel keeps the light surface on purpose: it is a dense working tool, and dark forms are
+harder to scan. `app/admin/(panel)/layout.tsx` and `app/admin/login/page.tsx` set `bg-ivory text-ink`
+on their own wrapper.
+
+The change was made by swapping the old light utilities for the dark ones in the storefront files
+(`bg-ivory` → `bg-[#0f0c0a]`, `text-ink` → `text-ivory`, `text-ink-soft` → `text-sand/70`,
+`border-line` → `border-ivory/12`, `bg-sand` → `bg-[#171310]`). The colour tokens in `globals.css`
+are unchanged, so the landing page and the admin panel keep working.

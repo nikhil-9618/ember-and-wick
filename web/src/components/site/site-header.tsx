@@ -29,14 +29,14 @@ export async function SiteHeader() {
   const { user, itemCount, announcement } = await headerState();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-ivory/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-ivory/70 bg-[#0f0c0a]/90 backdrop-blur">
       {announcement ? (
         <p className="bg-ink px-4 py-1.5 text-center text-[0.6875rem] uppercase tracking-[0.14em] text-ivory">
           {announcement}
         </p>
       ) : null}
       <div className="shell flex h-16 items-center justify-between gap-6">
-        <Link href="/" className="font-display text-xl tracking-tight text-ink">
+        <Link href="/" className="font-display text-xl tracking-tight text-ivory">
           {BRAND.name}
           <span className="ml-1 text-clay">.</span>
         </Link>
@@ -46,7 +46,7 @@ export async function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className="nav-link text-[0.8125rem] text-ink-soft transition-colors hover:text-ink"
+              className="nav-link text-[0.8125rem] text-sand/70 transition-colors hover:text-ivory"
             >
               {item.label}
             </Link>
@@ -56,7 +56,7 @@ export async function SiteHeader() {
         <div className="flex items-center gap-5">
           <Link
             href="/shop"
-            className="hidden items-center gap-1.5 text-[0.8125rem] text-ink-soft transition-colors hover:text-ink sm:flex"
+            className="hidden items-center gap-1.5 text-[0.8125rem] text-sand/70 transition-colors hover:text-ivory sm:flex"
             aria-label="Search candles"
           >
             <Icon name="search" size={17} />
@@ -64,14 +64,14 @@ export async function SiteHeader() {
           </Link>
           <Link
             href={user ? "/account" : "/login"}
-            className="flex items-center gap-1.5 text-[0.8125rem] text-ink-soft transition-colors hover:text-ink"
+            className="flex items-center gap-1.5 text-[0.8125rem] text-sand/70 transition-colors hover:text-ivory"
           >
             <Icon name="user" size={17} />
             <span>{user ? user.name.split(" ")[0] : "Sign in"}</span>
           </Link>
           <Link
             href="/cart"
-            className="relative flex items-center gap-1.5 text-[0.8125rem] text-ink-soft transition-colors hover:text-ink"
+            className="relative flex items-center gap-1.5 text-[0.8125rem] text-sand/70 transition-colors hover:text-ivory"
             aria-label={`Cart, ${itemCount} item${itemCount === 1 ? "" : "s"}`}
           >
             <Icon name="bag" size={17} />
@@ -85,8 +85,8 @@ export async function SiteHeader() {
         </div>
       </div>
 
-      <details className="border-t border-line/70 md:hidden">
-        <summary className="shell flex cursor-pointer list-none items-center gap-2 py-2 text-[0.75rem] uppercase tracking-[0.14em] text-ink-soft">
+      <details className="border-t border-ivory/70 md:hidden">
+        <summary className="shell flex cursor-pointer list-none items-center gap-2 py-2 text-[0.75rem] uppercase tracking-[0.14em] text-sand/70">
           <Icon name="menu" size={15} />
           Browse
         </summary>
@@ -95,7 +95,7 @@ export async function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className="flex items-center gap-2 text-sm text-ink-soft"
+              className="flex items-center gap-2 text-sm text-sand/70"
             >
               <Icon name={item.href === "/about" ? "sparkles" : item.href === "/faq" ? "message" : "tag"} size={15} />
               {item.label}

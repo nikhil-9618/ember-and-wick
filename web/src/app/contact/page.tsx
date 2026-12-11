@@ -14,7 +14,7 @@ export default function ContactPage() {
       <div>
         <p className="eyebrow">Say hello</p>
         <h1 className="mt-3 text-4xl">Contact the studio</h1>
-        <p className="mt-4 text-ink-soft">
+        <p className="mt-4 text-sand/70">
           We answer every message ourselves, usually within one business day. For order issues, include your
           order number so we can look it up quickly.
         </p>
@@ -30,15 +30,15 @@ export default function ContactPage() {
           </div>
           <div>
             <dt className="eyebrow">Phone</dt>
-            <dd className="mt-1 text-ink-soft">{BRAND.supportPhone} · Mon-Sat, 10am-6pm IST</dd>
+            <dd className="mt-1 text-sand/70">{BRAND.supportPhone} · Mon-Sat, 10am-6pm IST</dd>
           </div>
           <div>
             <dt className="eyebrow">Studio</dt>
-            <dd className="mt-1 text-ink-soft">{BRAND.address}</dd>
+            <dd className="mt-1 text-sand/70">{BRAND.address}</dd>
           </div>
           <div>
             <dt className="eyebrow">Dispatch</dt>
-            <dd className="mt-1 text-ink-soft">
+            <dd className="mt-1 text-sand/70">
               {POLICIES.dispatchDays} · {POLICIES.deliveryEstimate}
             </dd>
           </div>

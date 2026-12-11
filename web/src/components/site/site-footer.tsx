@@ -24,25 +24,25 @@ const LEGAL_LINKS: { href: string; label: string; icon: IconName }[] = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-line bg-sand/40">
+    <footer className="mt-24 border-t border-ivory/12 bg-[#171310]">
       <div className="shell grid gap-10 py-14 md:grid-cols-4">
         <div>
           <p className="font-display text-lg">
             {BRAND.name}
             <span className="text-clay">.</span>
           </p>
-          <p className="mt-3 max-w-xs text-sm text-ink-soft">{BRAND.description}</p>
-          <p className="mt-4 text-xs text-ink-soft">
+          <p className="mt-3 max-w-xs text-sm text-sand/70">{BRAND.description}</p>
+          <p className="mt-4 text-xs text-sand/70">
             Hand-poured in {BRAND.shippingOrigin}. Dispatch in {POLICIES.dispatchDays}.
           </p>
         </div>
 
         <nav aria-label="Shop">
           <h2 className="eyebrow">Shop</h2>
-          <ul className="mt-4 space-y-2 text-sm text-ink-soft">
+          <ul className="mt-4 space-y-2 text-sm text-sand/70">
             {SHOP_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="hover:text-ink">
+                <Link href={link.href} className="hover:text-ivory">
                   {link.label}
                 </Link>
               </li>
@@ -52,10 +52,10 @@ export function SiteFooter() {
 
         <nav aria-label="Help">
           <h2 className="eyebrow">Help</h2>
-          <ul className="mt-4 space-y-2 text-sm text-ink-soft">
+          <ul className="mt-4 space-y-2 text-sm text-sand/70">
             {HELP_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="flex items-center gap-2 hover:text-ink">
+                <Link href={link.href} className="flex items-center gap-2 hover:text-ivory">
                   <Icon name={link.icon} size={14} />
                   {link.label}
                 </Link>
@@ -66,9 +66,9 @@ export function SiteFooter() {
 
         <div>
           <h2 className="eyebrow">Get in touch</h2>
-          <ul className="mt-4 space-y-2 text-sm text-ink-soft">
+          <ul className="mt-4 space-y-2 text-sm text-sand/70">
             <li>
-              <a href={`mailto:${BRAND.supportEmail}`} className="flex items-center gap-2 hover:text-ink">
+              <a href={`mailto:${BRAND.supportEmail}`} className="flex items-center gap-2 hover:text-ivory">
                 <Icon name="mail" size={14} />
                 {BRAND.supportEmail}
               </a>
@@ -85,15 +85,15 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div className="border-t border-line">
-        <div className="shell flex flex-col gap-3 py-6 text-xs text-ink-soft sm:flex-row sm:items-center sm:justify-between">
+      <div className="border-t border-ivory/12">
+        <div className="shell flex flex-col gap-3 py-6 text-xs text-sand/70 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} {BRAND.legalName}. All rights reserved.
           </p>
           <ul className="flex flex-wrap gap-4">
             {LEGAL_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="flex items-center gap-1.5 hover:text-ink">
+                <Link href={link.href} className="flex items-center gap-1.5 hover:text-ivory">
                   <Icon name={link.icon} size={13} />
                   {link.label}
                 </Link>

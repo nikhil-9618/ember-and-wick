@@ -127,30 +127,30 @@ export default function PayPage() {
       {status === "paid" ? (
         <div className="mt-6 border border-sage/50 bg-sage/10 p-5">
           <p className="text-lg">Payment confirmed.</p>
-          <p className="mt-1 text-sm text-ink-soft">You can close this window and return to the app.</p>
+          <p className="mt-1 text-sm text-sand/70">You can close this window and return to the app.</p>
         </div>
       ) : null}
 
       {order && status !== "paid" ? (
         <>
-          <p className="mt-2 text-sm text-ink-soft">
+          <p className="mt-2 text-sm text-sand/70">
             {order.total ? formatMoney(order.total) : ""} · {order.paymentStatus.replace("_", " ")}
           </p>
           <button
             type="button"
             onClick={pay}
             disabled={busy}
-            className="mt-8 bg-ink px-6 py-3.5 text-sm font-medium text-ivory hover:bg-clay-dark disabled:opacity-50"
+            className="mt-8 bg-ivory px-6 py-3.5 text-sm font-medium text-ink hover:bg-sand disabled:opacity-50"
           >
             {busy ? "Opening payment…" : "Pay now"}
           </button>
         </>
       ) : null}
 
-      {status === "checking" && !error ? <p className="mt-6 text-sm text-ink-soft">Checking your order…</p> : null}
+      {status === "checking" && !error ? <p className="mt-6 text-sm text-sand/70">Checking your order…</p> : null}
 
       {error ? (
-        <div className="mt-6 border border-clay/40 bg-clay/5 px-4 py-3 text-sm text-clay-dark">
+        <div className="mt-6 border border-clay/40 bg-clay/5 px-4 py-3 text-sm text-clay">
           <p>{error}</p>
           <p className="mt-2 text-xs">
             If this keeps happening, open the app from your signed-in session and retry from the order page.

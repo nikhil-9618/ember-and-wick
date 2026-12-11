@@ -12,11 +12,11 @@ export default async function AccountProfilePage() {
   return (
     <div>
       <h2 className="text-xl">My profile</h2>
-      <p className="mt-1 mb-6 text-sm text-ink-soft">
+      <p className="mt-1 mb-6 text-sm text-sand/70">
         Member since {new Date(user.created_at).toLocaleDateString("en-IN", { dateStyle: "long" })} · signed in as {user.email}
       </p>
       <ProfileForm name={user.name} phone={user.phone} />
-      <p className="mt-6 max-w-md text-xs text-ink-soft">
+      <p className="mt-6 max-w-md text-xs text-sand/70">
         Your email address is used to sign in and receive order updates, so it can only be changed by the studio. Write to
         support if you need to move the account.
       </p>

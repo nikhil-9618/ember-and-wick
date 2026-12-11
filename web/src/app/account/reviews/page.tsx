@@ -26,11 +26,11 @@ export default async function AccountReviewsPage() {
   return (
     <div>
       <h2 className="text-xl">My reviews</h2>
-      <p className="mt-1 text-sm text-ink-soft">Reviews stay pending until the studio publishes them.</p>
+      <p className="mt-1 text-sm text-sand/70">Reviews stay pending until the studio publishes them.</p>
 
       {reviews.length === 0 ? (
-        <div className="mt-6 border border-line bg-sand/30 p-8 text-center">
-          <p className="text-sm text-ink-soft">You haven&apos;t reviewed a candle yet.</p>
+        <div className="mt-6 border border-ivory/12 bg-[#171310] p-8 text-center">
+          <p className="text-sm text-sand/70">You haven&apos;t reviewed a candle yet.</p>
           <Link href="/account/orders" className="mt-4 inline-block bg-ink px-5 py-2.5 text-sm text-ivory">
             Review a delivered order
           </Link>
@@ -40,7 +40,7 @@ export default async function AccountReviewsPage() {
           {reviews.map((review) => {
             const product = productMap.get(review.product_id);
             return (
-              <li key={review._id} className="border border-line p-4">
+              <li key={review._id} className="border border-ivory/12 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     {product ? (
@@ -50,7 +50,7 @@ export default async function AccountReviewsPage() {
                     ) : (
                       <p className="text-sm font-medium">A retired candle</p>
                     )}
-                    <p className="text-xs text-ink-soft">
+                    <p className="text-xs text-sand/70">
                       {new Date(review.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })} ·{" "}
                       {STATUS_LABEL[review.status] ?? review.status}
                     </p>
@@ -58,7 +58,7 @@ export default async function AccountReviewsPage() {
                   <StarRating value={review.rating} />
                 </div>
                 {review.title ? <p className="mt-2 text-sm font-medium">{review.title}</p> : null}
-                <p className="mt-1 text-sm text-ink-soft">{review.body}</p>
+                <p className="mt-1 text-sm text-sand/70">{review.body}</p>
               </li>
             );
           })}

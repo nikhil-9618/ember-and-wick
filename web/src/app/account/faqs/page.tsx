@@ -12,7 +12,7 @@ export default async function AccountFaqsPage() {
   return (
     <div>
       <h2 className="text-xl">Frequently asked</h2>
-      <p className="mt-1 text-sm text-ink-soft">
+      <p className="mt-1 text-sm text-sand/70">
         Still stuck?{" "}
         <Link href="/account/support" className="text-clay hover:underline">
           Write to the studio
@@ -20,16 +20,16 @@ export default async function AccountFaqsPage() {
         and a person answers.
       </p>
 
-      <div className="mt-6 divide-y divide-line border-y border-line">
+      <div className="mt-6 divide-y divide-ivory/12 border-y border-ivory/12">
         {faqs.map((item) => (
           <details key={item.q} className="group py-4">
             <summary className="flex cursor-pointer items-start justify-between gap-4 text-[0.9375rem]">
               <span>{item.q}</span>
-              <span aria-hidden className="text-ink-soft group-open:rotate-45">
+              <span aria-hidden className="text-sand/70 group-open:rotate-45">
                 +
               </span>
             </summary>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">{item.a}</p>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-sand/70">{item.a}</p>
           </details>
         ))}
       </div>

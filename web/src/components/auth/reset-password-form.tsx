@@ -38,14 +38,14 @@ export function ResetPasswordForm({ challengeId, email }: { challengeId: string;
     return (
       <div className="space-y-4 page-enter">
         <div className="flex items-start gap-3 border border-sage/50 bg-sage/10 px-4 py-3">
-          <Icon name="check" size={18} className="mt-0.5 shrink-0 text-sage" />
-          <p className="text-sm text-ink">
+          <Icon name="check" size={18} className="mt-0.5 shrink-0 text-[#9db08f]" />
+          <p className="text-sm text-ivory">
             Your password has been updated. Every other device has been signed out.
           </p>
         </div>
         <Link
           href="/login"
-          className="flex w-full items-center justify-center gap-2 bg-ink px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-clay-dark"
+          className="flex w-full items-center justify-center gap-2 bg-ivory px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-sand"
         >
           <Icon name="arrow-right" size={16} />
           Sign in with your new password
@@ -55,13 +55,13 @@ export function ResetPasswordForm({ challengeId, email }: { challengeId: string;
   }
 
   const fieldClass =
-    "mt-1 block w-full border border-line bg-ivory px-3 py-2.5 text-sm outline-none transition-colors focus:border-clay";
+    "mt-1 block w-full border border-ivory/25 bg-[#171310] px-3 py-2.5 text-sm outline-none transition-colors focus:border-clay";
 
   return (
     <form onSubmit={submit} className="space-y-4 page-enter" noValidate>
-      <p className="text-sm text-ink-soft">
+      <p className="text-sm text-sand/70">
         Enter the 6-digit code sent to{" "}
-        <span className="text-ink">{email || "your account email"}</span>, then choose a new password.
+        <span className="text-ivory">{email || "your account email"}</span>, then choose a new password.
       </p>
 
       <div>
@@ -78,7 +78,7 @@ export function ResetPasswordForm({ challengeId, email }: { challengeId: string;
           maxLength={6}
           value={code}
           onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-          className="mt-1 block w-full border border-line bg-ivory px-3 py-3 text-center text-xl tracking-[0.5em]"
+          className="mt-1 block w-full border border-ivory/25 bg-[#171310] px-3 py-3 text-center text-xl tracking-[0.5em]"
         />
       </div>
 
@@ -97,7 +97,7 @@ export function ResetPasswordForm({ challengeId, email }: { challengeId: string;
           onChange={(event) => setPassword(event.target.value)}
           className={fieldClass}
         />
-        <p className="mt-1 text-xs text-ink-soft">At least 8 characters, with a letter and a number.</p>
+        <p className="mt-1 text-xs text-sand/70">At least 8 characters, with a letter and a number.</p>
       </div>
 
       <div>
@@ -117,7 +117,7 @@ export function ResetPasswordForm({ challengeId, email }: { challengeId: string;
       </div>
 
       {error ? (
-        <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay-dark">
+        <p role="alert" className="border border-clay/40 bg-clay/5 px-3 py-2 text-sm text-clay">
           {error}
         </p>
       ) : null}
@@ -125,13 +125,13 @@ export function ResetPasswordForm({ challengeId, email }: { challengeId: string;
       <button
         type="submit"
         disabled={busy || code.length !== 6}
-        className="flex w-full items-center justify-center gap-2 bg-ink px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-clay-dark disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 bg-ivory px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-sand disabled:opacity-50"
       >
         <Icon name="lock" size={16} />
         {busy ? "Updating…" : "Update password"}
       </button>
 
-      <p className="text-center text-xs text-ink-soft">
+      <p className="text-center text-xs text-sand/70">
         Need a new code?{" "}
         <Link href="/forgot-password" className="text-clay underline underline-offset-4">
           Request another
