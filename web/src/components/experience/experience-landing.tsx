@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
-import { CandleScene } from "@/components/experience/candle-scene";
 import { QuickAdd } from "@/components/experience/quick-add";
 import { Reveal } from "@/components/experience/reveal";
 import { headers } from "next/headers";
@@ -169,22 +168,23 @@ export async function ExperienceLanding() {
       </header>
 
       {/*
-        Hero. On a phone the screen is split into two zones: the words stay in
-        the top ~44% and the canvas only covers the lower part, so the candle
-        can never sit under the text. From `md` up the canvas fills the hero
-        and the words sit on the left.
+        Hero. A still candle photo fills the screen. The words sit in the top
+        part on a phone, and on the left from `md` up.
       */}
-      <section data-candle-track className="relative h-[190svh] bg-[#0f0c0a] md:h-[230svh]">
-        <div className="sticky top-0 h-[100svh] overflow-hidden">
-          <div className="xp-hero-glow" aria-hidden="true" />
-          <div className="absolute inset-x-0 bottom-0 top-[44%] md:inset-0">
-            <CandleScene poster={products[0]?.images[0]?.url ?? "/images/products/amber.jpg"} />
-            {/* No hard edge where the phone-sized canvas starts: the glow runs straight through. */}
-            <div className="pointer-events-none absolute inset-0 z-[1] hidden bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(15,12,10,0.92)_92%)] md:block" />
-            <div className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-b from-transparent via-transparent to-[#0f0c0a]/75 md:bg-gradient-to-r md:from-[#0f0c0a]/90 md:via-[#0f0c0a]/35 md:to-transparent" />
-          </div>
+      <section className="relative h-[100svh] bg-[#0f0c0a]">
+        <div className="absolute inset-0 overflow-hidden">
+          <Image
+            src={products[0]?.images[0]?.url ?? "/images/products/amber.jpg"}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0f0c0a]/85 via-[#0f0c0a]/40 to-[#0f0c0a] md:bg-gradient-to-r md:from-[#0f0c0a]/90 md:via-[#0f0c0a]/45 md:to-[#0f0c0a]/15" />
+        </div>
 
-          <div className="shell relative z-10 flex h-full w-full flex-col justify-start pt-16 md:grid md:grid-cols-[1.05fr_0.95fr] md:items-end md:pb-14 md:pt-24">
+        <div className="shell relative z-10 flex h-full w-full flex-col justify-start pt-16 md:grid md:grid-cols-[1.05fr_0.95fr] md:items-end md:pb-14 md:pt-24">
             <div className="max-w-2xl text-ivory">
               <p className="xp-fade hidden text-[0.6875rem] uppercase tracking-[0.28em] text-sand/80 sm:block">
                 {eyebrow}
@@ -220,12 +220,7 @@ export async function ExperienceLanding() {
               </div>
             </div>
 
-            <div className="xp-fade hidden justify-self-end pb-4 text-right text-ivory/60 [animation-delay:1250ms] md:block">
-              <p className="text-[0.625rem] uppercase tracking-[0.24em]">Scroll to turn the candle</p>
-              <span className="xp-scroll-line mt-4 block h-16 w-px bg-gradient-to-b from-ivory/70 to-transparent" />
-            </div>
           </div>
-        </div>
       </section>
 
       {/* Ingredients */}
