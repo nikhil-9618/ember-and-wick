@@ -187,6 +187,13 @@ export default async function AdminStaffPage({
                   </tr>
                 );
               })}
+              {staff.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-6 text-sm text-ink-soft">
+                    {params.from || params.to ? "No staff members joined in that date range." : "No staff on the team yet."}
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>
