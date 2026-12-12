@@ -3,7 +3,7 @@ import { hashPassword } from "./password";
 import type { Store } from "./db";
 import seed from "./seed-data.json";
 
-const INDEX_VERSION = "mongo-6";
+const INDEX_VERSION = "mongo-7";
 
 let bootstrapPromise: Promise<void> | null = null;
 
@@ -34,7 +34,6 @@ async function ensureIndexes(store: Store): Promise<void> {
   await store.addresses.createIndex({ user_id: 1 });
   await store.categories.createIndex({ slug: 1 }, { unique: true });
   await store.products.createIndex({ slug: 1 }, { unique: true });
-  await store.products.createIndex({ status: 1 });
   await store.products.createIndex({ category_id: 1 });
   await store.product_images.createIndex({ product_id: 1 });
   await store.product_variants.createIndex({ sku: 1 }, { unique: true });
@@ -45,7 +44,6 @@ async function ensureIndexes(store: Store): Promise<void> {
   await store.coupons.createIndex({ code: 1 }, { unique: true });
   await store.orders.createIndex({ number: 1 }, { unique: true });
   await store.orders.createIndex({ user_id: 1 });
-  await store.orders.createIndex({ status: 1 });
   await store.order_items.createIndex({ order_id: 1 });
   await store.payments.createIndex({ provider_order_id: 1 }, { unique: true, partialFilterExpression: { provider_order_id: { $type: "string" } } });
   await store.payments.createIndex({ provider_payment_id: 1 }, { unique: true, partialFilterExpression: { provider_payment_id: { $type: "string" } } });
@@ -105,6 +103,23 @@ async function ensureIndexes(store: Store): Promise<void> {
   await store.contact_messages.createIndex({ status: 1, created_at: 1 });
   await store.inventory_movements.createIndex({ created_at: -1, _id: -1 });
   await store.webhook_events.createIndex({ created_at: 1 });
+
+  // The compound indexes above now cover these older single-field ones, so
+  // drop them from databases created by earlier versions. dropIndex throws when
+  // an index is already gone, so each drop is guarded.
+  const dropIfPresent = async (name: string, spec: any) => {
+    try {
+      await store.db.collection(name).dropIndex(spec);
+    } catch {
+      // Index already absent (or never created by this version). Nothing to do.
+    }
+  };
+  await dropIfPresent("products", { status: 1 });
+  await dropIfPresent("orders", { status: 1 });
+  await dropIfPresent("banners", { position: 1 });
+  await dropIfPresent("faqs", { position: 1 });
+  await dropIfPresent("admin_audit_log", { created_at: 1 });
+  await dropIfPresent("inventory_movements", { created_at: 1 });
 
   await store.settings.updateOne(
     { _id: "indexes_version" },
