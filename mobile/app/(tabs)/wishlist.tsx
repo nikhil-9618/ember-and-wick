@@ -59,7 +59,7 @@ export default function WishlistScreen() {
       data={items}
       keyExtractor={(item) => item.productId}
       refreshControl={<RefreshControl refreshing={state.refreshing} onRefresh={state.refresh} tintColor={colors.clay} />}
-      ListHeaderComponent={error ? <ErrorNotice message={error} /> : null}
+      ListHeaderComponent={error ? <ErrorNotice message={error} /> : undefined}
       renderItem={({ item }) => (
         <View style={styles.row}>
           <Pressable onPress={() => router.push(`/product/${item.slug}`)} style={{ flexDirection: "row", flex: 1, gap: spacing.md }}>

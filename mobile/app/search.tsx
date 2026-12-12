@@ -60,7 +60,7 @@ export default function SearchScreen() {
         contentContainerStyle={{ paddingHorizontal: spacing.lg }}
         renderItem={({ item }) => <ProductCard product={item} width="48%" />}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={results ? <Text style={typeScale.small}>No candles match that search.</Text> : null}
+        ListEmptyComponent={results ? <Text style={typeScale.small}>No candles match that search.</Text> : undefined}
       />
     </View>
   );

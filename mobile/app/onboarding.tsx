@@ -76,7 +76,7 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.ink, justifyContent: "flex-end" },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(27,25,23,0.5)" },
+  overlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(27,25,23,0.5)" },
   content: { padding: spacing.xl },
   title: { color: colors.ivory, fontSize: 32, lineHeight: 36 },
   body: { color: colors.ivory, opacity: 0.85, marginTop: spacing.md, fontSize: 15, lineHeight: 22 },

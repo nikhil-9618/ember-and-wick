@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Platform, View } from "react-native";
+import { BackHandler, Platform, View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -38,9 +38,7 @@ function AndroidBackHandler() {
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
-    const subscription = (
-      require("react-native") as typeof import("react-native")
-    ).BackHandler.addEventListener("hardwareBackPress", () => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       if (router.canGoBack()) {
         router.back();
         return true;

@@ -173,7 +173,7 @@ export default function ShopScreen() {
               <Pressable onPress={loadMore} style={styles.loadMore} accessibilityRole="button">
                 {loadingMore ? <ActivityIndicator color={colors.clay} /> : <Text style={styles.loadMoreLabel}>Load more</Text>}
               </Pressable>
-            ) : null
+            ) : undefined
           }
         />
       )}

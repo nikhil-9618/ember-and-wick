@@ -113,10 +113,10 @@ Rules:
 
 ## 8. Known limitations at this revision
 
-- The mobile project reports 27 transitive advisories (1 critical, 6 high), mostly in build
-  tooling such as `tar`. `npm audit fix` is blocked by Expo peer pins; the fix needs
-  `expo install --fix` and a device build test before the app ships. No mobile dependency is
-  known to be reachable from app runtime code.
+- The mobile project is on Expo SDK 58 on branch `mobile/sdk-58` and reports 3 moderate
+  advisories (0 high, 0 critical): `expo`, `@expo/fingerprint` and `minimatch`, all in Expo
+  tooling with no non-breaking fix. SDK 58 cleared the earlier five high items. A native build
+  and a device test are still required before the app can ship.
 - No automated end-to-end security test runs against the deployed site; the checks above are
   manual and read-only.
 - Live payments, email delivery, staff recovery and the mobile app still need a rehearsal with

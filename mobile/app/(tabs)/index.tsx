@@ -101,7 +101,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   hero: { height: 360, justifyContent: "flex-end" },
-  heroOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(27,25,23,0.42)" },
+  heroOverlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(27,25,23,0.42)" },
   heroContent: { padding: spacing.lg },
   heroEyebrow: { color: colors.ivory, fontSize: 11, letterSpacing: 1.6, textTransform: "uppercase" },
   heroTitle: { color: colors.ivory, fontSize: 32, lineHeight: 36, marginTop: spacing.sm },

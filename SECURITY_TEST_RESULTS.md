@@ -142,7 +142,7 @@ Branch `security/hardening`, workspace `web/`, MongoDB memory replica set for th
 | Unit and integration tests | `npm test` | Pass — 17 files, 162 tests |
 | Production build | `npm run build` | Pass (exit 0) |
 | Web dependency audit | `npm audit --omit=dev` | `found 0 vulnerabilities` |
-| Mobile dependency audit | `npm audit --omit=dev` | 27 findings (1 critical, 6 high), all transitive; `npm audit fix` blocked by Expo peer pins |
+| Mobile dependency audit | `npm audit --omit=dev` | 23 findings (0 critical, 5 high), all in Expo build tooling; see section 10 |
 
 What changed since the earlier run:
 
@@ -156,4 +156,45 @@ What changed since the earlier run:
 - **Secrets rotation** procedure added to `SECURITY_DEPLOYMENT_CHECKLIST.md`.
 
 Still unverified: live Razorpay capture, live email delivery, staff recovery, the mobile build
-and the deployed headers. The mobile audit fix needs `expo install --fix` plus a device test.
+and the deployed headers.
+
+## 10. Mobile dependency pass — 12 December 2026
+
+| Step | Command | Result |
+| --- | --- | --- |
+| Install | `npm ci` | Blocked by a peer conflict: `react-dom` resolved to 19.3.1 against `react` 19.1.0 |
+| Align SDK 54 | `expo install --fix` | Pass — `react-native` 0.81.4 → 0.81.5; `react-dom` 19.1.0 added |
+| Audit fix | `npm audit fix` | Removed the critical `cross-spawn` item and `node-forge`; 27 → 25 |
+| Safe override | `postcss` 8.5.23 in `package.json` | 25 → 23 |
+| Type check | `npx tsc --noEmit` | Pass (exit 0) |
+| Config load | `npx expo config --type public` | Pass (exit 0) |
+
+Remaining: 18 moderate and 5 high, all transitive build tooling with no in-range fix on SDK 54.
+The five high items are `tar` (needs 8), `image-size` (needs 2), `query-string` (needs 9),
+`decode-uri-component` (needs 0.5) and the `expo-router` advisory; each needs a major upgrade
+that only Expo SDK 58 offers. Re-run this pass after the SDK upgrade and a device build.
+
+## 11. Expo SDK 58 upgrade — 12 December 2026
+
+Branch `mobile/sdk-58`, workspace `mobile/`.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Package alignment | `npx expo install expo@^58.0.0 --fix` | Pass — Expo 58.1.3, React Native 0.88.2, React 19.3.0, Expo Router 58.1.0 |
+| Project checks | `npx expo-doctor` | Pass — 20 of 20 checks |
+| Type check | `npx tsc --noEmit` | Pass (exit 0) after the Strict TypeScript API fixes |
+| Export | `npx expo export` | Pass (exit 0) for iOS, Android and web with `EXPO_PUBLIC_API_URL` set |
+| Dependency audit | `npm audit --omit=dev` | **3 moderate, 0 high, 0 critical** (was 23 with 5 high) |
+
+The five high advisories are gone because SDK 58 ships `tar` 8, `image-size` 2,
+`query-string` 9, `decode-uri-component` 0.5 and `expo-router` 58.1. The three remaining
+moderate items are `expo`, `@expo/fingerprint` and `minimatch`; npm offers only a downgrade to
+Expo 52, so they are left for the next SDK release.
+
+Code changes needed by the upgrade: replace `StyleSheet.absoluteFillObject` in two screens,
+pass `undefined` instead of `null` to `FlatList` header and footer props, import `BackHandler`
+directly, remove the `newArchEnabled` and top-level `splash` fields the SDK 58 schema rejects,
+add `react-native-web` for web export and drop the `postcss` override.
+
+No native build or device run was done. Payment, push, deep links, secure storage, Android back,
+iOS 27 layout, keyboard, offline banner and the full purchase journey still need a device test.
