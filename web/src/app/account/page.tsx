@@ -38,7 +38,7 @@ export default async function AccountOverviewPage() {
         </p>
       </section>
 
-      <section className="m-stagger grid gap-4 sm:grid-cols-4" aria-label="Account summary">
+      <section className="m-stagger grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4" aria-label="Account summary">
         <Link href="/account/orders" className="border border-ivory/12 bg-[#171310] p-4 transition-colors hover:border-ivory/25">
           <p className="eyebrow">Orders</p>
           <p className="mt-1 text-2xl">{orders.length}</p>

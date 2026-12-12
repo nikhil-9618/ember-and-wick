@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductCard } from "@/components/site/product-card";
+import { ShopFilters } from "@/components/shop/shop-filters";
 import { listCategories, listProducts } from "@/lib/services/catalog";
 import { productQuerySchema } from "@/lib/validation";
 
@@ -81,8 +82,9 @@ export default async function ShopPage({ searchParams }: PageProps) {
         </p>
       </header>
 
-      <div className="m-enter mt-10 grid gap-10 lg:grid-cols-[16rem_1fr]">
-        <aside aria-label="Filters" className="space-y-8">
+      <div className="m-enter mt-8 grid gap-8 lg:mt-10 lg:grid-cols-[16rem_1fr] lg:gap-10">
+        <aside aria-label="Filters">
+          <ShopFilters>
           <form action="/shop" method="get" className="space-y-3">
             <label htmlFor="q" className="eyebrow">
               Search
@@ -183,6 +185,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
             {query.q ? <input type="hidden" name="q" value={query.q} /> : null}
             {query.category ? <input type="hidden" name="category" value={query.category} /> : null}
           </form>
+          </ShopFilters>
         </aside>
 
         <section aria-live="polite">

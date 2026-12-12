@@ -25,7 +25,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
       </div>
 
       <div className="mt-8 grid gap-10 md:grid-cols-[13rem_1fr]">
-        <aside className="h-fit md:sticky md:top-24">
+        <aside className="h-fit min-w-0 md:sticky md:top-24">
           <AccountNav isAdmin={isStaffRole(user.role)} />
         </aside>
         <div className="min-w-0">

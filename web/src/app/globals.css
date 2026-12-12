@@ -85,6 +85,15 @@
   }
 }
 
+/* Horizontal touch strips: swipeable, but with no visible scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility eyebrow {
   font-size: 0.6875rem;
   letter-spacing: 0.18em;

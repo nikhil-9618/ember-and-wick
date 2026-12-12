@@ -38,8 +38,32 @@ export function AccountNav({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/account" ? pathname === "/account" : pathname.startsWith(href));
 
+  const allItems = GROUPS.flatMap((group) => group.items);
+
   return (
     <nav aria-label="Account" className="h-fit text-sm">
+      {/* One swipeable strip on a phone, so the page content starts near the top. */}
+      <div className="no-scrollbar -mx-5 overflow-x-auto px-5 md:hidden">
+        <ul className="flex w-max gap-2">
+          {allItems.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={isActive(item.href) ? "page" : undefined}
+                className={`inline-flex whitespace-nowrap border px-3 py-2 text-xs transition-colors ${
+                  isActive(item.href)
+                    ? "border-ivory/60 bg-[#171310] text-ivory"
+                    : "border-ivory/15 text-sand/70"
+                }`}
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="hidden md:block">
       {GROUPS.map((group) => (
         <div key={group.title} className="mb-6 last:mb-0">
           <p className="text-[0.625rem] uppercase tracking-[0.18em] text-sand/70">{group.title}</p>
@@ -72,6 +96,7 @@ export function AccountNav({ isAdmin }: { isAdmin: boolean }) {
           Admin dashboard →
         </Link>
       ) : null}
+      </div>
     </nav>
   );
 }

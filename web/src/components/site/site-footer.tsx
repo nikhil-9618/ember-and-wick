@@ -24,9 +24,9 @@ const LEGAL_LINKS: { href: string; label: string; icon: IconName }[] = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-ivory/12 bg-[#171310]">
-      <div className="shell grid gap-10 py-14 md:grid-cols-4">
-        <div>
+    <footer className="mt-16 border-t border-ivory/12 bg-[#171310] md:mt-24">
+      <div className="shell grid grid-cols-2 gap-8 py-12 md:grid-cols-4 md:gap-10 md:py-14">
+        <div className="col-span-2 md:col-span-1">
           <p className="font-display text-lg">
             {BRAND.name}
             <span className="text-[#d99055]">.</span>

@@ -62,13 +62,13 @@ export function SiteHeaderClient({
   return (
     <header data-scrolled={scrolled} className="site-header sticky top-0 z-40 border-b border-ivory/12 bg-[#0f0c0a]/90 backdrop-blur">
       {announcement ? (
-        <p className="bg-ink px-4 py-1.5 text-center text-[0.6875rem] uppercase tracking-[0.14em] text-ivory">
+        <p className="relative z-40 bg-ink px-4 py-1.5 text-center text-[0.6875rem] uppercase tracking-[0.14em] text-ivory">
           {announcement}
         </p>
       ) : null}
 
-      <div className="shell flex h-16 items-center justify-between gap-6">
-        <Link href="/" className="font-display text-xl tracking-tight text-ivory">
+      <div className="shell relative z-40 flex h-16 items-center justify-between gap-3 sm:gap-6">
+        <Link href="/" className="shrink-0 font-display text-[1.0625rem] tracking-tight text-ivory sm:text-xl">
           {BRAND.name}
           <span className="text-[#d99055]">.</span>
         </Link>
@@ -88,7 +88,7 @@ export function SiteHeaderClient({
           ))}
         </nav>
 
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-3.5 sm:gap-5">
           <Link
             href="/shop"
             className="hidden items-center gap-1.5 text-[0.8125rem] text-sand/70 transition-colors hover:text-ivory sm:flex"
@@ -99,10 +99,11 @@ export function SiteHeaderClient({
           </Link>
           <Link
             href={signedIn ? "/account" : "/login"}
+            aria-label={signedIn ? `Account, ${userName}` : "Sign in"}
             className="flex items-center gap-1.5 text-[0.8125rem] text-sand/70 transition-colors hover:text-ivory"
           >
             <Icon name="user" size={17} />
-            <span>{signedIn ? userName : "Sign in"}</span>
+            <span className="hidden sm:inline">{signedIn ? userName : "Sign in"}</span>
           </Link>
           <Link
             href="/cart"
@@ -110,7 +111,7 @@ export function SiteHeaderClient({
             aria-label={`Cart, ${itemCount} item${itemCount === 1 ? "" : "s"}`}
           >
             <Icon name="bag" size={17} />
-            <span>Cart</span>
+            <span className="hidden sm:inline">Cart</span>
             {itemCount > 0 ? (
               <span
                 key={itemCount}
@@ -127,7 +128,7 @@ export function SiteHeaderClient({
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
-            className="flex items-center text-sand/70 transition-colors hover:text-ivory md:hidden"
+            className="-mr-2 flex h-10 w-10 items-center justify-center text-sand/70 transition-colors hover:text-ivory md:hidden"
           >
             <Icon name={open ? "close" : "menu"} size={18} />
           </button>
@@ -141,7 +142,7 @@ export function SiteHeaderClient({
             aria-hidden="true"
             tabIndex={-1}
             onClick={() => setOpen(false)}
-            className="m-backdrop fixed inset-0 top-16 z-30 bg-black/50"
+            className="m-backdrop fixed inset-0 z-30 bg-black/50"
           />
           <nav
             id="mobile-nav"
