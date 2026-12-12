@@ -93,7 +93,7 @@ export default async function ProductPage({ params }: PageProps) {
   };
 
   return (
-    <div className="shell py-10 md:py-16">
+    <div className="shell py-10 pb-28 md:py-16">
       <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <nav aria-label="Breadcrumb" className="mb-8 text-xs text-sand/70">

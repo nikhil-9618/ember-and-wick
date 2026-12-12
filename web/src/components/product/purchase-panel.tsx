@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api, errorMessage } from "@/lib/client/api";
@@ -24,6 +25,10 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
   const [error, setError] = useState<string | null>(null);
   const [wishlisted, setWishlisted] = useState(initiallyWishlisted);
   const [wishlistBusy, setWishlistBusy] = useState(false);
+  // The page transition wrapper uses a transform, which would trap a fixed bar
+  // inside it. The phone action bar is portalled to <body> instead.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const variant = useMemo(() => variants.find((item) => item.id === variantId) ?? variants[0], [variants, variantId]);
   const maxQuantity = Math.min(10, variant?.stock ?? 0);
@@ -177,6 +182,45 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
         <li>Free shipping over ₹1,499 · dispatched in 1-2 business days</li>
         <li>7-day returns on unlit candles · secure UPI and card payments</li>
       </ul>
+
+      {/*
+        Phone-only action bar. The inline button is just below the first
+        screen, so the same action stays reachable while the page scrolls.
+      */}
+      {mounted
+        ? createPortal(
+            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ivory/12 bg-[#0f0c0a]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        <div className="shell flex items-center gap-3 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[0.6875rem] uppercase tracking-[0.14em] text-sand/70">
+              {variant ? variant.name : "Choose a size"}
+            </p>
+            <p key={variantId} className="text-sm">
+              {variant ? formatMoney(variant.price) : "—"}
+            </p>
+          </div>
+          {status === "added" ? (
+            <Link
+              href="/cart"
+              className="shrink-0 bg-sage px-5 py-3 text-sm font-medium text-ivory"
+            >
+              View cart →
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={addToCart}
+              disabled={soldOut || status === "adding"}
+              className="shrink-0 bg-ivory px-5 py-3 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {soldOut ? "Sold out" : status === "adding" ? "Adding…" : "Add to cart"}
+            </button>
+          )}
+        </div>
+      </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
