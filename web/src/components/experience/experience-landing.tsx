@@ -21,22 +21,26 @@ const INGREDIENTS = [
   {
     name: "Beeswax",
     note: "Indian beeswax, blended for a warm, even burn.",
-    swatch: "bg-[#e6c98f]",
+    image: "/images/ingredients/beeswax.jpg",
+    alt: "Golden beeswax blocks stacked on linen beside a small brass knife",
   },
   {
     name: "Soy wax",
     note: "Natural soy balances the beeswax and carries the scent cleanly.",
-    swatch: "bg-[#f1e8da]",
+    image: "/images/ingredients/soy-wax.jpg",
+    alt: "White soy wax flakes in a handmade ceramic bowl with a wooden scoop",
   },
   {
     name: "Wooden wicks",
     note: "FSC-certified wicks that crackle gently as they burn.",
-    swatch: "bg-[#6b4a34]",
+    image: "/images/ingredients/wooden-wicks.jpg",
+    alt: "A bundle of wooden candle wicks with one lit beside a brass holder",
   },
   {
     name: "Essential oils",
     note: "Steam-distilled oils, blended at 6–8% load.",
-    swatch: "bg-[#a45c2b]",
+    image: "/images/ingredients/essential-oils.jpg",
+    alt: "Amber glass essential oil bottles with lavender sprigs and dried orange",
   },
 ];
 
@@ -225,7 +229,7 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Ingredients */}
-      <section id="ingredients" className="relative bg-ivory py-20 md:py-28">
+      <section id="ingredients" className="relative bg-ivory py-20 text-ink md:py-28">
         <div className="shell">
           <Reveal className="max-w-2xl">
             <p className="eyebrow">What is inside</p>
@@ -240,12 +244,17 @@ export async function ExperienceLanding() {
             {INGREDIENTS.map((ingredient, index) => (
               <Reveal key={ingredient.name} delay={index * 90} className="group bg-ivory">
                 <div className="relative aspect-[4/3] overflow-hidden">
-                  <div className={`absolute inset-0 ${ingredient.swatch} opacity-90`} />
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.55),transparent_60%)]" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink/25 to-transparent" />
-                  <span className={`absolute bottom-3 left-4 font-display text-2xl ${index < 2 ? "text-ink/45" : "text-ivory/90"}`}>0{index + 1}</span>
+                  <Image
+                    src={ingredient.image}
+                    alt={ingredient.alt}
+                    fill
+                    sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-ink/5 to-transparent" />
+                  <span className="absolute bottom-3 left-4 font-display text-2xl text-ivory/90">0{index + 1}</span>
                 </div>
-                <div className="p-5">
+                <div className="p-5 md:p-6">
                   <h3 className="text-xl">{ingredient.name}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-ink-soft">{ingredient.note}</p>
                 </div>
@@ -264,7 +273,7 @@ export async function ExperienceLanding() {
 
       {/* Mood discovery from the live catalogue */}
       {moods.length > 0 ? (
-        <section className="bg-sand/50 py-20 md:py-28">
+        <section className="bg-sand/50 py-20 text-ink md:py-28">
           <div className="shell">
             <Reveal className="flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-xl">
@@ -314,7 +323,7 @@ export async function ExperienceLanding() {
       ) : null}
 
       {/* Product showcase from the live catalogue */}
-      <section className="bg-ivory py-20 md:py-28">
+      <section className="bg-ivory py-20 text-ink md:py-28">
         <div className="shell">
           <Reveal className="max-w-2xl">
             <p className="eyebrow">The signature pours</p>
@@ -443,7 +452,7 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Gifting */}
-      <section className="bg-sand/40 py-20 md:py-24">
+      <section className="bg-sand/40 py-20 text-ink md:py-24">
         <div className="shell grid gap-10 md:grid-cols-2 md:items-center">
           <Reveal>
             <p className="eyebrow">Gifting</p>
@@ -475,7 +484,7 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Customer trust: real reviews and real policies */}
-      <section className="bg-ivory py-20 md:py-24">
+      <section className="bg-ivory py-20 text-ink md:py-24">
         <div className="shell">
           <Reveal className="max-w-2xl">
             <p className="eyebrow">From our customers</p>
