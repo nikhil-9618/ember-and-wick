@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { messageFrom } from "@/lib/admin-guard";
 import { listBanners } from "@/lib/services/content";
+import { listAdminBanners } from "@/lib/services/admin-content-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 import {
   createBannerAction,
   deleteBannerAction,
@@ -15,12 +18,21 @@ export const metadata: Metadata = { title: "Banners", robots: { index: false, fo
 export default async function AdminBannersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string; from?: string; to?: string; page?: string }>;
 }) {
   await requireCapabilityPage("cms", "read");
-  const flash = messageFrom(await searchParams);
-  const banners = await listBanners();
-  const live = banners.filter((banner) => banner.isActive);
+  const params = await searchParams;
+  const flash = messageFrom(params);
+  const [result, allBanners] = await Promise.all([
+    listAdminBanners({
+      from: parseDateBound(params.from, "start"),
+      to: parseDateBound(params.to, "end"),
+      page: parsePageNumber(params.page),
+    }),
+    listBanners(),
+  ]);
+  const banners = result.items;
+  const live = allBanners.filter((banner) => banner.isActive);
 
   return (
     <div>
@@ -38,6 +50,22 @@ export default async function AdminBannersPage({
 
       {flash.notice ? <p className="mt-4 border border-sage/40 bg-sage/10 px-3 py-2 text-sm text-sage">{flash.notice}</p> : null}
       {flash.error ? <p className="mt-4 border border-clay/40 bg-clay/10 px-3 py-2 text-sm text-clay-dark">{flash.error}</p> : null}
+
+      <div className="mt-4">
+        <AdminListSummary
+          total={result.total}
+          page={result.page}
+          perPage={result.perPage}
+          singular="banner"
+          order="position order"
+        />
+      </div>
+      <AdminDateFilter
+        base="/admin/banners"
+        from={params.from}
+        to={params.to}
+        hasFilter={Boolean(params.from || params.to)}
+      />
 
       {live.length > 0 ? (
         <div className="mt-6 bg-ink px-4 py-2 text-center text-xs uppercase tracking-[0.14em] text-ivory">
@@ -75,7 +103,9 @@ export default async function AdminBannersPage({
       </form>
 
       {banners.length === 0 ? (
-        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">No banners yet.</p>
+        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+          {params.from || params.to ? "No banners in that date range." : "No banners yet."}
+        </p>
       ) : (
         <ul className="mt-8 space-y-4">
           {banners.map((banner) => (
@@ -132,6 +162,13 @@ export default async function AdminBannersPage({
           ))}
         </ul>
       )}
+
+      <AdminPager
+        base="/admin/banners"
+        page={result.page}
+        pages={result.pages}
+        filters={{ from: params.from?.trim(), to: params.to?.trim() }}
+      />
     </div>
   );
 }

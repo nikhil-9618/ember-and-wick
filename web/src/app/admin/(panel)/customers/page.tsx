@@ -1,43 +1,64 @@
 import type { Metadata } from "next";
-import { getDb } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
+import { listAdminCustomers } from "@/lib/services/admin-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Customers", robots: { index: false, follow: false } };
 
-export default async function AdminCustomersPage() {
+const BASE = "/admin/customers";
+
+export default async function AdminCustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; from?: string; to?: string; page?: string }>;
+}) {
   await requireCapabilityPage("customers", "read");
-  const db = await getDb();
-  const users = await db.users.find({ role: "customer" }).sort({ created_at: -1 }).limit(200).toArray();
-  const customerIds = (users as any[]).map((u) => u._id);
-  const orders = customerIds.length ? await db.orders.find({ user_id: { $in: customerIds } }).toArray() : [];
-  const agg = new Map<string, { count: number; value: number; last: string | null }>();
-  for (const u of users as any[]) agg.set(u._id, { count: 0, value: 0, last: null });
-  for (const o of orders as any[]) {
-    const a = agg.get(o.user_id);
-    if (!a) continue;
-    a.count += 1;
-    if (o.payment_status === "paid") a.value += o.total;
-    if (!a.last || o.created_at > a.last) a.last = o.created_at;
-  }
-  const customers = (users as any[]).map((u) => ({
-    id: u._id,
-    name: u.name,
-    email: u.email,
-    phone: u.phone,
-    created_at: u.created_at,
-    order_count: agg.get(u._id)?.count ?? 0,
-    lifetime_value: agg.get(u._id)?.value ?? 0,
-    last_order_at: agg.get(u._id)?.last ?? null,
-  }));
+  const params = await searchParams;
+  const q = params.q?.trim() || undefined;
+  const from = parseDateBound(params.from, "start");
+  const to = parseDateBound(params.to, "end");
+  const result = await listAdminCustomers({ q, from, to, page: parsePageNumber(params.page) });
+  const customers = result.items;
+  const filters = { q, from: params.from?.trim(), to: params.to?.trim() };
 
   return (
     <div>
       <h1 className="text-2xl">Customers</h1>
-      <p className="mt-1 text-sm text-ink-soft">{customers.length} registered customers.</p>
+      <div className="mt-1">
+        <AdminListSummary
+          total={result.total}
+          page={result.page}
+          perPage={result.perPage}
+          singular="registered customer"
+          order="newest first"
+        />
+      </div>
+
+      <AdminDateFilter
+        base={BASE}
+        from={params.from}
+        to={params.to}
+        fromLabel="Joined from"
+        toLabel="Joined to"
+        hasFilter={Boolean(q || params.from || params.to)}
+      >
+        <label className="flex flex-col gap-1 text-xs uppercase tracking-wider text-ink-soft">
+          Search
+          <input
+            name="q"
+            defaultValue={params.q ?? ""}
+            placeholder="Name, email or phone"
+            className="w-56 border border-line bg-ivory px-3 py-1.5 text-sm normal-case tracking-normal text-ink"
+          />
+        </label>
+      </AdminDateFilter>
 
       {customers.length === 0 ? (
-        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">No customers yet.</p>
+        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+          {result.total === 0 && !q && !params.from && !params.to ? "No customers yet." : "No customers match this filter."}
+        </p>
       ) : (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[38rem] border-collapse text-sm">
@@ -74,6 +95,8 @@ export default async function AdminCustomersPage() {
           </table>
         </div>
       )}
+
+      <AdminPager base={BASE} page={result.page} pages={result.pages} filters={filters} />
     </div>
   );
 }

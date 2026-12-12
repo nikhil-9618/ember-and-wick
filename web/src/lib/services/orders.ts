@@ -1,6 +1,7 @@
-import { getDb } from "../db";
+import { contains, getDb } from "../db";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "../orders";
 import { listStatusHistory, type StatusHistoryEntry } from "../history";
+import { dateRangeFilter, pageMeta, type AdminPage } from "../pagination";
 import { releaseOrder } from "./checkout";
 
 export interface OrderItemView {
@@ -181,16 +182,49 @@ export async function getOrderForAdmin(number: string): Promise<OrderView | null
   return row ? hydrateOrder(mapRow(row)) : null;
 }
 
-export async function listAllOrders(filter: { status?: string; q?: string; limit?: number }): Promise<OrderView[]> {
-  const db = await getDb();
+export interface AdminOrderFilter {
+  status?: string;
+  q?: string;
+  /** ISO start, inclusive. */
+  from?: string;
+  /** ISO end, inclusive. */
+  to?: string;
+  page?: number;
+  perPage?: number;
+}
+
+function orderQuery(filter: { status?: string; q?: string; from?: string; to?: string }): Record<string, unknown> {
   const query: Record<string, unknown> = {};
   if (filter.status) query.status = filter.status;
   if (filter.q) {
-    const rx = new RegExp(filter.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    const rx = contains(filter.q);
     query.$or = [{ number: rx }, { email: rx }];
   }
-  const rows = await db.orders.find(query).sort({ created_at: -1 }).limit(filter.limit ?? 100).toArray();
-  return Promise.all((rows as any[]).map((r) => hydrateOrder(mapRow(r))));
+  const created = dateRangeFilter(filter.from, filter.to);
+  if (created) query.created_at = created;
+  return query;
+}
+
+/** The admin order list: filtered, counted and paged in the database. */
+export async function listAdminOrders(filter: AdminOrderFilter): Promise<AdminPage<OrderView>> {
+  const db = await getDb();
+  const query = orderQuery(filter);
+  const total = await db.orders.countDocuments(query);
+  const meta = pageMeta(total, filter.page ?? 1, filter.perPage);
+  const rows = await db.orders
+    .find(query)
+    .sort({ created_at: -1 })
+    .skip((meta.page - 1) * meta.perPage)
+    .limit(meta.perPage)
+    .toArray();
+  const items = await Promise.all(rows.map((r) => hydrateOrder(mapRow(r))));
+  return { items, ...meta };
+}
+
+export async function listAllOrders(filter: { status?: string; q?: string; from?: string; to?: string; limit?: number }): Promise<OrderView[]> {
+  const db = await getDb();
+  const rows = await db.orders.find(orderQuery(filter)).sort({ created_at: -1 }).limit(filter.limit ?? 100).toArray();
+  return Promise.all(rows.map((r) => hydrateOrder(mapRow(r))));
 }
 
 export async function cancelUnpaidOrder(userId: string, number: string): Promise<OrderView> {

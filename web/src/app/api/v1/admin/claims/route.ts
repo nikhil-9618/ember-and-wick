@@ -2,16 +2,24 @@ import { assertSameOrigin, apiRoute, json, readJson } from "@/lib/http";
 import { claimSchema } from "@/lib/validation";
 import { requireAdminCapability } from "@/lib/auth";
 import { auditActor } from "@/lib/services/audit";
-import { assertClaimAmount, listClaims, submitClaim } from "@/lib/services/claims";
-import type { ClaimStatus } from "@/lib/claims";
-
-const STATUSES: ClaimStatus[] = ["submitted", "approved", "rejected"];
+import { assertClaimAmount, listAdminClaims, submitClaim } from "@/lib/services/claims";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
 
 export const GET = apiRoute(async (request) => {
   await requireAdminCapability(request, "claims");
-  const status = new URL(request.url).searchParams.get("status");
-  const filter = STATUSES.includes(status as ClaimStatus) ? { status: status as ClaimStatus } : {};
-  return json({ claims: await listClaims(filter) });
+  const params = new URL(request.url).searchParams;
+  const result = await listAdminClaims({
+    status: params.get("status") ?? undefined,
+    q: params.get("q") ?? undefined,
+    from: parseDateBound(params.get("from") ?? undefined, "start"),
+    to: parseDateBound(params.get("to") ?? undefined, "end"),
+    page: parsePageNumber(params.get("page") ?? undefined),
+    perPage: Math.min(100, Math.max(1, Number(params.get("perPage") ?? 25))),
+  });
+  return json({
+    claims: result.items,
+    pagination: { page: result.page, perPage: result.perPage, total: result.total, pages: result.pages },
+  });
 });
 
 /**

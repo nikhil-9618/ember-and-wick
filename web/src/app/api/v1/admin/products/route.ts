@@ -5,36 +5,24 @@ import { adminProductSchema } from "@/lib/validation";
 import { conflict } from "@/lib/errors";
 import { requireAdminCapability } from "@/lib/auth";
 import { auditActor, insertAuditLog } from "@/lib/services/audit";
+import { listAdminProducts } from "@/lib/services/admin-catalog-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
 
 export const GET = apiRoute(async (request) => {
   await requireAdminCapability(request, "products");
-  const db = await getDb();
-  const prods = await db.products.find({}).sort({ created_at: -1 }).toArray();
-  const categoryIds = [...new Set((prods as any[]).map((p) => p.category_id).filter(Boolean))];
-  const categories = categoryIds.length ? await db.categories.find({ _id: { $in: categoryIds } }).toArray() : [];
-  const catMap = new Map((categories as any[]).map((c) => [c._id, c]));
-  const variants = (prods as any[]).length ? await db.product_variants.find({ product_id: { $in: (prods as any[]).map((p) => p._id) } }).toArray() : [];
-  const vCount = new Map<string, number>();
-  const vStock = new Map<string, number>();
-  for (const v of variants as any[]) {
-    vCount.set(v.product_id, (vCount.get(v.product_id) ?? 0) + 1);
-    vStock.set(v.product_id, (vStock.get(v.product_id) ?? 0) + (v.stock ?? 0));
-  }
-  const products = (prods as any[]).map((p) => ({
-    id: p._id,
-    slug: p.slug,
-    name: p.name,
-    status: p.status,
-    base_price: p.base_price,
-    is_featured: p.is_featured,
-    created_at: p.created_at,
-    category_name: catMap.get(p.category_id)?.name ?? null,
-    variant_count: vCount.get(p._id) ?? 0,
-    total_stock: vStock.get(p._id) ?? 0,
-    rating_avg: p.rating_avg,
-    rating_count: p.rating_count,
-  }));
-  return json({ products });
+  const params = new URL(request.url).searchParams;
+  const result = await listAdminProducts({
+    q: params.get("q") ?? undefined,
+    status: params.get("status") ?? undefined,
+    from: parseDateBound(params.get("from") ?? undefined, "start"),
+    to: parseDateBound(params.get("to") ?? undefined, "end"),
+    page: parsePageNumber(params.get("page") ?? undefined),
+    perPage: Math.min(100, Math.max(1, Number(params.get("perPage") ?? 25))),
+  });
+  return json({
+    products: result.items,
+    pagination: { page: result.page, perPage: result.perPage, total: result.total, pages: result.pages },
+  });
 });
 
 export const POST = apiRoute(async (request) => {

@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { getDb } from "@/lib/db";
 import { messageFrom } from "@/lib/admin-guard";
 import { getStaffUser } from "@/lib/auth";
+import { listAdminStaff } from "@/lib/services/admin-content-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 import {
   approveStaffGrantAction,
   changeStaffRoleAction,
@@ -24,35 +27,22 @@ export const metadata: Metadata = { title: "Staff & roles", robots: { index: fal
 const LETTERS: Record<Access, string> = { full: "F", limited: "L", read: "R", none: "N" };
 
 const ROLE_KEYS = ROLE_CATALOGUE.map((definition) => definition.role);
-const STAFF_FILTER = { role: { $in: [...ROLE_KEYS, "admin"] } } as any;
 
 export default async function AdminStaffPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string; from?: string; to?: string; page?: string }>;
 }) {
   const me = await requireCapabilityPage("staff", "read");
-  const flash = messageFrom(await searchParams);
+  const params = await searchParams;
+  const flash = messageFrom(params);
   const db = await getDb();
-  const staff = (await db.users.find(STAFF_FILTER).sort({ created_at: 1 }).toArray()) as any[];
-
-  const now = new Date().toISOString();
-  const ids = staff.map((member) => member._id);
-  const sessions = ids.length
-    ? ((await db.sessions
-        .find({ user_id: { $in: ids } })
-        .sort({ created_at: -1 })
-        .toArray()) as any[])
-    : [];
-
-  const activity = new Map<string, { last: string | null; active: number }>();
-  for (const id of ids) activity.set(id, { last: null, active: 0 });
-  for (const session of sessions) {
-    const entry = activity.get(session.user_id);
-    if (!entry) continue;
-    if (!entry.last || session.created_at > entry.last) entry.last = session.created_at;
-    if (!session.revoked_at && session.expires_at > now) entry.active += 1;
-  }
+  const result = await listAdminStaff({
+    from: parseDateBound(params.from, "start"),
+    to: parseDateBound(params.to, "end"),
+    page: parsePageNumber(params.page),
+  });
+  const staff = result.items;
 
   const grants = (await db.staff_grants
     .find({ status: "pending" })
@@ -79,8 +69,25 @@ export default async function AdminStaffPage({
 
       <section className="mt-8" aria-labelledby="staff-heading">
         <h2 id="staff-heading" className="text-lg">
-          Staff ({staff.length})
+          Staff ({result.total})
         </h2>
+        <div className="mt-2">
+          <AdminListSummary
+            total={result.total}
+            page={result.page}
+            perPage={result.perPage}
+            singular="staff member"
+            order="oldest first"
+          />
+        </div>
+        <AdminDateFilter
+          base="/admin/staff"
+          from={params.from}
+          to={params.to}
+          fromLabel="Joined from"
+          toLabel="Joined to"
+          hasFilter={Boolean(params.from || params.to)}
+        />
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[46rem] border-collapse text-sm">
             <thead>
@@ -95,17 +102,16 @@ export default async function AdminStaffPage({
             </thead>
             <tbody>
               {staff.map((member) => {
-                const entry = activity.get(member._id);
-                const role = normaliseRole(member.role);
+                const role = member.role;
                 return (
-                  <tr key={member._id} className="border-b border-line/70 align-top">
+                  <tr key={member.id} className="border-b border-line/70 align-top">
                     <td className="py-2.5">
                       {member.name}
-                      {member._id === me.id ? (
+                      {member.id === me.id ? (
                         <span className="ml-2 text-[0.625rem] uppercase tracking-wider text-ink-soft">you</span>
                       ) : null}
                       <span className="block text-xs text-ink-soft">{member.email}</span>
-                      {member.staff_invite_token_hash ? (
+                      {member.invitePending ? (
                         <span className="mt-1 inline-block border border-clay/40 bg-clay/10 px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wider text-clay-dark">
                           Email not confirmed
                         </span>
@@ -115,22 +121,22 @@ export default async function AdminStaffPage({
                       <span className="text-sm">{roleLabel(member.role)}</span>
                     </td>
                     <td className="py-2.5 text-ink-soft">
-                      {entry?.last
-                        ? new Date(entry.last).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+                      {member.lastSessionAt
+                        ? new Date(member.lastSessionAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
                         : "Never signed in"}
                     </td>
-                    <td className="py-2.5 text-ink-soft">{entry?.active ?? 0} active</td>
+                    <td className="py-2.5 text-ink-soft">{member.activeSessions} active</td>
                     <td className="py-2.5">
-                      {member._id === me.id ? (
+                      {member.id === me.id ? (
                         <span className="text-xs text-ink-soft">your own account</span>
                       ) : (
                         <form action={changeStaffRoleAction} className="flex items-center gap-2">
-                          <input type="hidden" name="id" value={member._id} />
-                          <label className="sr-only" htmlFor={`role-${member._id}`}>
+                          <input type="hidden" name="id" value={member.id} />
+                          <label className="sr-only" htmlFor={`role-${member.id}`}>
                             Role for {member.email}
                           </label>
                           <select
-                            id={`role-${member._id}`}
+                            id={`role-${member.id}`}
                             name="role"
                             defaultValue={role}
                             className="border border-line bg-ivory px-2 py-1 text-xs"
@@ -151,14 +157,14 @@ export default async function AdminStaffPage({
                       )}
                     </td>
                     <td className="py-2.5 text-right">
-                      {member._id === me.id ? (
+                      {member.id === me.id ? (
                         <span className="text-[0.625rem] uppercase tracking-wider text-ink-soft">
                           current session
                         </span>
                       ) : (
                         <div className="flex flex-col items-end gap-1.5">
                           <form action={revokeStaffSessionsAction}>
-                            <input type="hidden" name="id" value={member._id} />
+                            <input type="hidden" name="id" value={member.id} />
                             <button
                               type="submit"
                               className="text-[0.625rem] uppercase tracking-wider text-ink-soft hover:underline"
@@ -167,7 +173,7 @@ export default async function AdminStaffPage({
                             </button>
                           </form>
                           <form action={removeStaffAction}>
-                            <input type="hidden" name="id" value={member._id} />
+                            <input type="hidden" name="id" value={member.id} />
                             <button
                               type="submit"
                               className="text-[0.625rem] uppercase tracking-wider text-clay-dark hover:underline"
@@ -184,6 +190,12 @@ export default async function AdminStaffPage({
             </tbody>
           </table>
         </div>
+        <AdminPager
+          base="/admin/staff"
+          page={result.page}
+          pages={result.pages}
+          filters={{ from: params.from?.trim(), to: params.to?.trim() }}
+        />
       </section>
 
       <section className="mt-10" aria-labelledby="grants-heading">

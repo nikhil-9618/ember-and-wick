@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { getDb } from "@/lib/db";
 import { messageFrom } from "@/lib/admin-guard";
+import { listAdminCollections } from "@/lib/services/admin-content-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 import {
   createCollectionAction,
   deleteCollectionAction,
@@ -13,16 +15,18 @@ export const metadata: Metadata = { title: "Collections", robots: { index: false
 export default async function AdminCollectionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string; from?: string; to?: string; page?: string }>;
 }) {
+  // Collection rows are ordered by position, so the date filter narrows the list without reordering it.
   await requireCapabilityPage("cms", "read");
-  const flash = messageFrom(await searchParams);
-  const db = await getDb();
-  const categories = (await db.categories.find({}).sort({ position: 1, name: 1 }).toArray()) as any[];
-  const productCounts = await db.products
-    .aggregate<{ _id: string; count: number }>([{ $group: { _id: "$category_id", count: { $sum: 1 } } }])
-    .toArray();
-  const counts = new Map((productCounts as any[]).map((row) => [row._id, row.count]));
+  const params = await searchParams;
+  const flash = messageFrom(params);
+  const result = await listAdminCollections({
+    from: parseDateBound(params.from, "start"),
+    to: parseDateBound(params.to, "end"),
+    page: parsePageNumber(params.page),
+  });
+  const categories = result.items;
 
   return (
     <div>
@@ -33,6 +37,22 @@ export default async function AdminCollectionsPage({
 
       {flash.notice ? <p className="mt-4 border border-sage/40 bg-sage/10 px-3 py-2 text-sm text-sage">{flash.notice}</p> : null}
       {flash.error ? <p className="mt-4 border border-clay/40 bg-clay/10 px-3 py-2 text-sm text-clay-dark">{flash.error}</p> : null}
+
+      <div className="mt-4">
+        <AdminListSummary
+          total={result.total}
+          page={result.page}
+          perPage={result.perPage}
+          singular="collection"
+          order="position order"
+        />
+      </div>
+      <AdminDateFilter
+        base="/admin/collections"
+        from={params.from}
+        to={params.to}
+        hasFilter={Boolean(params.from || params.to)}
+      />
 
       <form action={createCollectionAction} className="mt-6 grid gap-3 border border-line p-4 sm:grid-cols-6">
         <label className="block sm:col-span-2">
@@ -63,19 +83,21 @@ export default async function AdminCollectionsPage({
       </form>
 
       {categories.length === 0 ? (
-        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">No collections yet.</p>
+        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+          {params.from || params.to ? "No collections added in that date range." : "No collections yet."}
+        </p>
       ) : (
         <ul className="mt-8 space-y-4">
           {categories.map((category) => (
-            <li key={category._id} className="border border-line p-4">
+            <li key={category.id} className="border border-line p-4">
               <form action={updateCollectionAction} className="grid gap-3 sm:grid-cols-6">
-                <input type="hidden" name="id" value={category._id} />
+                <input type="hidden" name="id" value={category.id} />
                 <div className="sm:col-span-6 flex flex-wrap items-baseline justify-between gap-2">
                   <p className="font-mono text-xs text-ink-soft">
-                    /shop?category={category.slug} · {counts.get(category._id) ?? 0} products
+                    /shop?category={category.slug} · {category.productCount} products
                   </p>
                   <p className="text-xs text-ink-soft">
-                    Added {new Date(category.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                    Added {new Date(category.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
                   </p>
                 </div>
                 <label className="block sm:col-span-2">
@@ -92,7 +114,7 @@ export default async function AdminCollectionsPage({
                   <span className="eyebrow">Image URL</span>
                   <input
                     name="imageUrl"
-                    defaultValue={category.image_url ?? ""}
+                    defaultValue={category.imageUrl ?? ""}
                     className="mt-1 w-full border border-line bg-ivory px-2 py-1.5 text-sm"
                   />
                 </label>
@@ -120,7 +142,7 @@ export default async function AdminCollectionsPage({
                 </label>
               </form>
               <form action={deleteCollectionAction} className="mt-2 text-right">
-                <input type="hidden" name="id" value={category._id} />
+                <input type="hidden" name="id" value={category.id} />
                 <button type="submit" className="text-xs text-clay-dark hover:underline">
                   Delete collection
                 </button>
@@ -129,6 +151,13 @@ export default async function AdminCollectionsPage({
           ))}
         </ul>
       )}
+
+      <AdminPager
+        base="/admin/collections"
+        page={result.page}
+        pages={result.pages}
+        filters={{ from: params.from?.trim(), to: params.to?.trim() }}
+      />
     </div>
   );
 }

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { messageFrom } from "@/lib/admin-guard";
-import { campaignRecipients, listCampaigns, SEGMENT_LABELS } from "@/lib/services/content";
+import { campaignRecipients, SEGMENT_LABELS } from "@/lib/services/content";
+import { listAdminCampaigns } from "@/lib/services/admin-content-lists";
 import { emailConfigIssue } from "@/lib/services/email";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 import { createCampaignAction, deleteCampaignAction, sendCampaignAction } from "./actions";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
@@ -17,12 +20,17 @@ const STATUS_STYLES: Record<string, string> = {
 export default async function AdminCampaignsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string; from?: string; to?: string; page?: string }>;
 }) {
   await requireCapabilityPage("campaigns", "read");
-  const flash = messageFrom(await searchParams);
-  const [campaigns, audience, emailIssue] = await Promise.all([
-    listCampaigns(),
+  const params = await searchParams;
+  const flash = messageFrom(params);
+  const [result, audience, emailIssue] = await Promise.all([
+    listAdminCampaigns({
+      from: parseDateBound(params.from, "start"),
+      to: parseDateBound(params.to, "end"),
+      page: parsePageNumber(params.page),
+    }),
     Promise.all([
       campaignRecipients("all_customers", 5000),
       campaignRecipients("buyers", 5000),
@@ -31,6 +39,7 @@ export default async function AdminCampaignsPage({
     emailConfigIssue(),
   ]);
   const [allCount, buyerCount, nonBuyerCount] = audience.map((list) => list.length);
+  const campaigns = result.items;
 
   return (
     <div>
@@ -100,8 +109,20 @@ export default async function AdminCampaignsPage({
         </div>
       </form>
 
+      <div className="mt-6">
+        <AdminListSummary total={result.total} page={result.page} perPage={result.perPage} singular="campaign" />
+      </div>
+      <AdminDateFilter
+        base="/admin/campaigns"
+        from={params.from}
+        to={params.to}
+        hasFilter={Boolean(params.from || params.to)}
+      />
+
       {campaigns.length === 0 ? (
-        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">No campaigns yet.</p>
+        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+          {params.from || params.to ? "No campaigns in that date range." : "No campaigns yet."}
+        </p>
       ) : (
         <ul className="mt-8 space-y-4">
           {campaigns.map((campaign) => (
@@ -147,6 +168,13 @@ export default async function AdminCampaignsPage({
           ))}
         </ul>
       )}
+
+      <AdminPager
+        base="/admin/campaigns"
+        page={result.page}
+        pages={result.pages}
+        filters={{ from: params.from?.trim(), to: params.to?.trim() }}
+      />
     </div>
   );
 }

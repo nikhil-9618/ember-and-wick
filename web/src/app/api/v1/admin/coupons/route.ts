@@ -5,12 +5,25 @@ import { couponSchema } from "@/lib/validation";
 import { conflict } from "@/lib/errors";
 import { requireAdminCapability } from "@/lib/auth";
 import { auditActor, recordAudit } from "@/lib/services/audit";
+import { listAdminCoupons } from "@/lib/services/admin-catalog-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
 
 export const GET = apiRoute(async (request) => {
   await requireAdminCapability(request, "coupons");
-  const db = await getDb();
-  const coupons = await db.coupons.find({}).sort({ created_at: -1 }).toArray();
-  return json({ coupons: (coupons as any[]).map((c) => ({ ...c, id: c._id })) });
+  const params = new URL(request.url).searchParams;
+  const activeRaw = params.get("active");
+  const result = await listAdminCoupons({
+    q: params.get("q") ?? undefined,
+    active: activeRaw === "1" ? true : activeRaw === "0" ? false : undefined,
+    from: parseDateBound(params.get("from") ?? undefined, "start"),
+    to: parseDateBound(params.get("to") ?? undefined, "end"),
+    page: parsePageNumber(params.get("page") ?? undefined),
+    perPage: Math.min(100, Math.max(1, Number(params.get("perPage") ?? 25))),
+  });
+  return json({
+    coupons: result.items,
+    pagination: { page: result.page, perPage: result.perPage, total: result.total, pages: result.pages },
+  });
 });
 
 export const POST = apiRoute(async (request) => {

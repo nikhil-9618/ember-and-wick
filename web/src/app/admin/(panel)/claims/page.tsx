@@ -2,19 +2,40 @@ import type { Metadata } from "next";
 import { formatMoney } from "@/lib/money";
 import { can } from "@/lib/permissions";
 import { requireCapabilityPage } from "@/lib/admin-guard";
-import { listClaims } from "@/lib/services/claims";
-import { CLAIM_RESOLUTION_LABELS, CLAIM_STATUS_LABELS, CLAIM_TYPE_LABELS } from "@/lib/claims";
+import { listAdminClaims } from "@/lib/services/claims";
+import { CLAIM_RESOLUTION_LABELS, CLAIM_STATUS_LABELS, CLAIM_TYPE_LABELS, type ClaimStatus } from "@/lib/claims";
 import { ClaimForm } from "@/components/admin/claim-form";
 import { ClaimDecisionButtons } from "@/components/admin/claim-decision-buttons";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 
 export const metadata: Metadata = { title: "Claims", robots: { index: false, follow: false } };
 
-export default async function AdminClaimsPage() {
+const BASE = "/admin/claims";
+const STATUSES: ClaimStatus[] = ["submitted", "approved", "rejected"];
+
+export default async function AdminClaimsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; q?: string; from?: string; to?: string; page?: string }>;
+}) {
   const user = await requireCapabilityPage("claims", "read");
-  const claims = await listClaims();
+  const params = await searchParams;
+  const status = STATUSES.includes(params.status as ClaimStatus) ? (params.status as string) : undefined;
+  const q = params.q?.trim() || undefined;
+  const from = parseDateBound(params.from, "start");
+  const to = parseDateBound(params.to, "end");
+
+  const [result, pendingResult] = await Promise.all([
+    listAdminClaims({ status, q, from, to, page: parsePageNumber(params.page) }),
+    listAdminClaims({ status: "submitted", perPage: 50 }),
+  ]);
+  const claims = result.items;
+  const pending = pendingResult.items;
   const canSubmit = can(user.role, "claims", "write");
   const canDecide = can(user.role, "claims", "manage");
-  const pending = claims.filter((claim) => claim.status === "submitted");
+  const filters = { status, q, from: params.from?.trim(), to: params.to?.trim() };
+  const hasFilter = Boolean(status || q || params.from || params.to);
 
   return (
     <div>
@@ -61,10 +82,37 @@ export default async function AdminClaimsPage() {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div>
+          <AdminListSummary total={result.total} page={result.page} perPage={result.perPage} singular="claim" />
+
+          <AdminDateFilter base={BASE} from={params.from} to={params.to} hasFilter={hasFilter}>
+            <label className="flex flex-col gap-1 text-xs uppercase tracking-wider text-ink-soft">
+              Search
+              <input
+                name="q"
+                defaultValue={params.q ?? ""}
+                placeholder="Reference or description"
+                className="w-48 border border-line bg-ivory px-3 py-1.5 text-sm normal-case tracking-normal text-ink"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs uppercase tracking-wider text-ink-soft">
+              Status
+              <select name="status" defaultValue={status ?? ""} className="border border-line bg-ivory px-3 py-1.5 text-sm">
+                <option value="">All</option>
+                {STATUSES.map((option) => (
+                  <option key={option} value={option}>
+                    {CLAIM_STATUS_LABELS[option]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </AdminDateFilter>
+
           {claims.length === 0 ? (
-            <p className="border border-line bg-sand/30 p-6 text-sm text-ink-soft">No claims yet.</p>
+            <p className="mt-4 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+              {hasFilter ? "No claims match this filter." : "No claims yet."}
+            </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[40rem] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-soft">
@@ -72,6 +120,7 @@ export default async function AdminClaimsPage() {
                     <th scope="col" className="py-2 font-medium">Claim</th>
                     <th scope="col" className="py-2 font-medium">Status</th>
                     <th scope="col" className="py-2 text-right font-medium">Value</th>
+                    <th scope="col" className="py-2 text-right font-medium">Submitted</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -97,12 +146,17 @@ export default async function AdminClaimsPage() {
                         ) : null}
                       </td>
                       <td className="py-2 text-right">{claim.amount > 0 ? formatMoney(claim.amount) : "—"}</td>
+                      <td className="py-2 text-right text-ink-soft">
+                        {new Date(claim.submitted_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
+
+          <AdminPager base={BASE} page={result.page} pages={result.pages} filters={filters} />
         </div>
 
         {canSubmit ? (

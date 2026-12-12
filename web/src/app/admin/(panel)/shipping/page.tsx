@@ -1,38 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDb, contains } from "@/lib/db";
 import { messageFrom } from "@/lib/admin-guard";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
+import { listAdminShippingOrders } from "@/lib/services/admin-content-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 import { markDeliveredAction, saveShippingAction } from "./actions";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Shipping", robots: { index: false, follow: false } };
 
-const QUEUE = ["paid", "processing", "packed"];
-const IN_TRANSIT = ["shipped"];
 
 export default async function AdminShippingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string; q?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string; q?: string; from?: string; to?: string; page?: string; tpage?: string }>;
 }) {
   await requireCapabilityPage("order_status", "read");
   const params = await searchParams;
   const flash = messageFrom(params);
   const q = params.q?.trim() ?? "";
+  const baseFilter = {
+    q: q || undefined,
+    from: parseDateBound(params.from, "start"),
+    to: parseDateBound(params.to, "end"),
+  };
 
-  const db = await getDb();
-  const query: Record<string, unknown> = { status: { $in: [...QUEUE, ...IN_TRANSIT] } };
-  if (q) query.$or = [{ number: contains(q) }, { email: contains(q) }, { tracking_number: contains(q) }];
-  const orders = (await db.orders.find(query as any).sort({ created_at: 1 }).limit(200).toArray()) as any[];
-
-  const orderIds = orders.map((order) => order._id);
-  const items = orderIds.length ? ((await db.order_items.find({ order_id: { $in: orderIds } }).toArray()) as any[]) : [];
-  const itemCount = new Map<string, number>();
-  for (const item of items) itemCount.set(item.order_id, (itemCount.get(item.order_id) ?? 0) + item.quantity);
-
-  const awaiting = orders.filter((order) => QUEUE.includes(order.status));
-  const transit = orders.filter((order) => IN_TRANSIT.includes(order.status));
+  const [awaitingResult, transitResult] = await Promise.all([
+    listAdminShippingOrders({ ...baseFilter, group: "awaiting", page: parsePageNumber(params.page) }),
+    listAdminShippingOrders({ ...baseFilter, group: "transit", page: parsePageNumber(params.tpage) }),
+  ]);
+  const awaiting = awaitingResult.items;
+  const transit = transitResult.items;
 
   return (
     <div>
@@ -55,30 +54,45 @@ export default async function AdminShippingPage({
         <button type="submit" className="border border-ink px-3 py-1.5 text-xs uppercase tracking-wider">
           Search
         </button>
-        {q ? (
-          <Link href="/admin/shipping" className="px-2 py-1.5 text-xs text-ink-soft hover:text-ink">
-            Clear
-          </Link>
-        ) : null}
       </form>
+
+      <AdminDateFilter
+        base="/admin/shipping"
+        from={params.from}
+        to={params.to}
+        fromLabel="Placed from"
+        toLabel="Placed to"
+        hasFilter={Boolean(q || params.from || params.to)}
+      >
+        {q ? <input type="hidden" name="q" value={q} /> : null}
+      </AdminDateFilter>
 
       <section className="mt-8" aria-labelledby="awaiting-heading">
         <h2 id="awaiting-heading" className="text-lg">
-          Awaiting dispatch ({awaiting.length})
+          Awaiting dispatch ({awaitingResult.total})
         </h2>
+        <div className="mt-2">
+          <AdminListSummary
+            total={awaitingResult.total}
+            page={awaitingResult.page}
+            perPage={awaitingResult.perPage}
+            singular="order"
+            order="oldest first"
+          />
+        </div>
         {awaiting.length === 0 ? (
           <p className="mt-3 border border-line bg-sand/30 p-6 text-sm text-ink-soft">Nothing waiting to ship.</p>
         ) : (
           <ul className="mt-4 space-y-4">
             {awaiting.map((order) => (
-              <li key={order._id} className="border border-line p-4">
+              <li key={order.id} className="border border-line p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <Link href={`/admin/orders/${order.number}`} className="hover:text-clay">
                       {order.number}
                     </Link>
                     <p className="text-xs text-ink-soft">
-                      {order.email} · {itemCount.get(order._id) ?? 0} items · placed{" "}
+                      {order.email} · {order.item_count} items · placed{" "}
                       {new Date(order.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}
                     </p>
                   </div>
@@ -117,12 +131,28 @@ export default async function AdminShippingPage({
             ))}
           </ul>
         )}
+        <AdminPager
+          base="/admin/shipping"
+          page={awaitingResult.page}
+          pages={awaitingResult.pages}
+          filters={{ q, from: params.from?.trim(), to: params.to?.trim() }}
+          label="Awaiting dispatch pagination"
+        />
       </section>
 
       <section className="mt-12" aria-labelledby="transit-heading">
         <h2 id="transit-heading" className="text-lg">
-          In transit ({transit.length})
+          In transit ({transitResult.total})
         </h2>
+        <div className="mt-2">
+          <AdminListSummary
+            total={transitResult.total}
+            page={transitResult.page}
+            perPage={transitResult.perPage}
+            singular="parcel"
+            order="oldest first"
+          />
+        </div>
         {transit.length === 0 ? (
           <p className="mt-3 text-sm text-ink-soft">No parcels in transit.</p>
         ) : (
@@ -138,7 +168,7 @@ export default async function AdminShippingPage({
             </thead>
             <tbody>
               {transit.map((order) => (
-                <tr key={order._id} className="border-b border-line/70 align-top">
+                <tr key={order.id} className="border-b border-line/70 align-top">
                   <td className="py-2.5">
                     <Link href={`/admin/orders/${order.number}`} className="hover:text-clay">
                       {order.number}
@@ -163,6 +193,14 @@ export default async function AdminShippingPage({
             </tbody>
           </table>
         )}
+        <AdminPager
+          base="/admin/shipping"
+          page={transitResult.page}
+          pages={transitResult.pages}
+          filters={{ q, from: params.from?.trim(), to: params.to?.trim() }}
+          pageParam="tpage"
+          label="In transit pagination"
+        />
       </section>
     </div>
   );

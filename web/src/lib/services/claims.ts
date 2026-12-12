@@ -1,4 +1,5 @@
-import { getDb } from "../db";
+import { contains, getDb } from "../db";
+import { dateRangeFilter, pageMeta, type AdminPage } from "../pagination";
 import { randomId, randomToken } from "../crypto";
 import { badRequest, conflict, forbidden, notFound } from "../errors";
 import {
@@ -205,18 +206,20 @@ export interface ClaimRow {
   decided_by_email: string | null;
 }
 
-/** The admin queue: newest claims first, optionally filtered by status. */
-export async function listClaims(
-  filter: { status?: ClaimStatus; limit?: number } = {},
-): Promise<ClaimRow[]> {
-  const db = await getDb();
+function claimQuery(filter: { status?: string; q?: string; from?: string; to?: string }): Record<string, unknown> {
   const query: Record<string, unknown> = {};
-  if (filter.status) query.status = filter.status;
-  const rows = await db.claims
-    .find(query as any)
-    .sort({ submitted_at: -1 })
-    .limit(Math.min(Math.max(filter.limit ?? 100, 1), 200))
-    .toArray();
+  if (filter.status && ["submitted", "approved", "rejected"].includes(filter.status)) query.status = filter.status;
+  if (filter.q) {
+    const rx = contains(filter.q);
+    query.$or = [{ reference: rx }, { description: rx }, { order_number: rx }, { resolution: rx }];
+  }
+  const submitted = dateRangeFilter(filter.from, filter.to);
+  if (submitted) query.submitted_at = submitted;
+  return query;
+}
+
+async function hydrateClaims(rows: unknown[]): Promise<ClaimRow[]> {
+  const db = await getDb();
   const userIds = [...new Set((rows as any[]).flatMap((row) => [row.submitted_by, row.decided_by]).filter(Boolean))];
   const users = userIds.length
     ? await db.users.find({ _id: { $in: userIds } } as any).toArray()
@@ -241,4 +244,34 @@ export async function listClaims(
     submitted_by_email: emails.get(row.submitted_by) ?? null,
     decided_by_email: row.decided_by ? emails.get(row.decided_by) ?? null : null,
   }));
+}
+
+/** The admin queue: newest claims first, optionally filtered by status. */
+export async function listClaims(
+  filter: { status?: ClaimStatus; limit?: number } = {},
+): Promise<ClaimRow[]> {
+  const db = await getDb();
+  const rows = await db.claims
+    .find(claimQuery(filter) as any)
+    .sort({ submitted_at: -1 })
+    .limit(Math.min(Math.max(filter.limit ?? 100, 1), 200))
+    .toArray();
+  return hydrateClaims(rows);
+}
+
+/** The paged admin claims list, filtered in the database. */
+export async function listAdminClaims(
+  filter: { status?: string; q?: string; from?: string; to?: string; page?: number; perPage?: number },
+): Promise<AdminPage<ClaimRow>> {
+  const db = await getDb();
+  const query = claimQuery(filter);
+  const total = await db.claims.countDocuments(query as any);
+  const meta = pageMeta(total, filter.page ?? 1, filter.perPage);
+  const rows = await db.claims
+    .find(query as any)
+    .sort({ submitted_at: -1 })
+    .skip((meta.page - 1) * meta.perPage)
+    .limit(meta.perPage)
+    .toArray();
+  return { items: await hydrateClaims(rows), ...meta };
 }

@@ -3,9 +3,14 @@ import Link from "next/link";
 import { getDb } from "@/lib/db";
 import { getPaymentConfig } from "@/lib/config";
 import { formatMoney } from "@/lib/money";
+import { getPaymentStats, listAdminPayments } from "@/lib/services/admin-catalog-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Payments", robots: { index: false, follow: false } };
+
+const BASE = "/admin/payments";
 
 const STATUS_STYLES: Record<string, string> = {
   captured: "bg-sage/15 text-sage",
@@ -15,22 +20,29 @@ const STATUS_STYLES: Record<string, string> = {
   refunded: "bg-ink/10 text-ink",
 };
 
-export default async function AdminPaymentsPage() {
+const STATUSES = ["created", "authorized", "captured", "failed", "refunded"];
+
+export default async function AdminPaymentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; from?: string; to?: string; page?: string }>;
+}) {
   await requireCapabilityPage("payments", "read");
+  const params = await searchParams;
+  const status = params.status && STATUSES.includes(params.status) ? params.status : undefined;
+  const from = parseDateBound(params.from, "start");
+  const to = parseDateBound(params.to, "end");
+
   const db = await getDb();
-  const [payments, webhooks, config] = await Promise.all([
-    db.payments.find({}).sort({ created_at: -1 }).limit(200).toArray() as Promise<any[]>,
-    db.webhook_events.find({}).sort({ created_at: -1 }).limit(30).toArray() as Promise<any[]>,
+  const [result, stats, webhooks, config] = await Promise.all([
+    listAdminPayments({ status, from, to, page: parsePageNumber(params.page) }),
+    getPaymentStats(),
+    db.webhook_events.find({}).sort({ created_at: -1 }).limit(30).toArray(),
     getPaymentConfig(),
   ]);
-
-  const orderIds = [...new Set(payments.map((payment) => payment.order_id))];
-  const orders = orderIds.length ? await db.orders.find({ _id: { $in: orderIds } }).toArray() : [];
-  const orderMap = new Map((orders as any[]).map((order) => [order._id, order]));
-
-  const captured = payments.filter((payment) => payment.status === "captured");
-  const failed = payments.filter((payment) => payment.status === "failed");
-  const refunded = payments.filter((payment) => payment.status === "refunded");
+  const payments = result.items;
+  const filters = { status, from: params.from?.trim(), to: params.to?.trim() };
+  const hasFilter = Boolean(status || params.from || params.to);
 
   return (
     <div>
@@ -56,27 +68,47 @@ export default async function AdminPaymentsPage() {
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">Captured</p>
-          <p className="mt-1 text-2xl">{formatMoney(captured.reduce((sum, payment) => sum + payment.amount, 0))}</p>
-          <p className="text-xs text-ink-soft">{captured.length} payments</p>
+          <p className="mt-1 text-2xl">{formatMoney(stats.capturedAmount)}</p>
+          <p className="text-xs text-ink-soft">{stats.capturedCount} payments</p>
         </div>
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">Failed attempts</p>
-          <p className="mt-1 text-2xl">{failed.length}</p>
-          <p className="text-xs text-ink-soft">{formatMoney(failed.reduce((sum, payment) => sum + payment.amount, 0))} not collected</p>
+          <p className="mt-1 text-2xl">{stats.failedCount}</p>
+          <p className="text-xs text-ink-soft">{formatMoney(stats.failedAmount)} not collected</p>
         </div>
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">Refunded</p>
-          <p className="mt-1 text-2xl">{formatMoney(refunded.reduce((sum, payment) => sum + payment.amount, 0))}</p>
-          <p className="text-xs text-ink-soft">{refunded.length} payments</p>
+          <p className="mt-1 text-2xl">{formatMoney(stats.refundedAmount)}</p>
+          <p className="text-xs text-ink-soft">{stats.refundedCount} payments</p>
         </div>
       </div>
 
+      <div className="mt-6">
+        <AdminListSummary total={result.total} page={result.page} perPage={result.perPage} singular="attempt" />
+      </div>
+
+      <AdminDateFilter base={BASE} from={params.from} to={params.to} hasFilter={hasFilter}>
+        <label className="flex flex-col gap-1 text-xs uppercase tracking-wider text-ink-soft">
+          Status
+          <select name="status" defaultValue={status ?? ""} className="border border-line bg-ivory px-3 py-1.5 text-sm">
+            <option value="">All</option>
+            {STATUSES.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+      </AdminDateFilter>
+
       {payments.length === 0 ? (
-        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
-          No payment attempts yet. They appear here as soon as checkout starts.
+        <p className="mt-4 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+          {hasFilter
+            ? "No payment attempts match this filter."
+            : "No payment attempts yet. They appear here as soon as checkout starts."}
         </p>
       ) : (
-        <div className="mt-8 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[46rem] border-collapse text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-soft">
@@ -89,43 +121,42 @@ export default async function AdminPaymentsPage() {
               </tr>
             </thead>
             <tbody>
-              {payments.map((payment) => {
-                const order = orderMap.get(payment.order_id);
-                return (
-                  <tr key={payment._id} className="border-b border-line/70 align-top">
-                    <td className="py-2.5 whitespace-nowrap text-ink-soft">
-                      {new Date(payment.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
-                    </td>
-                    <td className="py-2.5">
-                      {order ? (
-                        <Link href={`/admin/orders/${order.number}`} className="hover:text-clay">
-                          {order.number}
-                        </Link>
-                      ) : (
-                        <span className="font-mono text-xs">{payment.order_id}</span>
-                      )}
-                      <span className="block text-xs text-ink-soft">{order?.email ?? ""}</span>
-                    </td>
-                    <td className="py-2.5 text-ink-soft">{payment.provider}</td>
-                    <td className="py-2.5 font-mono text-xs text-ink-soft">
-                      {payment.provider_payment_id ?? payment.provider_order_id ?? "—"}
-                    </td>
-                    <td className="py-2.5">
-                      <span className={`px-2 py-0.5 text-xs uppercase tracking-wider ${STATUS_STYLES[payment.status] ?? "bg-sand"}`}>
-                        {payment.status}
-                      </span>
-                      {payment.error_description ? (
-                        <span className="mt-1 block text-xs text-clay-dark">{payment.error_description}</span>
-                      ) : null}
-                    </td>
-                    <td className="py-2.5 text-right">{formatMoney(payment.amount, payment.currency)}</td>
-                  </tr>
-                );
-              })}
+              {payments.map((payment) => (
+                <tr key={payment.id} className="border-b border-line/70 align-top">
+                  <td className="py-2.5 whitespace-nowrap text-ink-soft">
+                    {new Date(payment.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                  </td>
+                  <td className="py-2.5">
+                    {payment.order_number ? (
+                      <Link href={`/admin/orders/${payment.order_number}`} className="hover:text-clay">
+                        {payment.order_number}
+                      </Link>
+                    ) : (
+                      <span className="font-mono text-xs">{payment.order_id}</span>
+                    )}
+                    <span className="block text-xs text-ink-soft">{payment.email ?? ""}</span>
+                  </td>
+                  <td className="py-2.5 text-ink-soft">{payment.provider}</td>
+                  <td className="py-2.5 font-mono text-xs text-ink-soft">
+                    {payment.provider_payment_id ?? payment.provider_order_id ?? "—"}
+                  </td>
+                  <td className="py-2.5">
+                    <span className={`px-2 py-0.5 text-xs uppercase tracking-wider ${STATUS_STYLES[payment.status] ?? "bg-sand"}`}>
+                      {payment.status}
+                    </span>
+                    {payment.error_description ? (
+                      <span className="mt-1 block text-xs text-clay-dark">{payment.error_description}</span>
+                    ) : null}
+                  </td>
+                  <td className="py-2.5 text-right">{formatMoney(payment.amount)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       )}
+
+      <AdminPager base={BASE} page={result.page} pages={result.pages} filters={filters} />
 
       <section className="mt-12" aria-labelledby="webhooks-heading">
         <h2 id="webhooks-heading" className="text-lg">

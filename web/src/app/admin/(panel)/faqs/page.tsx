@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { messageFrom } from "@/lib/admin-guard";
 import { listFaqs } from "@/lib/services/content";
+import { listAdminFaqs } from "@/lib/services/admin-content-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 import { createFaqAction, deleteFaqAction, updateFaqAction } from "./actions";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
@@ -10,12 +13,21 @@ export const metadata: Metadata = { title: "FAQs", robots: { index: false, follo
 export default async function AdminFaqsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string; from?: string; to?: string; page?: string }>;
 }) {
   await requireCapabilityPage("cms", "read");
-  const flash = messageFrom(await searchParams);
-  const faqs = await listFaqs();
-  const published = faqs.filter((faq) => faq.isPublished).length;
+  const params = await searchParams;
+  const flash = messageFrom(params);
+  const [result, allFaqs] = await Promise.all([
+    listAdminFaqs({
+      from: parseDateBound(params.from, "start"),
+      to: parseDateBound(params.to, "end"),
+      page: parsePageNumber(params.page),
+    }),
+    listFaqs(),
+  ]);
+  const faqs = result.items;
+  const published = allFaqs.filter((faq) => faq.isPublished).length;
 
   return (
     <div>
@@ -28,7 +40,7 @@ export default async function AdminFaqsPage({
           </p>
         </div>
         <p className="text-xs text-ink-soft">
-          {published} published · {faqs.length - published} draft
+          {published} published · {allFaqs.length - published} draft
         </p>
       </div>
 
@@ -64,9 +76,21 @@ export default async function AdminFaqsPage({
         </div>
       </form>
 
+      <div className="mt-4">
+        <AdminListSummary total={result.total} page={result.page} perPage={result.perPage} singular="FAQ" plural="FAQs" order="position order" />
+      </div>
+      <AdminDateFilter
+        base="/admin/faqs"
+        from={params.from}
+        to={params.to}
+        hasFilter={Boolean(params.from || params.to)}
+      />
+
       {faqs.length === 0 ? (
         <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
-          No FAQs stored yet — the storefront is showing the built-in answers until you add one here.
+          {params.from || params.to
+            ? "No FAQs in that date range."
+            : "No FAQs stored yet — the storefront is showing the built-in answers until you add one here."}
         </p>
       ) : (
         <ul className="mt-8 space-y-4">
@@ -118,6 +142,13 @@ export default async function AdminFaqsPage({
           ))}
         </ul>
       )}
+
+      <AdminPager
+        base="/admin/faqs"
+        page={result.page}
+        pages={result.pages}
+        filters={{ from: params.from?.trim(), to: params.to?.trim() }}
+      />
     </div>
   );
 }

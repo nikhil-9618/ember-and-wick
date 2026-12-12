@@ -1,52 +1,42 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDb } from "@/lib/db";
 import { messageFrom } from "@/lib/admin-guard";
 import { formatMoney } from "@/lib/money";
 import { adjustStockAction, updateThresholdAction } from "./actions";
+import {
+  getInventoryStats,
+  listAdminInventoryMovements,
+  listAdminInventoryVariants,
+} from "@/lib/services/admin-catalog-lists";
+import { adminListHref, parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Inventory", robots: { index: false, follow: false } };
 
+const BASE = "/admin/inventory";
+
 export default async function AdminInventoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string; view?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string; view?: string; page?: string; mpage?: string; from?: string; to?: string }>;
 }) {
   await requireCapabilityPage("inventory", "read");
   const params = await searchParams;
   const flash = messageFrom(params);
   const lowOnly = params.view === "low";
+  const from = parseDateBound(params.from, "start");
+  const to = parseDateBound(params.to, "end");
 
-  const db = await getDb();
-  const products = (await db.products.find({}).sort({ name: 1 }).toArray()) as any[];
-  const variants = (await db.product_variants.find({}).sort({ product_id: 1, position: 1 }).toArray()) as any[];
-  const productMap = new Map(products.map((product) => [product._id, product]));
-
-  const rows = variants
-    .map((variant) => {
-      const product = productMap.get(variant.product_id);
-      return {
-        id: variant._id,
-        sku: variant.sku,
-        variantName: variant.name,
-        productName: product?.name ?? "Unknown product",
-        slug: product?.slug ?? "",
-        price: variant.price,
-        stock: variant.stock,
-        threshold: variant.low_stock_threshold ?? 5,
-        active: variant.is_active === 1,
-      };
-    })
-    .filter((row) => (lowOnly ? row.stock <= row.threshold : true));
-
-  const totalStock = variants.reduce((sum, variant) => sum + (variant.stock ?? 0), 0);
-  const stockValue = variants.reduce((sum, variant) => sum + (variant.stock ?? 0) * (variant.price ?? 0), 0);
-  const lowCount = variants.filter((variant) => (variant.stock ?? 0) <= (variant.low_stock_threshold ?? 5)).length;
-  const outCount = variants.filter((variant) => (variant.stock ?? 0) === 0).length;
-
-  const movements = (await db.inventory_movements.find({}).sort({ created_at: -1, _id: -1 }).limit(40).toArray()) as any[];
-  const variantById = new Map(variants.map((variant) => [variant._id, variant]));
+  const [result, stats, movements] = await Promise.all([
+    listAdminInventoryVariants({ lowOnly, page: parsePageNumber(params.page) }),
+    getInventoryStats(),
+    listAdminInventoryMovements({ from, to, page: parsePageNumber(params.mpage) }),
+  ]);
+  const rows = result.items;
+  const viewFilter = lowOnly ? "low" : undefined;
+  const movementFilters = { from: params.from?.trim(), to: params.to?.trim() };
+  const hasMovementFilter = Boolean(params.from || params.to);
 
   return (
     <div>
@@ -57,16 +47,16 @@ export default async function AdminInventoryPage({
         </div>
         <nav className="flex gap-2 text-xs">
           <Link
-            href="/admin/inventory"
+            href={BASE}
             className={`border px-2.5 py-1 uppercase tracking-wider ${!lowOnly ? "border-ink bg-ink text-ivory" : "border-line text-ink-soft"}`}
           >
             All variants
           </Link>
           <Link
-            href="/admin/inventory?view=low"
+            href={adminListHref(BASE, { view: "low" })}
             className={`border px-2.5 py-1 uppercase tracking-wider ${lowOnly ? "border-ink bg-ink text-ivory" : "border-line text-ink-soft"}`}
           >
-            Low stock ({lowCount})
+            Low stock ({stats.lowCount})
           </Link>
         </nav>
       </div>
@@ -77,29 +67,39 @@ export default async function AdminInventoryPage({
       <div className="mt-6 grid gap-4 sm:grid-cols-4">
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">Units on hand</p>
-          <p className="mt-1 text-2xl">{totalStock}</p>
+          <p className="mt-1 text-2xl">{stats.unitsOnHand}</p>
         </div>
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">Stock value</p>
-          <p className="mt-1 text-2xl">{formatMoney(stockValue)}</p>
+          <p className="mt-1 text-2xl">{formatMoney(stats.stockValue)}</p>
         </div>
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">Low stock</p>
-          <p className="mt-1 text-2xl text-clay-dark">{lowCount}</p>
+          <p className="mt-1 text-2xl text-clay-dark">{stats.lowCount}</p>
         </div>
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">Out of stock</p>
-          <p className="mt-1 text-2xl">{outCount}</p>
-          <p className="text-xs text-ink-soft">{variants.length} variants tracked</p>
+          <p className="mt-1 text-2xl">{stats.outCount}</p>
+          <p className="text-xs text-ink-soft">{stats.variants} variants tracked</p>
         </div>
       </div>
 
+      <div className="mt-6">
+        <AdminListSummary
+          total={result.total}
+          page={result.page}
+          perPage={result.perPage}
+          singular="variant"
+          order="lowest stock first"
+        />
+      </div>
+
       {rows.length === 0 ? (
-        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+        <p className="mt-4 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
           {lowOnly ? "Every variant is above its threshold." : "No variants yet. Add a product first."}
         </p>
       ) : (
-        <div className="mt-8 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[52rem] border-collapse text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-soft">
@@ -168,12 +168,41 @@ export default async function AdminInventoryPage({
         </div>
       )}
 
+      <AdminPager
+        base={BASE}
+        page={result.page}
+        pages={result.pages}
+        filters={{ view: viewFilter }}
+        label="Variant pagination"
+      />
+
       <section className="mt-12" aria-labelledby="movements-heading">
         <h2 id="movements-heading" className="text-lg">
           Recent movements
         </h2>
-        {movements.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-soft">No stock movements recorded yet.</p>
+        <div className="mt-1">
+          <AdminListSummary
+            total={movements.total}
+            page={movements.page}
+            perPage={movements.perPage}
+            singular="movement"
+          />
+        </div>
+
+        <AdminDateFilter
+          base={BASE}
+          from={params.from}
+          to={params.to}
+          hasFilter={hasMovementFilter}
+          clearHref={adminListHref(BASE, { view: viewFilter })}
+        >
+          {viewFilter ? <input type="hidden" name="view" value={viewFilter} /> : null}
+        </AdminDateFilter>
+
+        {movements.items.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-soft">
+            {hasMovementFilter ? "No movements in this date range." : "No stock movements recorded yet."}
+          </p>
         ) : (
           <table className="mt-3 w-full border-collapse text-sm">
             <thead>
@@ -186,26 +215,33 @@ export default async function AdminInventoryPage({
               </tr>
             </thead>
             <tbody>
-              {movements.map((movement) => {
-                const variant = variantById.get(movement.variant_id);
-                return (
-                  <tr key={movement._id} className="border-b border-line/70">
-                    <td className="py-2 whitespace-nowrap text-ink-soft">
-                      {new Date(movement.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
-                    </td>
-                    <td className="py-2 font-mono text-xs">{variant?.sku ?? movement.variant_id}</td>
-                    <td className="py-2 text-xs uppercase tracking-wider text-ink-soft">{movement.reason.replace(/_/g, " ")}</td>
-                    <td className={`py-2 text-right ${movement.delta > 0 ? "text-sage" : "text-clay-dark"}`}>
-                      {movement.delta > 0 ? "+" : ""}
-                      {movement.delta}
-                    </td>
-                    <td className="py-2 text-xs text-ink-soft">{movement.note ?? "—"}</td>
-                  </tr>
-                );
-              })}
+              {movements.items.map((movement) => (
+                <tr key={movement.id} className="border-b border-line/70">
+                  <td className="py-2 whitespace-nowrap text-ink-soft">
+                    {new Date(movement.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                  </td>
+                  <td className="py-2 font-mono text-xs">{movement.sku}</td>
+                  <td className="py-2 text-xs uppercase tracking-wider text-ink-soft">{movement.reason.replace(/_/g, " ")}</td>
+                  <td className={`py-2 text-right ${movement.delta > 0 ? "text-sage" : "text-clay-dark"}`}>
+                    {movement.delta > 0 ? "+" : ""}
+                    {movement.delta}
+                  </td>
+                  <td className="py-2 text-xs text-ink-soft">{movement.note ?? "—"}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         )}
+
+        <AdminPager
+          base={BASE}
+          page={movements.page}
+          pages={movements.pages}
+          filters={{ view: viewFilter, ...movementFilters }}
+          pageParam="mpage"
+          label="Movement pagination"
+          className="mt-4"
+        />
       </section>
     </div>
   );

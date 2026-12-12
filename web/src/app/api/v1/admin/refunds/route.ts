@@ -4,6 +4,8 @@ import { refundSchema } from "@/lib/validation";
 import { requireAdminCapability } from "@/lib/auth";
 import { getRefundPolicy } from "@/lib/config";
 import { auditActor } from "@/lib/services/audit";
+import { listAdminRefunds } from "@/lib/services/admin-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
 import {
   createRefundRecord,
   executeRefund,
@@ -13,37 +15,19 @@ import {
 
 export const GET = apiRoute(async (request) => {
   await requireAdminCapability(request, "refunds");
-  const db = await getDb();
   const policy = await getRefundPolicy();
-  const status = new URL(request.url).searchParams.get("status");
-  const query = status && ["requested", "processing", "completed", "failed"].includes(status) ? { status } as any : {};
-  const refundRows = await db.refunds.find(query).sort({ created_at: -1 }).limit(100).toArray();
-  const orderIds = [...new Set((refundRows as any[]).map((r) => r.order_id))];
-  const userIds = [...new Set((refundRows as any[]).flatMap((r) => [r.created_by, r.approved_by].filter(Boolean)))];
-  const [orders, users] = await Promise.all([
-    orderIds.length ? db.orders.find({ _id: { $in: orderIds } }).toArray() : Promise.resolve([]),
-    userIds.length ? db.users.find({ _id: { $in: userIds } }).toArray() : Promise.resolve([]),
-  ]);
-  const orderMap = new Map((orders as any[]).map((o) => [o._id, o]));
-  const userMap = new Map((users as any[]).map((u) => [u._id, u]));
-  const refunds = (refundRows as any[]).map((r) => ({
-    id: r._id,
-    order_id: r.order_id,
-    amount: r.amount,
-    reason: r.reason,
-    status: r.status,
-    provider_refund_id: r.provider_refund_id,
-    created_at: r.created_at,
-    processed_at: r.processed_at,
-    created_by: r.created_by,
-    approved_by: r.approved_by,
-    approved_at: r.approved_at,
-    order_number: orderMap.get(r.order_id)?.number ?? "",
-    email: orderMap.get(r.order_id)?.email ?? "",
-    requested_by_email: r.created_by ? userMap.get(r.created_by)?.email ?? null : null,
-    approved_by_email: r.approved_by ? userMap.get(r.approved_by)?.email ?? null : null,
-  }));
-  return json({ refunds, refundPolicy: policy });
+  const url = new URL(request.url);
+  const status = url.searchParams.get("status") ?? undefined;
+  const from = parseDateBound(url.searchParams.get("from") ?? undefined, "start");
+  const to = parseDateBound(url.searchParams.get("to") ?? undefined, "end");
+  const page = parsePageNumber(url.searchParams.get("page") ?? undefined);
+  const perPage = Math.min(100, Math.max(1, Number(url.searchParams.get("perPage") ?? 25)));
+  const result = await listAdminRefunds({ status, from, to, page, perPage });
+  return json({
+    refunds: result.items,
+    pagination: { page: result.page, perPage: result.perPage, total: result.total, pages: result.pages },
+    refundPolicy: policy,
+  });
 });
 
 export const POST = apiRoute(async (request) => {

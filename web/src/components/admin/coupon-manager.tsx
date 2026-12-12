@@ -20,7 +20,7 @@ interface Coupon {
   isActive: boolean;
 }
 
-export function CouponManager({ initial }: { initial: Coupon[] }) {
+export function CouponManager({ initial, emptyMessage = "No coupons yet." }: { initial: Coupon[]; emptyMessage?: string }) {
   const router = useRouter();
   const [coupons, setCoupons] = useState(initial);
   const [form, setForm] = useState({ code: "", type: "percent", value: "", minSubtotal: "", usageLimit: "" });
@@ -132,7 +132,7 @@ export function CouponManager({ initial }: { initial: Coupon[] }) {
       </form>
 
       {coupons.length === 0 ? (
-        <p className="border border-line bg-sand/30 p-6 text-sm text-ink-soft">No coupons yet.</p>
+        <p className="border border-line bg-sand/30 p-6 text-sm text-ink-soft">{emptyMessage}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[36rem] border-collapse text-sm">

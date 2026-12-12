@@ -1,64 +1,41 @@
 import type { Metadata } from "next";
-import { getDb } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { RefundForm } from "@/components/admin/refund-form";
 import { RefundApproveButton } from "@/components/admin/refund-approve-button";
 import { getPaymentConfig, getRefundPolicy } from "@/lib/config";
 import { getStaffUser } from "@/lib/auth";
+import { REFUND_STATUSES, listAdminRefunds } from "@/lib/services/admin-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Refunds", robots: { index: false, follow: false } };
 
-interface RefundListRow {
-  id: string;
-  amount: number;
-  reason: string;
-  status: string;
-  provider_refund_id: string | null;
-  created_at: string;
-  processed_at: string | null;
-  created_by: string | null;
-  approved_by: string | null;
-  requested_by_email: string | null;
-  approved_by_email: string | null;
-  order_number: string;
-  email: string;
-}
+const BASE = "/admin/refunds";
 
-export default async function AdminRefundsPage() {
+export default async function AdminRefundsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; from?: string; to?: string; page?: string }>;
+}) {
   await requireCapabilityPage("refunds", "read");
-  const db = await getDb();
-  const [refundRows, paymentConfig, policy, currentUser] = await Promise.all([
-    db.refunds.find({}).sort({ created_at: -1 }).limit(100).toArray(),
+  const params = await searchParams;
+  const status = params.status && (REFUND_STATUSES as readonly string[]).includes(params.status)
+    ? params.status
+    : undefined;
+  const from = parseDateBound(params.from, "start");
+  const to = parseDateBound(params.to, "end");
+
+  const [result, pendingResult, paymentConfig, policy, currentUser] = await Promise.all([
+    listAdminRefunds({ status, from, to, page: parsePageNumber(params.page) }),
+    listAdminRefunds({ status: "requested", perPage: 50 }),
     getPaymentConfig(),
     getRefundPolicy(),
     getStaffUser(),
   ]);
-  const orderIds = [...new Set((refundRows as any[]).map((r) => r.order_id))];
-  const userIds = [...new Set((refundRows as any[]).flatMap((r) => [r.created_by, r.approved_by].filter(Boolean)))];
-  const [orders, users] = await Promise.all([
-    orderIds.length ? db.orders.find({ _id: { $in: orderIds } }).toArray() : Promise.resolve([]),
-    userIds.length ? db.users.find({ _id: { $in: userIds } }).toArray() : Promise.resolve([]),
-  ]);
-  const orderMap = new Map((orders as any[]).map((o) => [o._id, o]));
-  const userMap = new Map((users as any[]).map((u) => [u._id, u]));
-  const refunds: RefundListRow[] = (refundRows as any[]).map((r) => ({
-    id: r._id,
-    amount: r.amount,
-    reason: r.reason,
-    status: r.status,
-    provider_refund_id: r.provider_refund_id,
-    created_at: r.created_at,
-    processed_at: r.processed_at,
-    created_by: r.created_by,
-    approved_by: r.approved_by,
-    requested_by_email: r.created_by ? userMap.get(r.created_by)?.email ?? null : null,
-    approved_by_email: r.approved_by ? userMap.get(r.approved_by)?.email ?? null : null,
-    order_number: orderMap.get(r.order_id)?.number ?? "",
-    email: orderMap.get(r.order_id)?.email ?? "",
-  }));
-
-  const pending = refunds.filter((refund) => refund.status === "requested");
+  const refunds = result.items;
+  const pending = pendingResult.items;
+  const filters = { status, from: params.from?.trim(), to: params.to?.trim() };
 
   return (
     <div>
@@ -105,10 +82,35 @@ export default async function AdminRefundsPage() {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div>
+          <AdminListSummary total={result.total} page={result.page} perPage={result.perPage} singular="refund" />
+
+          <AdminDateFilter
+            base={BASE}
+            from={params.from}
+            to={params.to}
+            hasFilter={Boolean(status || params.from || params.to)}
+          >
+            <label className="flex flex-col gap-1 text-xs uppercase tracking-wider text-ink-soft">
+              Status
+              <select name="status" defaultValue={status ?? ""} className="border border-line bg-ivory px-3 py-1.5 text-sm">
+                <option value="">All</option>
+                {REFUND_STATUSES.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </AdminDateFilter>
+
           {refunds.length === 0 ? (
-            <p className="border border-line bg-sand/30 p-6 text-sm text-ink-soft">No refunds issued yet.</p>
+            <p className="mt-4 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+              {result.total === 0 && !status && !params.from && !params.to
+                ? "No refunds issued yet."
+                : "No refunds match this filter."}
+            </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[36rem] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-soft">
@@ -116,6 +118,7 @@ export default async function AdminRefundsPage() {
                     <th scope="col" className="py-2 font-medium">Reason</th>
                     <th scope="col" className="py-2 font-medium">Status</th>
                     <th scope="col" className="py-2 text-right font-medium">Amount</th>
+                    <th scope="col" className="py-2 text-right font-medium">Requested</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -136,12 +139,17 @@ export default async function AdminRefundsPage() {
                         ) : null}
                       </td>
                       <td className="py-2 text-right">{formatMoney(refund.amount)}</td>
+                      <td className="py-2 text-right text-ink-soft">
+                        {new Date(refund.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
+
+          <AdminPager base={BASE} page={result.page} pages={result.pages} filters={filters} />
         </div>
 
         <RefundForm mode={paymentConfig.mode} />

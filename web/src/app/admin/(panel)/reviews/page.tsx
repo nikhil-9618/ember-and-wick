@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { getDb } from "@/lib/db";
 import { ReviewActions } from "@/components/admin/review-actions";
 import { StarRating } from "@/components/site/star-rating";
+import { listAdminReviews } from "@/lib/services/admin-content-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Reviews", robots: { index: false, follow: false } };
@@ -9,33 +11,21 @@ export const metadata: Metadata = { title: "Reviews", robots: { index: false, fo
 export default async function AdminReviewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; from?: string; to?: string; page?: string }>;
 }) {
   await requireCapabilityPage("cms", "read");
-  const { status } = await searchParams;
+  const params = await searchParams;
+  const { status } = params;
   const filter = status && ["pending", "published", "rejected"].includes(status) ? status : "pending";
-  const db = await getDb();
-  const rows = await db.reviews.find({ status: filter } as any).sort({ created_at: -1 }).limit(200).toArray();
-  const productIds = [...new Set((rows as any[]).map((r) => r.product_id))];
-  const userIds = [...new Set((rows as any[]).map((r) => r.user_id))];
-  const [products, users] = await Promise.all([
-    productIds.length ? db.products.find({ _id: { $in: productIds } }).toArray() : Promise.resolve([]),
-    userIds.length ? db.users.find({ _id: { $in: userIds } }).toArray() : Promise.resolve([]),
-  ]);
-  const productMap = new Map((products as any[]).map((p) => [p._id, p]));
-  const userMap = new Map((users as any[]).map((u) => [u._id, u]));
-  const reviews = (rows as any[]).map((r) => ({
-    id: r._id,
-    rating: r.rating,
-    title: r.title,
-    body: r.body,
-    status: r.status,
-    created_at: r.created_at,
-    product_name: productMap.get(r.product_id)?.name ?? "",
-    product_id: r.product_id,
-    author: userMap.get(r.user_id)?.name ?? "",
-    email: userMap.get(r.user_id)?.email ?? "",
-  }));
+  const q = params.q?.trim() || undefined;
+  const result = await listAdminReviews({
+    status: filter,
+    q,
+    from: parseDateBound(params.from, "start"),
+    to: parseDateBound(params.to, "end"),
+    page: parsePageNumber(params.page),
+  });
+  const reviews = result.items;
 
   return (
     <div>
@@ -48,7 +38,7 @@ export default async function AdminReviewsPage({
         {["pending", "published", "rejected"].map((value) => (
           <a
             key={value}
-            href={`/admin/reviews?status=${value}`}
+            href={`/admin/reviews?status=${value}${q ? `&q=${encodeURIComponent(q)}` : ""}${params.from ? `&from=${params.from}` : ""}${params.to ? `&to=${params.to}` : ""}`}
             className={`border px-2.5 py-1 uppercase tracking-wider ${
               filter === value ? "border-ink bg-ink text-ivory" : "border-line text-ink-soft"
             }`}
@@ -58,18 +48,43 @@ export default async function AdminReviewsPage({
         ))}
       </nav>
 
+      <div className="mt-4">
+        <AdminListSummary total={result.total} page={result.page} perPage={result.perPage} singular="review" />
+      </div>
+      <AdminDateFilter
+        base="/admin/reviews"
+        from={params.from}
+        to={params.to}
+        hasFilter={Boolean(q || params.from || params.to)}
+        clearHref={`/admin/reviews?status=${filter}`}
+      >
+        <input type="hidden" name="status" value={filter} />
+        <label className="flex flex-col gap-1 text-xs uppercase tracking-wider text-ink-soft">
+          Search
+          <input
+            name="q"
+            defaultValue={params.q ?? ""}
+            placeholder="Title or text"
+            className="w-48 border border-line bg-ivory px-3 py-1.5 text-sm normal-case tracking-normal text-ink"
+          />
+        </label>
+      </AdminDateFilter>
+
       {reviews.length === 0 ? (
-        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">No {filter} reviews.</p>
+        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+          No {filter} reviews{params.from || params.to ? " in that date range" : ""}
+          {q ? ` matching “${q}”` : ""}.
+        </p>
       ) : (
         <ul className="mt-6 space-y-6">
           {reviews.map((review) => (
             <li key={review.id} className="border border-line p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium">{review.product_name}</p>
+                  <p className="text-sm font-medium">{review.productName}</p>
                   <p className="text-xs text-ink-soft">
                     {review.author} · {review.email} ·{" "}
-                    {new Date(review.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                    {new Date(review.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
                   </p>
                 </div>
                 <StarRating value={review.rating} />
@@ -81,6 +96,13 @@ export default async function AdminReviewsPage({
           ))}
         </ul>
       )}
+
+      <AdminPager
+        base="/admin/reviews"
+        page={result.page}
+        pages={result.pages}
+        filters={{ status: filter, q, from: params.from?.trim(), to: params.to?.trim() }}
+      />
     </div>
   );
 }

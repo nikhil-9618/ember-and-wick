@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getDb } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
+import { pageMeta, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Reports", robots: { index: false, follow: false } };
@@ -16,7 +19,7 @@ function parseDay(value: string | undefined, fallback: string): string {
 export default async function AdminReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; page?: string }>;
 }) {
   await requireCapabilityPage("reports", "read");
   const params = await searchParams;
@@ -52,6 +55,9 @@ export default async function AdminReportsPage({
   const refunded = refunds.filter((refund) => refund.status === "completed").reduce((sum, refund) => sum + refund.amount, 0);
   const aov = paid.length ? Math.round(revenue / paid.length) : 0;
   const exportHref = `/api/v1/admin/reports/orders?from=${from}&to=${to}`;
+  // Totals cover the whole range. Only the order table is paged.
+  const paged = pageMeta(orders.length, parsePageNumber(params.page));
+  const orderRows = [...orders].reverse().slice((paged.page - 1) * paged.perPage, paged.page * paged.perPage);
 
   return (
     <div>
@@ -60,22 +66,18 @@ export default async function AdminReportsPage({
         Orders placed between the two dates, with the numbers you need for reconciliation and tax filing.
       </p>
 
-      <form action="/admin/reports" method="get" className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="block">
-          <span className="eyebrow">From</span>
-          <input type="date" name="from" defaultValue={from} className="mt-1 border border-line bg-ivory px-2 py-1.5 text-sm" />
-        </label>
-        <label className="block">
-          <span className="eyebrow">To</span>
-          <input type="date" name="to" defaultValue={to} className="mt-1 border border-line bg-ivory px-2 py-1.5 text-sm" />
-        </label>
-        <button type="submit" className="bg-ink px-4 py-2 text-xs uppercase tracking-wider text-ivory hover:bg-clay-dark">
-          Run report
-        </button>
-        <a href={exportHref} className="border border-ink px-4 py-2 text-xs uppercase tracking-wider hover:bg-sand">
-          Download CSV
-        </a>
-      </form>
+      <AdminDateFilter
+        base="/admin/reports"
+        from={from}
+        to={to}
+        hasFilter={Boolean(params.from || params.to)}
+      />
+      <Link
+        href={exportHref}
+        className="mt-3 inline-block border border-ink px-4 py-1.5 text-xs uppercase tracking-wider hover:bg-sand"
+      >
+        Download CSV
+      </Link>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="border border-line bg-sand/30 p-4">
@@ -133,6 +135,14 @@ export default async function AdminReportsPage({
         <h2 id="orders-heading" className="text-lg">
           Orders in range ({orders.length})
         </h2>
+        <div className="mt-2">
+          <AdminListSummary
+            total={orders.length}
+            page={paged.page}
+            perPage={paged.perPage}
+            singular="order"
+          />
+        </div>
         {orders.length === 0 ? (
           <p className="mt-3 text-sm text-ink-soft">No orders placed in this period.</p>
         ) : (
@@ -148,7 +158,7 @@ export default async function AdminReportsPage({
                 </tr>
               </thead>
               <tbody>
-                {orders.map((order) => (
+                {orderRows.map((order) => (
                   <tr key={order._id} className="border-b border-line/70">
                     <td className="py-2 font-mono text-xs">{order.number}</td>
                     <td className="py-2 text-ink-soft">{new Date(order.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}</td>
@@ -161,6 +171,12 @@ export default async function AdminReportsPage({
             </table>
           </div>
         )}
+        <AdminPager
+          base="/admin/reports"
+          page={paged.page}
+          pages={paged.pages}
+          filters={{ from: params.from?.trim(), to: params.to?.trim() }}
+        />
       </section>
     </div>
   );

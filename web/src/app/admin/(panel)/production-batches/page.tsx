@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { getDb } from "@/lib/db";
 import { messageFrom } from "@/lib/admin-guard";
 import { listBatches } from "@/lib/services/content";
+import { listAdminBatches } from "@/lib/services/admin-content-lists";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 import { createBatchAction, deleteBatchAction, releaseBatchAction } from "./actions";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
@@ -16,12 +19,18 @@ const STATUS_STYLES: Record<string, string> = {
 export default async function AdminBatchesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; error?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string; from?: string; to?: string; page?: string }>;
 }) {
   await requireCapabilityPage("inventory", "read");
-  const flash = messageFrom(await searchParams);
+  const params = await searchParams;
+  const flash = messageFrom(params);
   const db = await getDb();
-  const [batches, variants, products] = await Promise.all([
+  const [result, allBatches, variants, products] = await Promise.all([
+    listAdminBatches({
+      from: parseDateBound(params.from, "start"),
+      to: parseDateBound(params.to, "end"),
+      page: parsePageNumber(params.page),
+    }),
     listBatches(),
     db.product_variants.find({ is_active: 1 }).sort({ product_id: 1, position: 1 }).toArray() as Promise<any[]>,
     db.products.find({}).toArray() as Promise<any[]>,
@@ -30,9 +39,10 @@ export default async function AdminBatchesPage({
   const variantMap = new Map<string, any>(variants.map((variant) => [variant._id, variant]));
   const today = new Date().toISOString().slice(0, 10);
 
-  const curing = batches.filter((batch) => batch.status === "curing").length;
-  const ready = batches.filter((batch) => batch.status === "ready").length;
-  const unitsReady = batches.filter((batch) => batch.status === "ready").reduce((sum, batch) => sum + batch.quantity, 0);
+  const batches = result.items;
+  const curing = allBatches.filter((batch) => batch.status === "curing").length;
+  const ready = allBatches.filter((batch) => batch.status === "ready").length;
+  const unitsReady = allBatches.filter((batch) => batch.status === "ready").reduce((sum, batch) => sum + batch.quantity, 0);
 
   return (
     <div>
@@ -56,7 +66,7 @@ export default async function AdminBatchesPage({
         </div>
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">Batches logged</p>
-          <p className="mt-1 text-2xl">{batches.length}</p>
+          <p className="mt-1 text-2xl">{allBatches.length}</p>
         </div>
       </div>
 
@@ -100,8 +110,28 @@ export default async function AdminBatchesPage({
         </div>
       </form>
 
+      <div className="mt-4">
+        <AdminListSummary
+          total={result.total}
+          page={result.page}
+          perPage={result.perPage}
+          singular="batch"
+          plural="batches"
+        />
+      </div>
+      <AdminDateFilter
+        base="/admin/production-batches"
+        from={params.from}
+        to={params.to}
+        fromLabel="Poured from"
+        toLabel="Poured to"
+        hasFilter={Boolean(params.from || params.to)}
+      />
+
       {batches.length === 0 ? (
-        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">No batches logged yet.</p>
+        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+          {params.from || params.to ? "No batches were poured in that date range." : "No batches logged yet."}
+        </p>
       ) : (
         <div className="mt-8 overflow-x-auto">
           <table className="w-full min-w-[48rem] border-collapse text-sm">
@@ -164,6 +194,13 @@ export default async function AdminBatchesPage({
           </table>
         </div>
       )}
+
+      <AdminPager
+        base="/admin/production-batches"
+        page={result.page}
+        pages={result.pages}
+        filters={{ from: params.from?.trim(), to: params.to?.trim() }}
+      />
     </div>
   );
 }

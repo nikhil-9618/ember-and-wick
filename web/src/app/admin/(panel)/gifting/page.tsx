@@ -1,26 +1,33 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDb } from "@/lib/db";
 import { getStoreSettings } from "@/lib/services/content";
+import { listAdminGiftOrders } from "@/lib/services/admin-lists";
 import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
+import { parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Gifting", robots: { index: false, follow: false } };
 
-export default async function AdminGiftingPage() {
+const BASE = "/admin/gifting";
+
+export default async function AdminGiftingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string; to?: string; page?: string }>;
+}) {
   await requireCapabilityPage("cms", "read");
-  const db = await getDb();
-  const [orders, settings] = await Promise.all([
-    db.orders
-      .find({ notes: { $nin: [null, ""] }, status: { $nin: ["cancelled"] } })
-      .sort({ created_at: -1 })
-      .limit(100)
-      .toArray() as Promise<any[]>,
+  const params = await searchParams;
+  const from = parseDateBound(params.from, "start");
+  const to = parseDateBound(params.to, "end");
+  const [result, settings] = await Promise.all([
+    listAdminGiftOrders({ from, to, page: parsePageNumber(params.page) }),
     getStoreSettings(),
   ]);
-
-  const awaiting = orders.filter((order) => ["paid", "processing", "packed"].includes(order.status));
+  const orders = result.items;
+  const filters = { from: params.from?.trim(), to: params.to?.trim() };
+  const hasFilter = Boolean(params.from || params.to);
 
   return (
     <div>
@@ -33,15 +40,15 @@ export default async function AdminGiftingPage() {
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">Gift orders</p>
-          <p className="mt-1 text-2xl">{orders.length}</p>
+          <p className="mt-1 text-2xl">{result.total}</p>
         </div>
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">To pack</p>
-          <p className="mt-1 text-2xl text-clay-dark">{awaiting.length}</p>
+          <p className="mt-1 text-2xl text-clay-dark">{result.stats.toPack}</p>
         </div>
         <div className="border border-line bg-sand/30 p-4">
           <p className="eyebrow">Gift value</p>
-          <p className="mt-1 text-2xl">{formatMoney(orders.reduce((sum, order) => sum + order.total, 0))}</p>
+          <p className="mt-1 text-2xl">{formatMoney(result.stats.value)}</p>
         </div>
       </div>
 
@@ -53,14 +60,29 @@ export default async function AdminGiftingPage() {
         </Link>
       </section>
 
+      <div className="mt-6">
+        <AdminListSummary total={result.total} page={result.page} perPage={result.perPage} singular="gift order" />
+      </div>
+
+      <AdminDateFilter
+        base={BASE}
+        from={params.from}
+        to={params.to}
+        fromLabel="Ordered from"
+        toLabel="Ordered to"
+        hasFilter={hasFilter}
+      />
+
       {orders.length === 0 ? (
         <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
-          No gift notes yet. Customers can add one in the notes field at checkout.
+          {hasFilter
+            ? "No gift orders in this date range."
+            : "No gift notes yet. Customers can add one in the notes field at checkout."}
         </p>
       ) : (
         <ul className="mt-8 space-y-4">
           {orders.map((order) => (
-            <li key={order._id} className="border border-line p-4">
+            <li key={order.id} className="border border-line p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <Link href={`/admin/orders/${order.number}`} className="text-sm hover:text-clay">
@@ -80,6 +102,8 @@ export default async function AdminGiftingPage() {
           ))}
         </ul>
       )}
+
+      <AdminPager base={BASE} page={result.page} pages={result.pages} filters={filters} />
     </div>
   );
 }

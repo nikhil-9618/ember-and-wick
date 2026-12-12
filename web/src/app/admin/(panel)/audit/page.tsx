@@ -1,12 +1,38 @@
 import type { Metadata } from "next";
-import { listAuditEntries } from "@/lib/services/audit";
+import Link from "next/link";
+import { listAdminAuditEntries } from "@/lib/services/audit";
+import { adminListHref, parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Audit log", robots: { index: false, follow: false } };
 
-export default async function AdminAuditPage() {
+const BASE = "/admin/audit";
+
+export default async function AdminAuditPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; action?: string; entityType?: string; from?: string; to?: string; page?: string }>;
+}) {
   await requireCapabilityPage("audit_log", "read");
-  const entries = await listAuditEntries({ limit: 200 });
+  const params = await searchParams;
+  const q = params.q?.trim() || undefined;
+  const action = params.action?.trim() || undefined;
+  const entityType = params.entityType?.trim() || undefined;
+  const from = parseDateBound(params.from, "start");
+  const to = parseDateBound(params.to, "end");
+
+  const result = await listAdminAuditEntries({
+    q,
+    action,
+    entityType,
+    from,
+    to,
+    page: parsePageNumber(params.page),
+  });
+  const entries = result.items;
+  const filters = { q, action, entityType, from: params.from?.trim(), to: params.to?.trim() };
+  const hasFilter = Boolean(q || action || entityType || params.from || params.to);
 
   return (
     <div>
@@ -16,8 +42,44 @@ export default async function AdminAuditPage() {
         here with the admin who made it. Entries are append-only.
       </p>
 
+      <div className="mt-3">
+        <AdminListSummary
+          total={result.total}
+          page={result.page}
+          perPage={result.perPage}
+          singular="entry"
+          plural="entries"
+        />
+      </div>
+
+      <AdminDateFilter base={BASE} from={params.from} to={params.to} hasFilter={hasFilter}>
+        <label className="flex flex-col gap-1 text-xs uppercase tracking-wider text-ink-soft">
+          Search
+          <input
+            name="q"
+            defaultValue={params.q ?? ""}
+            placeholder="Admin, summary or action"
+            className="w-56 border border-line bg-ivory px-3 py-1.5 text-sm normal-case tracking-normal text-ink"
+          />
+        </label>
+        {action ? <input type="hidden" name="action" value={action} /> : null}
+        {entityType ? <input type="hidden" name="entityType" value={entityType} /> : null}
+      </AdminDateFilter>
+
+      {action || entityType ? (
+        <p className="mt-3 text-xs text-ink-soft">
+          Filtered by{" "}
+          {[action ? `action ${action}` : null, entityType ? `entity ${entityType}` : null].filter(Boolean).join(" and ")}.{" "}
+          <Link href={adminListHref(BASE, { q, from: filters.from, to: filters.to })} className="text-clay hover:underline">
+            Remove this filter
+          </Link>
+        </p>
+      ) : null}
+
       {entries.length === 0 ? (
-        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">No admin changes recorded yet.</p>
+        <p className="mt-6 border border-line bg-sand/30 p-6 text-sm text-ink-soft">
+          {hasFilter ? "No audit entries match this filter." : "No admin changes recorded yet."}
+        </p>
       ) : (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[42rem] border-collapse text-sm">
@@ -50,6 +112,8 @@ export default async function AdminAuditPage() {
           </table>
         </div>
       )}
+
+      <AdminPager base={BASE} page={result.page} pages={result.pages} filters={filters} />
     </div>
   );
 }

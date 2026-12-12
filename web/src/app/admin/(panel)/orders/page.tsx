@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { listAllOrders } from "@/lib/services/orders";
+import { listAdminOrders } from "@/lib/services/orders";
 import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orders";
+import { adminListHref, parseDateBound, parsePageNumber } from "@/lib/pagination";
+import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Orders", robots: { index: false, follow: false } };
+
+const BASE = "/admin/orders";
 
 const FILTERS = [
   "all",
@@ -23,41 +27,66 @@ const FILTERS = [
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; from?: string; to?: string; page?: string }>;
 }) {
   await requireCapabilityPage("orders", "read");
-  const { status, q } = await searchParams;
-  const orders = await listAllOrders({
-    status: status && status !== "all" ? status : undefined,
-    q: q?.trim() || undefined,
-    limit: 200,
+  const params = await searchParams;
+  const status = params.status && params.status !== "all" ? params.status : undefined;
+  const q = params.q?.trim() || undefined;
+  const from = parseDateBound(params.from, "start");
+  const to = parseDateBound(params.to, "end");
+  const result = await listAdminOrders({
+    status,
+    q,
+    from,
+    to,
+    page: parsePageNumber(params.page),
   });
+  const orders = result.items;
+  const filters = { status, q, from: params.from?.trim(), to: params.to?.trim() };
 
   return (
     <div>
       <h1 className="text-2xl">Orders</h1>
+      <div className="mt-1">
+        <AdminListSummary
+          total={result.total}
+          page={result.page}
+          perPage={result.perPage}
+          singular="order"
+          order="sorted newest first"
+        />
+      </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <form action="/admin/orders" method="get" className="flex gap-2">
+      <AdminDateFilter
+        base={BASE}
+        from={params.from}
+        to={params.to}
+        hasFilter={Boolean(q || params.from || params.to)}
+        clearHref={adminListHref(BASE, { status })}
+      >
+        <label className="flex flex-col gap-1 text-xs uppercase tracking-wider text-ink-soft">
+          Search
           <input
             name="q"
-            defaultValue={q ?? ""}
+            defaultValue={params.q ?? ""}
             placeholder="Order number or email"
-            className="w-56 border border-line bg-ivory px-3 py-1.5 text-sm"
-            aria-label="Search orders"
+            className="w-56 border border-line bg-ivory px-3 py-1.5 text-sm normal-case tracking-normal text-ink"
           />
-          {status ? <input type="hidden" name="status" value={status} /> : null}
-          <button type="submit" className="border border-ink px-3 py-1.5 text-xs uppercase tracking-wider">
-            Search
-          </button>
-        </form>
-      </div>
+        </label>
+        {status ? <input type="hidden" name="status" value={status} /> : null}
+      </AdminDateFilter>
 
       <nav aria-label="Filter by status" className="mt-4 flex flex-wrap gap-2 text-xs">
         {FILTERS.map((filter) => (
           <Link
             key={filter}
-            href={`/admin/orders${filter === "all" ? "" : `?status=${filter}`}`}
+            href={adminListHref(BASE, {
+              status: filter === "all" ? undefined : filter,
+              q,
+              from: filters.from,
+              to: filters.to,
+            })}
             className={`border px-2.5 py-1 uppercase tracking-wider ${
               (status ?? "all") === filter ? "border-ink bg-ink text-ivory" : "border-line text-ink-soft"
             }`}
@@ -103,6 +132,8 @@ export default async function AdminOrdersPage({
           </table>
         </div>
       )}
+
+      <AdminPager base={BASE} page={result.page} pages={result.pages} filters={filters} />
     </div>
   );
 }
