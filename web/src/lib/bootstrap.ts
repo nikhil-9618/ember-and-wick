@@ -3,7 +3,7 @@ import { hashPassword } from "./password";
 import type { Store } from "./db";
 import seed from "./seed-data.json";
 
-const INDEX_VERSION = "mongo-5";
+const INDEX_VERSION = "mongo-6";
 
 let bootstrapPromise: Promise<void> | null = null;
 
@@ -64,7 +64,7 @@ async function ensureIndexes(store: Store): Promise<void> {
   await store.webhook_events.createIndex({ provider: 1, event_id: 1 }, { unique: true });
   await store.idempotency_keys.createIndex({ _id: 1 });
   await store.order_status_history.createIndex({ order_id: 1, created_at: 1 });
-  await store.admin_audit_log.createIndex({ created_at: 1 });
+  await store.admin_audit_log.createIndex({ created_at: -1, _id: -1 });
   await store.admin_audit_log.createIndex({ entity_type: 1, entity_id: 1 });
   await store.inventory_movements.createIndex({ variant_id: 1, created_at: 1 });
   await store.inventory_movements.createIndex({ reference_type: 1, reference_id: 1 });
@@ -75,12 +75,36 @@ async function ensureIndexes(store: Store): Promise<void> {
   await store.device_tokens.createIndex({ token: 1 }, { unique: true });
   await store.device_tokens.createIndex({ user_id: 1 });
   await store.rate_limits.createIndex({ window_start: 1 });
-  await store.banners.createIndex({ position: 1 });
-  await store.faqs.createIndex({ position: 1 });
+  await store.banners.createIndex({ position: 1, created_at: -1 });
+  await store.faqs.createIndex({ position: 1, created_at: -1 });
+  await store.faqs.createIndex({ is_published: 1, position: 1, created_at: -1 });
   await store.pages.createIndex({ slug: 1 }, { unique: true });
   await store.campaigns.createIndex({ created_at: 1 });
   await store.production_batches.createIndex({ created_at: -1 });
+  await store.production_batches.createIndex({ poured_on: 1, created_at: -1 });
   await store.production_batches.createIndex({ variant_id: 1 });
+
+  // Admin list indexes: each one matches a `status`/`role`/flag equality and the
+  // date range the list filters on, in the order the list sorts by. Without
+  // them a filtered count and page have to scan the whole collection.
+  await store.users.createIndex({ role: 1, created_at: 1 });
+  await store.users.createIndex({ created_at: 1 });
+  await store.orders.createIndex({ status: 1, created_at: 1 });
+  await store.orders.createIndex({ created_at: 1 });
+  await store.products.createIndex({ status: 1, created_at: 1 });
+  await store.products.createIndex({ created_at: 1 });
+  await store.categories.createIndex({ position: 1, name: 1 });
+  await store.refunds.createIndex({ created_at: 1 });
+  await store.claims.createIndex({ submitted_at: 1 });
+  await store.reviews.createIndex({ status: 1, created_at: 1 });
+  await store.reviews.createIndex({ created_at: 1 });
+  await store.coupons.createIndex({ is_active: 1, created_at: 1 });
+  await store.coupons.createIndex({ created_at: 1 });
+  await store.payments.createIndex({ status: 1, created_at: 1 });
+  await store.payments.createIndex({ created_at: 1 });
+  await store.contact_messages.createIndex({ status: 1, created_at: 1 });
+  await store.inventory_movements.createIndex({ created_at: -1, _id: -1 });
+  await store.webhook_events.createIndex({ created_at: 1 });
 
   await store.settings.updateOne(
     { _id: "indexes_version" },
