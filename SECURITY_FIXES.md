@@ -14,7 +14,7 @@ Branch: `security/hardening`. Every entry lists the files changed and the behavi
 
 **Compatibility:** valid bodies of the existing routes are far below both limits (the largest is a product with 10 variants and 6 images). The error is the existing `validation_error` code with HTTP 422, so clients handle it with the same branch they already use.
 
-**Dependency status:** `zod` stays at 3.25.76. Zod 4.6.6 is the patched release; migrating is a separate change because Zod 4 changes error shape, and all 50 routes and the test suite would need re-review. This is recorded as residual risk.
+**Dependency status (updated 12 December 2026):** `zod` is upgraded to 4.6.7, the first fixed release, so the advisory no longer applies. No route or schema needed a code change; the type check and all 162 tests pass on Zod 4. `npm audit --omit=dev` in `web/` now reports `found 0 vulnerabilities`. The depth and node limits stay in place as defense in depth.
 
 ## 2. Health endpoint information disclosure
 
@@ -34,16 +34,17 @@ Branch: `security/hardening`. Every entry lists the files changed and the behavi
 
 **Before:** `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and `Strict-Transport-Security` were set. There was no CSP.
 
-**After:** every response carries two CSP headers:
+**After (updated 12 December 2026):** the middleware in `web/src/middleware.ts` generates a per-request nonce, sets it on the `x-nonce` request header so Next.js stamps its framework scripts, and sends one enforced `Content-Security-Policy` header:
 
-- `Content-Security-Policy` (enforced, narrow): `object-src 'none'; base-uri 'self'; form-action 'self'` and `frame-ancestors 'self'` on real deployments.
-- `Content-Security-Policy-Report-Only` (full): `default-src 'self'`, `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com`, `style-src 'self' 'unsafe-inline'`, `img-src 'self' data: blob: https:`, `font-src 'self' data:`, `connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com`, `frame-src https://api.razorpay.com https://checkout.razorpay.com`, plus `worker-src`, `manifest-src` and `media-src`.
+`default-src 'self'; script-src 'self' 'nonce-…' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'`, plus `frame-ancestors 'self'` on real deployments.
+
+The three JSON-LD blocks (product page, FAQ page, experience landing) carry the same nonce. The old Report-Only header and the build-time CSP function in `web/next.config.ts` are removed, so only one policy exists. `web/next.config.ts` now sets only the non-CSP security headers.
 
 The preview host is served inside another origin's iframe, so `frame-ancestors` and `X-Frame-Options` are omitted when `PREVIEW_HOST` is set — the same rule the existing frame header used.
 
-**Rationale:** the enforced half is safe on every page because it contains no fetch, script or style directive. The script directive is Report-Only until a real checkout run shows what Razorpay needs. `unsafe-inline` in the report-only `script-src` reflects Next.js's inline bootstrap; the next step replaces it with a nonce.
+**Rationale:** an enforced nonce policy blocks an injected inline script, while `'self'` and the Razorpay host keep the checkout working. `checkout.razorpay.com` stays in `script-src`, `frame-src` and `connect-src`.
 
-**Compatibility:** Report-Only breaks nothing. The enforced directives do not affect Next.js, the fonts or Razorpay.
+**Compatibility:** checked on the built app — every inline and framework script carries the header nonce, the product page and shop page load, and the Razorpay script source is allowed. A real payment still needs a live-key rehearsal (WP-2).
 
 ## 4. Regression tests
 
@@ -81,7 +82,35 @@ New tests, all against a real MongoDB replica set and the real route handlers:
 
 **Residual risk:** a staff member who loses both the phone and the recovery codes needs another Super Admin to remove and re-create the account. Record this in the runbook.
 
-## 5. Documentation
+## 6. Sliding-window rate limiting (SEC-8, EW-R16)
+
+**Files:** `web/src/lib/rate-limit.ts`
+
+**Before:** a fixed window reset the counter at a boundary, so a client could send a full burst just before and just after the reset.
+
+**After:** each key keeps a list of request timestamps. One atomic pipeline update appends the current time and drops hits older than the window, then the count and the retry time are read from the result. The list is capped at 500 entries. `pruneRateLimits` deletes keys whose newest hit is older than a day.
+
+**Per-account lockout:** sign-in already limits each email to 10 attempts per 15 minutes as well as 30 per IP, and returns 429 with a retry time. With a sliding window that limit now also covers a burst across a window boundary, so the account lockout behaves as intended.
+
+**Compatibility:** the function signature and result shape are unchanged, so every caller keeps working. The security rate-limit test passes.
+
+## 7. Security event logging (SEC-9)
+
+**Files:** `web/src/lib/services/login.ts`, `web/src/lib/services/totp.ts`
+
+**Before:** the audit log recorded successful staff sign-in, second-factor lockout, role changes and refund decisions, but a failed password or a single wrong second-factor code left no trace.
+
+**After:** every failed sign-in writes `auth.login_failed` with the email, the client IP and a reason (unknown email, wrong password, rate limited). Every wrong second-factor code writes `auth.second_factor_failed` with the attempt number. The existing `auth.second_factor_locked`, `auth.admin_login`, `authz.denied`, role-change and refund audit rows continue. API errors already carry an `x-request-id` from the middleware and are logged with it.
+
+**Note:** the audit write is best-effort and never replaces the response the caller sees, so a log failure cannot leak that an account exists or turn a 401 into a 500.
+
+## 8. Secret handling and rotation (SEC-10)
+
+**Files:** `SECURITY_DEPLOYMENT_CHECKLIST.md`
+
+**After:** the checklist now lists every production secret, states that values live only in the hosting secret manager, and gives a rotation procedure for the Razorpay keys and webhook secret, the email key, `CRON_SECRET` and `MONGODB_URI`, including the redeploy and verification steps and the rule that Preview and Production must not share secrets.
+
+## 9. Documentation
 
 - `SECURITY_AUDIT.md`, `SECURITY_FIXES.md`, `SECURITY_TEST_RESULTS.md`, `SECURITY_DEPLOYMENT_CHECKLIST.md` added.
 - `SECURITY_FINDINGS.md` points to the new audit and no longer describes the earlier storage layer.

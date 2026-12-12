@@ -3,6 +3,9 @@
 Run on 10 December 2026 in the project workspace (`web/`) on branch `security/hardening`,
 Node from `npm ci` against `web/package-lock.json`.
 
+> **Latest run: 12 December 2026.** Sections 1 to 8 record the earlier run and stay as
+> history. The current results are in section 9.
+
 ## 1. Summary
 
 | Check | Command | Result |
@@ -122,9 +125,35 @@ None.
 | MongoDB Atlas network access and least-privilege user | No access to the Atlas console |
 | COVID/OS-level dependency scanning beyond `npm audit` | No other scanner installed |
 
-## 8. Remaining risks
+## 8. Remaining risks (10 December run)
 
-1. `zod` 3.25.76 is flagged by scanners until the Zod 4 migration is done.
-2. `script-src` is Report-Only; an inline-script injection would still run.
+1. `zod` 3.25.76 is flagged by scanners until the Zod 4 migration is done. *(Closed — see section 9.)*
+2. `script-src` is Report-Only; an inline-script injection would still run. *(Closed — see section 9.)*
 3. The live payment path remains unexercised with real credentials.
 4. Rate limiting is per IP/account and depends on `TRUSTED_PROXY` being set correctly.
+
+## 9. Hardening follow-up — 12 December 2026
+
+Branch `security/hardening`, workspace `web/`, MongoDB memory replica set for the suite.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript | `npm run typecheck` | Pass (exit 0), Zod 4.6.7 |
+| Unit and integration tests | `npm test` | Pass — 17 files, 162 tests |
+| Production build | `npm run build` | Pass (exit 0) |
+| Web dependency audit | `npm audit --omit=dev` | `found 0 vulnerabilities` |
+| Mobile dependency audit | `npm audit --omit=dev` | 27 findings (1 critical, 6 high), all transitive; `npm audit fix` blocked by Expo peer pins |
+
+What changed since the earlier run:
+
+- **Zod 4.6.7** replaces 3.25.76. The depth and node limits in `readJson` stay.
+- **Enforced CSP with a nonce** in `web/src/middleware.ts`; the Report-Only header is gone and
+  the three JSON-LD blocks carry the nonce.
+- **Sliding-window rate limiting** replaces the fixed window, so a burst across a window
+  boundary is counted once. The sign-in rate-limit test still returns 429.
+- **Failed sign-in and wrong second-factor codes** now write `auth.login_failed` and
+  `auth.second_factor_failed` audit rows.
+- **Secrets rotation** procedure added to `SECURITY_DEPLOYMENT_CHECKLIST.md`.
+
+Still unverified: live Razorpay capture, live email delivery, staff recovery, the mobile build
+and the deployed headers. The mobile audit fix needs `expo install --fix` plus a device test.

@@ -52,9 +52,12 @@ Checks:
 Run these read-only checks against the deployed URL:
 
 - [ ] `GET /api/v1/health` returns HTTP 200 and exactly `{"status":"ok"}`.
-- [ ] Response headers include the enforced CSP, the Report-Only CSP, `X-Content-Type-Options`,
+- [ ] Response headers include the single enforced `Content-Security-Policy` with a
+      `script-src` nonce (no `Content-Security-Policy-Report-Only`), `X-Content-Type-Options`,
       `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` and
       `X-Frame-Options: SAMEORIGIN` (no `PREVIEW_HOST` on production).
+- [ ] The nonce in the CSP header matches the `nonce` on the inline and framework scripts, and
+      the product, FAQ and experience JSON-LD blocks load without a CSP violation.
 - [ ] `GET /api/v1/admin/diagnostics` returns 401 without a session.
 - [ ] Sign in as each staff role and confirm the areas the matrix withholds are refused
       (403), not hidden only in the UI.
@@ -65,19 +68,41 @@ Run these read-only checks against the deployed URL:
 - [ ] Open the browser console on the storefront, shop and checkout pages and collect any
       `Content-Security-Policy-Report-Only` violation messages.
 
-## 5. CSP follow-up (required before enforcing `script-src`)
+## 5. CSP: current state and follow-up
 
-1. Collect Report-Only violations from the storefront, product, cart, checkout and admin pages.
-2. Resolve legitimate sources; add them to `connect-src`, `frame-src` or `img-src` as needed.
-3. Add a middleware that generates a per-request nonce, puts it in `Content-Security-Policy`,
-   and passes it to the two JSON-LD `<script>` tags in `app/products/[slug]/page.tsx` and
-   `app/faq/page.tsx`.
-4. Replace `'unsafe-inline'` in `script-src` with the nonce and `'strict-dynamic'`.
-5. Rehearse one Razorpay checkout with test keys.
-6. Only then move the policy from `Content-Security-Policy-Report-Only` to
-   `Content-Security-Policy`.
+`script-src` is enforced with a per-request nonce (SEC-3 is closed). `web/src/middleware.ts` is
+the single source of the policy, and the JSON-LD blocks on the product, FAQ and experience
+pages carry the nonce.
 
-## 6. Rollback procedure
+Before a live launch:
+
+1. Rehearse one Razorpay checkout with test keys and watch the browser console for CSP reports.
+2. Confirm no `Content-Security-Policy-Report-Only` header is present; a second, weaker policy
+   must not shadow the enforced one.
+3. If Razorpay adds a host, add it to `script-src`, `frame-src` and `connect-src` together.
+
+## 6. Secret rotation
+
+Every production secret lives only in the hosting secret manager. Never put a value in this
+file, a commit, a log or a chat. Preview and Production must use different values for
+`MONGODB_URI`, the Razorpay keys and the email key.
+
+| Secret | When to rotate | Steps |
+| --- | --- | --- |
+| `RAZORPAY_KEY_SECRET` | Suspected leak, staff departure, or every 90 days | Create a new key pair in the Razorpay dashboard, set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in Vercel, redeploy, then disable the old key |
+| `RAZORPAY_WEBHOOK_SECRET` | Same events | Create a new webhook secret, update the webhook in Razorpay, set the value in Vercel, redeploy, then replay one signed test event |
+| Email provider key (`RESEND_API_KEY`, `BREVO_API_KEY` or `MAILERSEND_API_KEY`) | Leak, or when the provider prompts | Create a new key in the provider, set it in Vercel, redeploy, revoke the old key, send one sign-up code |
+| `CRON_SECRET` | Leak or staff departure | Generate a new random value, set it in Vercel and in the cron caller, redeploy, call the job with the new secret |
+| `MONGODB_URI` | Leak, staff departure, or database user change | Create a database user with the same least-privilege roles, set the new URI in Vercel, redeploy, check `/api/v1/health`, then remove the old user |
+| `DEMO_*_PASSWORD` | Never set in Production | Remove the variable if it appears; it only creates local demo accounts |
+
+Rules:
+
+- Rotate one secret at a time, redeploy, and verify before the next.
+- After any rotation, sign out staff and review the audit log for unexpected sign-ins.
+- Record the date and the reason in `KNOWN_ISSUES.md`, never the value.
+
+## 7. Rollback procedure
 
 1. Vercel → Deployments → select the last known-good deployment → **Promote to Production**.
    This restores the previous build and headers without a code change.
@@ -86,11 +111,13 @@ Run these read-only checks against the deployed URL:
    are additive and safe for the older build.
 4. Record the incident and the failed deployment id in `KNOWN_ISSUES.md`.
 
-## 7. Known limitations at this revision
+## 8. Known limitations at this revision
 
-- `zod` 3.25.76 is flagged by `npm audit` (see `SECURITY_AUDIT.md` F-1). The upgrade to
-  Zod 4 is a separate, breaking change.
-- `script-src` is Report-Only. The enforced CSP is limited to `object-src`, `base-uri`,
-  `form-action` and `frame-ancestors`.
+- The mobile project reports 27 transitive advisories (1 critical, 6 high), mostly in build
+  tooling such as `tar`. `npm audit fix` is blocked by Expo peer pins; the fix needs
+  `expo install --fix` and a device build test before the app ships. No mobile dependency is
+  known to be reachable from app runtime code.
 - No automated end-to-end security test runs against the deployed site; the checks above are
   manual and read-only.
+- Live payments, email delivery, staff recovery and the mobile app still need a rehearsal with
+  real keys and devices.

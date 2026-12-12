@@ -303,6 +303,13 @@ async function openChallenge(db: Store, rawChallenge: string): Promise<{ id: str
 async function rejectCode(db: Store, id: string, row: any, user: any): Promise<never> {
   const attempts = (row.attempts ?? 0) + 1;
   await db.login_challenges.updateOne({ _id: id, consumed_at: null }, { $set: { attempts } } as any);
+  await recordAudit({
+    actor: { id: user._id, email: user.email },
+    action: "auth.second_factor_failed",
+    entityType: "user",
+    entityId: user._id,
+    summary: `Wrong second-factor code for ${user.email} (attempt ${attempts} of ${LOGIN_CHALLENGE_MAX_ATTEMPTS})`,
+  });
   if (attempts >= LOGIN_CHALLENGE_MAX_ATTEMPTS) {
     await recordAudit({
       actor: { id: user._id, email: user.email },

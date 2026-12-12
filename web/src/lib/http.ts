@@ -63,10 +63,9 @@ export function apiRoute<C>(handler: Handler<C>): Handler<C> {
 export const MAX_BODY_BYTES = 100 * 1024;
 /**
  * Nesting and node limits keep a schema parse bounded even when the JSON is
- * small enough to pass the byte check. Zod 3.25 accumulates one issue per array
- * element, so a request that reaches a schema with thousands of bad elements can
- * cost far more memory than its byte size suggests (GHSA-mrhx-c7xc-m3w5). These
- * limits reject that shape before any schema runs.
+ * small enough to pass the byte check. Zod 4.6.7 fixed the unbounded-issue
+ * advisory (GHSA-mrhx-c7xc-m3w5), but a schema can still do more work than the
+ * byte size suggests, so the limits stay as defense in depth.
  */
 export const MAX_JSON_DEPTH = 12;
 export const MAX_JSON_NODES = 5000;

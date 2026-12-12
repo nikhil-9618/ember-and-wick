@@ -5,6 +5,25 @@ import { checkRateLimit } from "../rate-limit";
 import { createSession, touchCartForUser, type SessionUser } from "../auth";
 import { isStaffRole, type Role } from "../permissions";
 import { createAdminEnrolmentChallenge, createLoginChallenge } from "./totp";
+import { recordAudit } from "./audit";
+
+/**
+ * Every failed sign-in is an accountability event (SEC-9). The audit write must
+ * never replace the generic 401 the caller sees, so a failing log is swallowed.
+ */
+async function auditLoginFailure(email: string, ip: string, reason: string): Promise<void> {
+  try {
+    await recordAudit({
+      actor: { id: "anonymous", email },
+      action: "auth.login_failed",
+      entityType: "user",
+      summary: `Failed sign-in for ${email}: ${reason}`,
+      detail: { ip, reason },
+    });
+  } catch {
+    // Logging is best-effort; the request is already being refused.
+  }
+}
 
 interface LoginRow {
   _id: string;
@@ -51,6 +70,7 @@ export async function loginWithPassword(input: {
   const ipLimit = await checkRateLimit(db, `login:ip:${input.ip}`, 30, 15 * 60);
   const accountLimit = await checkRateLimit(db, `login:email:${input.email}`, 10, 15 * 60);
   if (!ipLimit.allowed || !accountLimit.allowed) {
+    await auditLoginFailure(input.email, input.ip, "rate limited");
     throw rateLimited("Too many sign-in attempts. Please wait a few minutes and try again.");
   }
 
@@ -58,11 +78,15 @@ export async function loginWithPassword(input: {
 
   if (!row) {
     await fakeVerify();
+    await auditLoginFailure(input.email, input.ip, "unknown email");
     throw unauthenticated("Email or password is incorrect.");
   }
 
   const valid = await verifyPassword(input.password, row.password_hash);
-  if (!valid) throw unauthenticated("Email or password is incorrect.");
+  if (!valid) {
+    await auditLoginFailure(input.email, input.ip, "wrong password");
+    throw unauthenticated("Email or password is incorrect.");
+  }
 
   // Rehash legacy or weaker hashes on a successful login (SEC-5).
   if (passwordNeedsRehash(row.password_hash)) {

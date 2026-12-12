@@ -219,7 +219,8 @@ describe("request body limits", () => {
   it("rejects an oversized array instead of letting Zod build one issue per element", async () => {
     const arraySchema = z.object({ items: z.array(z.object({ id: z.number() })).max(10) });
     // Each entry is two JSON nodes, so 3,000 entries pass the 100 KB byte cap
-    // but exceed the 5,000-node budget.
+    // but exceed the 5,000-node budget. Zod 4.6.7 is installed; this limit
+    // stays as defense in depth.
     const items = Array.from({ length: 3000 }, (_, index) => ({ id: `not-a-number-${index}` }));
     await expect(readJson(jsonRequest("/x", JSON.stringify({ items })), arraySchema)).rejects.toThrow(
       /too complex/i,
