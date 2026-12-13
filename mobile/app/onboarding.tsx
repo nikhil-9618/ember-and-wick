@@ -75,16 +75,16 @@ export default function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.ink, justifyContent: "flex-end" },
+  container: { flex: 1, backgroundColor: colors.ivory, justifyContent: "flex-end" },
   overlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(27,25,23,0.5)" },
   content: { padding: spacing.xl },
-  title: { color: colors.ivory, fontSize: 32, lineHeight: 36 },
-  body: { color: colors.ivory, opacity: 0.85, marginTop: spacing.md, fontSize: 15, lineHeight: 22 },
+  title: { color: colors.ink, fontSize: 32, lineHeight: 36 },
+  body: { color: colors.ink, opacity: 0.85, marginTop: spacing.md, fontSize: 15, lineHeight: 22 },
   dots: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
   dot: { width: 24, height: 2, backgroundColor: "rgba(250,247,242,0.35)" },
-  dotActive: { backgroundColor: colors.ivory },
-  button: { marginTop: spacing.xl, backgroundColor: colors.ivory, minHeight: 50, alignItems: "center", justifyContent: "center" },
-  buttonLabel: { color: colors.ink, fontSize: 14 },
+  dotActive: { backgroundColor: colors.ink },
+  button: { marginTop: spacing.xl, backgroundColor: colors.ink, minHeight: 50, alignItems: "center", justifyContent: "center" },
+  buttonLabel: { color: colors.ivory, fontSize: 14 },
   skip: { marginTop: spacing.md, minHeight: 44, alignItems: "center", justifyContent: "center" },
-  skipLabel: { color: colors.ivory, opacity: 0.8, fontSize: 13 },
+  skipLabel: { color: colors.ink, opacity: 0.8, fontSize: 13 },
 });

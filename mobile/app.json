@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "scheme": "emberwick",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "icon": "./assets/icon.png",
     "assetBundlePatterns": ["**/*"],
     "ios": {
@@ -21,7 +21,7 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#faf7f2"
+        "backgroundColor": "#0f0c0a"
       },
       "permissions": ["POST_NOTIFICATIONS", "INTERNET"],
       "intentFilters": [
@@ -41,7 +41,7 @@
       "expo-router",
       "expo-secure-store",
       ["expo-notifications", { "color": "#a45c2b" }],
-      ["expo-splash-screen", { "backgroundColor": "#faf7f2", "image": "./assets/splash.png", "resizeMode": "contain" }]
+      ["expo-splash-screen", { "backgroundColor": "#0f0c0a", "image": "./assets/splash.png", "resizeMode": "contain" }]
     ],
     "extra": {
       "eas": { "projectId": "" }

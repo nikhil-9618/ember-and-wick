@@ -80,16 +80,16 @@ export default function CartScreen() {
                   accessibilityLabel={`Decrease ${item.productName} quantity`}
                   style={styles.qtyButton}
                 >
-                  <Text>−</Text>
+                  <Text style={{ color: colors.ink }}>−</Text>
                 </Pressable>
-                <Text style={{ minWidth: 24, textAlign: "center" }}>{item.quantity}</Text>
+                <Text style={{ minWidth: 24, textAlign: "center", color: colors.ink }}>{item.quantity}</Text>
                 <Pressable
                   onPress={() => update(item.variantId, item.quantity + 1)}
                   disabled={busyVariant === item.variantId || item.quantity >= item.stock}
                   accessibilityLabel={`Increase ${item.productName} quantity`}
                   style={styles.qtyButton}
                 >
-                  <Text>+</Text>
+                  <Text style={{ color: colors.ink }}>+</Text>
                 </Pressable>
                 <Pressable onPress={() => update(item.variantId, 0)} accessibilityLabel="Remove item" style={{ marginLeft: spacing.md }}>
                   <Text style={styles.remove}>Remove</Text>
@@ -106,11 +106,11 @@ export default function CartScreen() {
 
         <View style={styles.summaryRow}>
           <Muted>Subtotal</Muted>
-          <Text>{money(cart.subtotal)}</Text>
+          <Text style={{ color: colors.ink }}>{money(cart.subtotal)}</Text>
         </View>
         <View style={styles.summaryRow}>
           <Muted>Shipping</Muted>
-          <Text>{cart.totals.shippingFee === 0 ? "Free" : money(cart.totals.shippingFee)}</Text>
+          <Text style={{ color: colors.ink }}>{cart.totals.shippingFee === 0 ? "Free" : money(cart.totals.shippingFee)}</Text>
         </View>
         <View style={[styles.summaryRow, { marginTop: spacing.sm }]}>
           <Text style={typeScale.title}>Total</Text>

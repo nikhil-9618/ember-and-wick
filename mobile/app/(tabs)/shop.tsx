@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   searchButton: { minHeight: 46, paddingHorizontal: spacing.md, justifyContent: "center", borderWidth: 1, borderColor: colors.ink },
-  searchButtonLabel: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
+  searchButtonLabel: { fontSize: 12, letterSpacing: 1, textTransform: "uppercase", color: colors.ink },
   chip: { borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.md, minHeight: 36, justifyContent: "center" },
   chipActive: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipLabel: { fontSize: 13, color: colors.ink },
@@ -204,5 +204,5 @@ const styles = StyleSheet.create({
   sortLabel: { fontSize: 12, color: colors.inkSoft },
   sortLabelActive: { color: colors.ink, textDecorationLine: "underline" },
   loadMore: { minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line },
-  loadMoreLabel: { fontSize: 13, textTransform: "uppercase", letterSpacing: 1 },
+  loadMoreLabel: { fontSize: 13, textTransform: "uppercase", letterSpacing: 1, color: colors.ink },
 });

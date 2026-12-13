@@ -196,7 +196,7 @@ export default function ProductScreen() {
           state.data?.reviews.map((review) => (
             <View key={review.id} style={{ marginTop: spacing.md }}>
               <Text style={{ color: colors.clay }}>{"★".repeat(review.rating)}</Text>
-              {review.title ? <Text style={{ marginTop: 2 }}>{review.title}</Text> : null}
+              {review.title ? <Text style={{ marginTop: 2, color: colors.ink }}>{review.title}</Text> : null}
               <Muted style={{ marginTop: 2 }}>{review.body}</Muted>
               <Muted>
                 {review.author} · {new Date(review.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   qtyRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
   stepper: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.line },
   stepperButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  stepperLabel: { fontSize: 18 },
-  stepperValue: { minWidth: 28, textAlign: "center" },
+  stepperLabel: { fontSize: 18, color: colors.ink },
+  stepperValue: { minWidth: 28, textAlign: "center", color: colors.ink },
   specs: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
 });

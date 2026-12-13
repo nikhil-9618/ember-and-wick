@@ -1,15 +1,22 @@
+// The app uses the same dark, minimal palette as the website:
+// near-black grounds, warm ivory text, clay and sage accents.
 export const colors = {
-  ivory: "#faf7f2",
-  sand: "#f1e8da",
-  sandDeep: "#e4d6c2",
-  ink: "#1b1917",
-  inkSoft: "#554d44",
-  clay: "#a45c2b",
-  clayDark: "#82461c",
-  sage: "#6b7a62",
-  line: "#e6ddd0",
-  danger: "#8f2c1e",
-  white: "#ffffff",
+  /** Page background. */
+  ivory: "#0f0c0a",
+  /** Raised surface, for image wells and placeholders. */
+  sand: "#1b1613",
+  sandDeep: "#2a221d",
+  /** Body text and the fill of primary buttons. */
+  ink: "#f4efe6",
+  /** Secondary text. */
+  inkSoft: "#b7aa9b",
+  clay: "#d99055",
+  clayDark: "#e8b48f",
+  sage: "#a8b99b",
+  line: "#332a24",
+  danger: "#f09072",
+  /** Text field background. */
+  white: "#171310",
 };
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 };

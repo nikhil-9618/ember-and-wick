@@ -115,7 +115,7 @@ export function Badge({ label, tone = "neutral" }: { label: string; tone?: "neut
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
-    <View style={styles.empty}>
+    <View style={[{ flex: 1, backgroundColor: colors.ivory }, styles.empty]}>
       <Text style={typeScale.title}>{title}</Text>
       <Text style={[typeScale.small, { marginTop: spacing.sm, textAlign: "center" }]}>{body}</Text>
       {action ? <View style={{ marginTop: spacing.lg }}>{action}</View> : null}
@@ -125,7 +125,7 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
 
 export function Loading({ label = "Loading" }: { label?: string }) {
   return (
-    <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel={label}>
+    <View style={[{ flex: 1, backgroundColor: colors.ivory }, styles.loading]} accessibilityRole="progressbar" accessibilityLabel={label}>
       <ActivityIndicator color={colors.clay} />
       <Text style={[typeScale.small, { marginTop: spacing.sm }]}>{label}…</Text>
     </View>
@@ -134,7 +134,7 @@ export function Loading({ label = "Loading" }: { label?: string }) {
 
 export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <View style={styles.errorBox} accessibilityRole="alert">
+    <View style={[{ backgroundColor: colors.ivory }, styles.errorBox]} accessibilityRole="alert">
       <Text style={[typeScale.body, { color: colors.danger }]}>{message}</Text>
       {onRetry ? (
         <Pressable onPress={onRetry} accessibilityRole="button" style={{ marginTop: spacing.sm }}>
@@ -180,8 +180,8 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 12, marginTop: 4 },
   badge: { backgroundColor: colors.ink, paddingHorizontal: 8, paddingVertical: 3, alignSelf: "flex-start" },
   badgeLabel: { color: colors.ivory, fontSize: 10, letterSpacing: 1, textTransform: "uppercase" },
-  empty: { padding: spacing.xl, alignItems: "center" },
-  loading: { paddingVertical: spacing.xxl, alignItems: "center" },
-  errorBox: { borderWidth: 1, borderColor: colors.danger, padding: spacing.md, margin: spacing.md },
+  empty: { flex: 1, padding: spacing.xl, alignItems: "center", justifyContent: "center" },
+  loading: { flex: 1, paddingVertical: spacing.xxl, alignItems: "center", justifyContent: "center" },
+  errorBox: { flexGrow: 0, borderWidth: 1, borderColor: colors.danger, padding: spacing.md, margin: spacing.md },
   retry: { color: colors.clay, textDecorationLine: "underline", fontSize: 13 },
 });

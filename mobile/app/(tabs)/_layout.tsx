@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import { colors } from "@/theme";
 
 function TabIcon({ label, focused }: { label: string; focused: boolean }) {
@@ -16,7 +16,9 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.inkSoft,
         tabBarLabelStyle: { fontSize: 11 },
+        sceneStyle: { backgroundColor: colors.ivory },
       }}
+      screenLayout={({ children }) => <View style={{ flex: 1, backgroundColor: colors.ivory }}>{children}</View>}
     >
       <Tabs.Screen
         name="index"

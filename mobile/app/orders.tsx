@@ -60,7 +60,7 @@ export default function OrdersScreen() {
             </Muted>
             <Text style={[typeScale.small, { color: colors.sage }]}>{item.statusLabel}</Text>
           </View>
-          <Text>{money(item.total)}</Text>
+          <Text style={{ color: colors.ink }}>{money(item.total)}</Text>
         </Pressable>
       )}
     />

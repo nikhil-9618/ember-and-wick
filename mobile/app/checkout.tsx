@@ -157,7 +157,7 @@ export default function CheckoutScreen() {
                     padding: spacing.md,
                   }}
                 >
-                  <Text style={{ fontSize: 14 }}>
+                  <Text style={{ fontSize: 14, color: colors.ink }}>
                     {address.fullName}
                     {address.isDefault ? "  · default" : ""}
                   </Text>
@@ -174,7 +174,7 @@ export default function CheckoutScreen() {
               accessibilityRole="button"
               style={{ minHeight: 44, justifyContent: "center" }}
             >
-              <Text style={{ fontSize: 13, textDecorationLine: "underline" }}>Use a new address</Text>
+              <Text style={{ fontSize: 13, textDecorationLine: "underline", color: colors.ink }}>Use a new address</Text>
             </Pressable>
           </View>
         ) : null}
@@ -199,11 +199,11 @@ export default function CheckoutScreen() {
         <Eyebrow>Summary</Eyebrow>
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: spacing.sm }}>
           <Muted>Subtotal</Muted>
-          <Text>{money(cart.totals.subtotal)}</Text>
+          <Text style={{ color: colors.ink }}>{money(cart.totals.subtotal)}</Text>
         </View>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <Muted>Shipping</Muted>
-          <Text>{cart.totals.shippingFee === 0 ? "Free" : money(cart.totals.shippingFee)}</Text>
+          <Text style={{ color: colors.ink }}>{cart.totals.shippingFee === 0 ? "Free" : money(cart.totals.shippingFee)}</Text>
         </View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: spacing.sm }}>
           <Text style={typeScale.title}>Total</Text>

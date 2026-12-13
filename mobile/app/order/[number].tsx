@@ -130,7 +130,7 @@ export default function OrderScreen({ }: object) {
       {order.trackingNumber ? (
         <View style={{ marginTop: spacing.lg, borderWidth: 1, borderColor: colors.line, padding: spacing.md }}>
           <Eyebrow>Tracking</Eyebrow>
-          <Text style={{ marginTop: 4 }}>
+          <Text style={{ marginTop: 4, color: colors.ink }}>
             {order.carrier ? `${order.carrier} · ` : ""}
             {order.trackingNumber}
           </Text>
@@ -147,7 +147,7 @@ export default function OrderScreen({ }: object) {
               {item.variantName} · qty {item.quantity}
             </Muted>
           </View>
-          <Text>{money(item.lineTotal)}</Text>
+          <Text style={{ color: colors.ink }}>{money(item.lineTotal)}</Text>
         </View>
       ))}
 

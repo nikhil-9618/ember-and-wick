@@ -67,7 +67,7 @@ function AppShell() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <DeepLinkHandler />
       <AndroidBackHandler />
       <OfflineBanner />
