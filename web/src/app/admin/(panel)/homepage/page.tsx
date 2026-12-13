@@ -112,14 +112,15 @@ export default async function AdminHomepagePage({
 
       <section className="mt-10">
         <h2 className="text-lg">Preview</h2>
-        <div className="mt-3 bg-ink p-8 text-ivory">
-          <p className="text-[0.6875rem] uppercase tracking-[0.18em] text-ivory/70">{content.eyebrow}</p>
+        {/* The storefront hero is dark, so the preview uses its real colours. */}
+        <div className="mt-3 bg-[#0f0c0a] p-8 text-[#f4efe6]">
+          <p className="text-[0.6875rem] uppercase tracking-[0.18em] text-[#f4efe6]/70">{content.eyebrow}</p>
           <p className="mt-3 font-display text-3xl leading-tight">{content.headline}</p>
-          <p className="mt-3 max-w-xl text-sm text-ivory/80">{content.subheadline}</p>
+          <p className="mt-3 max-w-xl text-sm text-[#f4efe6]/80">{content.subheadline}</p>
           <div className="mt-5 flex flex-wrap gap-3 text-xs">
-            <span className="bg-ivory px-4 py-2 text-ink">{content.primaryLabel}</span>
+            <span className="bg-[#f4efe6] px-4 py-2 text-[#0f0c0a]">{content.primaryLabel}</span>
             {content.secondaryLabel ? (
-              <span className="border border-ivory/40 px-4 py-2">{content.secondaryLabel}</span>
+              <span className="border border-[#f4efe6]/40 px-4 py-2">{content.secondaryLabel}</span>
             ) : null}
           </div>
         </div>

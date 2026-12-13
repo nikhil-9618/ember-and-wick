@@ -119,6 +119,28 @@
 }
 
 /* ---------------------------------------------------------------------------
+   /admin — the back office, on the same dark palette as the storefront.
+
+   Every admin page uses the shared colour utilities, so re-declaring the
+   palette inside this scope turns all its surfaces, borders and labels dark.
+   Native controls (date pickers, scrollbars) follow colour-scheme.
+--------------------------------------------------------------------------- */
+.admin-dark {
+  color-scheme: dark;
+  --color-ivory: #0f0c0a;
+  --color-sand: #1b1613;
+  --color-sand-deep: #2a221d;
+  --color-ink: #f4efe6;
+  --color-ink-soft: #b7aa9b;
+  --color-clay: #d99055;
+  --color-clay-dark: #e8b48f;
+  --color-sage: #a8b99b;
+  --color-line: #332a24;
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+}
+
+/* ---------------------------------------------------------------------------
    /experience — a separate cinematic surface.
    The global site header and footer step aside on this route only.
 --------------------------------------------------------------------------- */

@@ -27,7 +27,7 @@ export default async function AdminLoginPage({
   if (staff) redirect(target);
 
   return (
-    <div className="min-h-[70vh] bg-ivory text-ink">
+    <div className="admin-dark min-h-[70vh] bg-ivory text-ink">
     <div className="shell flex min-h-[70vh] items-center justify-center py-16">
       <div className="w-full max-w-sm">
         <p className="eyebrow">Ember &amp; Wick</p>
