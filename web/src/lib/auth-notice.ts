@@ -7,12 +7,12 @@
  */
 const NOTICES = {
   cart: {
-    title: "Sign in to add to your cart",
-    body: "Your cart is saved to your account, so we need to know who you are. After you sign in, we will take you back to the product.",
+    title: "Your cart needs an account",
+    body: "Your cart is saved to your account, so we need to know who you are. Sign in or create an account, and we will take you back to the product.",
   },
   wishlist: {
-    title: "Sign in to save to your wishlist",
-    body: "Your wishlist is saved to your account. After you sign in, we will take you back to the product.",
+    title: "Your wishlist needs an account",
+    body: "Your wishlist is saved to your account. Sign in or create an account, and we will take you back to the product.",
   },
 } as const;
 
