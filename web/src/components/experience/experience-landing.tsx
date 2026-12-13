@@ -174,19 +174,19 @@ export async function ExperienceLanding() {
       <section className="relative h-[100svh] bg-[#0f0c0a]">
         <div className="absolute inset-0 overflow-hidden">
           <Image
-            src={products[0]?.images[0]?.url ?? "/images/products/amber.jpg"}
+            src="/images/atelier.jpg"
             alt=""
             fill
             priority
             sizes="100vw"
-            className="object-cover"
+            className="object-cover object-[center_35%] md:object-center"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0f0c0a]/85 via-[#0f0c0a]/40 to-[#0f0c0a] md:bg-gradient-to-r md:from-[#0f0c0a]/90 md:via-[#0f0c0a]/45 md:to-[#0f0c0a]/15" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0f0c0a]/90 via-[#0f0c0a]/30 to-[#0f0c0a]/90 md:bg-gradient-to-r md:from-[#0f0c0a]/90 md:via-[#0f0c0a]/45 md:to-[#0f0c0a]/15" />
         </div>
 
-        <div className="shell relative z-10 flex h-full w-full flex-col justify-start pt-16 md:grid md:grid-cols-[1.05fr_0.95fr] md:items-end md:pb-14 md:pt-24">
+        <div className="shell relative z-10 flex h-full w-full flex-col justify-start pt-20 md:grid md:grid-cols-[1.05fr_0.95fr] md:items-end md:pb-14 md:pt-24">
             <div className="max-w-2xl text-ivory">
-              <p className="xp-fade hidden text-[0.6875rem] uppercase tracking-[0.28em] text-sand/80 sm:block">
+              <p className="xp-fade text-[0.625rem] uppercase tracking-[0.28em] text-sand/80 sm:text-[0.6875rem]">
                 {eyebrow}
               </p>
               <h1 className="xp-headline font-display text-[clamp(1.9rem,8.6vw,2.5rem)] leading-[1] tracking-[-0.03em] sm:mt-6 sm:text-6xl lg:text-7xl">
@@ -224,7 +224,7 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Ingredients */}
-      <section id="ingredients" className="relative bg-ivory py-20 text-ink md:py-28">
+      <section id="ingredients" className="relative bg-ivory py-14 text-ink md:py-28">
         <div className="shell">
           <Reveal className="max-w-2xl">
             <p className="eyebrow">What is inside</p>
@@ -235,7 +235,7 @@ export async function ExperienceLanding() {
             </p>
           </Reveal>
 
-          <div className="mt-14 grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden border border-line bg-line md:mt-14 lg:grid-cols-4">
             {INGREDIENTS.map((ingredient, index) => (
               <Reveal key={ingredient.name} delay={index * 90} className="group bg-ivory">
                 <div className="relative aspect-[4/3] overflow-hidden">
@@ -243,21 +243,21 @@ export async function ExperienceLanding() {
                     src={ingredient.image}
                     alt={ingredient.alt}
                     fill
-                    sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                    sizes="(min-width: 1024px) 25vw, 50vw"
                     className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-ink/5 to-transparent" />
-                  <span className="absolute bottom-3 left-4 font-display text-2xl text-ivory/90">0{index + 1}</span>
+                  <span className="absolute bottom-2 left-3 font-display text-xl text-ivory/90 md:bottom-3 md:left-4 md:text-2xl">0{index + 1}</span>
                 </div>
-                <div className="p-5 md:p-6">
-                  <h3 className="text-xl">{ingredient.name}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">{ingredient.note}</p>
+                <div className="p-4 md:p-6">
+                  <h3 className="text-lg md:text-xl">{ingredient.name}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-ink-soft md:text-sm">{ingredient.note}</p>
                 </div>
               </Reveal>
             ))}
           </div>
 
-          <Reveal className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-2 text-[0.6875rem] uppercase tracking-[0.16em] text-ink-soft">
+          <Reveal className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[0.625rem] uppercase tracking-[0.16em] text-ink-soft md:mt-10 md:gap-x-8 md:text-[0.6875rem]">
             <span>100% beeswax &amp; soy</span>
             <span>FSC wooden wicks</span>
             <span>Essential-oil blends</span>
@@ -268,7 +268,7 @@ export async function ExperienceLanding() {
 
       {/* Mood discovery from the live catalogue */}
       {moods.length > 0 ? (
-        <section className="bg-sand/50 py-20 text-ink md:py-28">
+        <section className="bg-sand py-14 text-ink md:py-28">
           <div className="shell">
             <Reveal className="flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-xl">
@@ -281,7 +281,7 @@ export async function ExperienceLanding() {
               </Link>
             </Reveal>
 
-            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-10 grid grid-cols-2 gap-3 md:mt-12 md:gap-5 lg:grid-cols-4">
               {moods.map((mood, index) => (
                 <Reveal key={mood.id} delay={index * 80}>
                   <Link
@@ -300,12 +300,12 @@ export async function ExperienceLanding() {
                       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,#e8d6bd,#c8ab88)]" />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/15 to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 p-5 text-ivory">
-                      <h3 className="text-2xl leading-tight">{mood.name}</h3>
-                      <p className="mt-1 text-xs text-ivory/70">
+                    <div className="absolute inset-x-0 bottom-0 p-4 text-ivory md:p-5">
+                      <h3 className="text-lg leading-tight md:text-2xl">{mood.name}</h3>
+                      <p className="mt-1 text-[0.6875rem] text-ivory/70 md:text-xs">
                         {mood.productCount} {mood.productCount === 1 ? "candle" : "candles"}
                       </p>
-                      <span className="mt-4 inline-flex items-center gap-1.5 text-[0.625rem] uppercase tracking-[0.18em] text-ivory/90">
+                      <span className="mt-3 inline-flex items-center gap-1.5 text-[0.5625rem] uppercase tracking-[0.18em] text-ivory/90 md:mt-4 md:text-[0.625rem]">
                         Discover <Icon name="arrow-right" size={13} />
                       </span>
                     </div>
@@ -318,7 +318,7 @@ export async function ExperienceLanding() {
       ) : null}
 
       {/* Product showcase from the live catalogue */}
-      <section className="bg-ivory py-20 text-ink md:py-28">
+      <section className="bg-ivory py-14 text-ink md:py-28">
         <div className="shell">
           <Reveal className="max-w-2xl">
             <p className="eyebrow">The signature pours</p>
@@ -334,7 +334,7 @@ export async function ExperienceLanding() {
               The catalogue is being restocked. Please check back shortly.
             </p>
           ) : (
-            <div className="mt-12 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 md:mt-12 md:gap-y-14 lg:grid-cols-3">
               {products.map((product, index) => {
                 const variant = firstAvailableVariant(product);
                 const soldOut = !variant || variant.stock === 0;
@@ -402,7 +402,7 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Brand story */}
-      <section id="story" className="relative overflow-hidden bg-[#141110] py-20 text-ivory md:py-28">
+      <section id="story" className="relative overflow-hidden bg-[#141110] py-14 text-ivory md:py-28">
         <div className="shell grid gap-12 lg:grid-cols-[1fr_1.05fr] lg:items-center">
           <Reveal className="relative aspect-[4/5] overflow-hidden">
             <Image
@@ -447,7 +447,7 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Gifting */}
-      <section className="bg-sand/40 py-20 text-ink md:py-24">
+      <section className="bg-sand py-14 text-ink md:py-24">
         <div className="shell grid gap-10 md:grid-cols-2 md:items-center">
           <Reveal>
             <p className="eyebrow">Gifting</p>
@@ -479,7 +479,7 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Customer trust: real reviews and real policies */}
-      <section className="bg-ivory py-20 text-ink md:py-24">
+      <section className="bg-ivory py-14 text-ink md:py-24">
         <div className="shell">
           <Reveal className="max-w-2xl">
             <p className="eyebrow">From our customers</p>
@@ -534,7 +534,7 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Final conversion */}
-      <section className="relative overflow-hidden bg-[#0f0c0a] py-24 text-ivory md:py-32">
+      <section className="relative overflow-hidden bg-[#0f0c0a] py-16 text-ivory md:py-32">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_120%,rgba(164,92,43,0.35),transparent_60%)]" />
         <div className="shell relative text-center">
           <Reveal>
