@@ -301,8 +301,8 @@ export async function ExperienceLanding() {
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/15 to-transparent" />
                     <div className="absolute inset-x-0 bottom-0 p-4 text-ivory md:p-5">
-                      <h3 className="text-lg leading-tight md:text-2xl">{mood.name}</h3>
-                      <p className="mt-1 text-[0.6875rem] text-ivory/70 md:text-xs">
+                      <h3 className="text-base leading-tight sm:text-lg md:text-2xl">{mood.name}</h3>
+                      <p className="mt-1.5 text-[0.6875rem] text-ivory/70 md:mt-1 md:text-xs">
                         {mood.productCount} {mood.productCount === 1 ? "candle" : "candles"}
                       </p>
                       <span className="mt-3 inline-flex items-center gap-1.5 text-[0.5625rem] uppercase tracking-[0.18em] text-ivory/90 md:mt-4 md:text-[0.625rem]">
