@@ -17,7 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Same dark palette as the storefront; .admin-dark re-declares the tokens.
     <div className="admin-dark min-h-dvh bg-ivory text-ink">
     <div className="shell py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+      <div className="admin-print-hide flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div>
           <p className="eyebrow">Studio admin</p>
           <p className="text-lg">Ember &amp; Wick</p>
@@ -33,7 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </div>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[13rem_1fr]">
-        <aside className="h-fit lg:sticky lg:top-24">
+        <aside className="admin-print-hide h-fit lg:sticky lg:top-24">
           <AdminNav role={user.role} />
         </aside>
         <div className="min-w-0">{children}</div>

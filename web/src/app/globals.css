@@ -140,6 +140,47 @@
   color: var(--color-ink);
 }
 
+/* Paper. A printer cannot show a dark surface, so every admin page goes back
+   to ink on white when it is printed — reports, order slips, invoice copies —
+   and the working chrome stays off the paper. */
+@media print {
+  .admin-dark {
+    color-scheme: light;
+    --color-ivory: #ffffff;
+    --color-sand: #f6f2eb;
+    --color-sand-deep: #eae2d5;
+    --color-ink: #111111;
+    --color-ink-soft: #454545;
+    --color-clay: #7a3f14;
+    --color-clay-dark: #5c2f0f;
+    --color-sage: #3f5236;
+    --color-line: #c9c2b6;
+    background-color: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .admin-dark input,
+  .admin-dark select,
+  .admin-dark textarea {
+    background-color: #ffffff !important;
+    color: #111111 !important;
+    border-color: #999999 !important;
+  }
+
+  .admin-print-hide {
+    display: none !important;
+  }
+
+  .admin-dark table {
+    width: 100%;
+  }
+
+  .admin-dark tr,
+  .admin-dark img {
+    break-inside: avoid;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    /experience — a separate cinematic surface.
    The global site header and footer step aside on this route only.
