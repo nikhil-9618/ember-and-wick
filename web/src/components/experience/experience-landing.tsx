@@ -224,20 +224,20 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Ingredients */}
-      <section id="ingredients" className="relative bg-ivory py-14 text-ink md:py-28">
+      <section id="ingredients" className="relative bg-[#141110] py-14 text-ivory md:py-28 [&_.eyebrow]:text-sand/60">
         <div className="shell">
           <Reveal className="max-w-2xl">
             <p className="eyebrow">What is inside</p>
             <h2 className="mt-4 text-4xl leading-[1.05] md:text-5xl">Four materials. Nothing borrowed.</h2>
-            <p className="mt-5 text-ink-soft">
+            <p className="mt-5 text-sand/65">
               No paraffin, no synthetic fragrance oils, no plastic in the shipping box. Every candle is built from
               the same short list.
             </p>
           </Reveal>
 
-          <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden border border-line bg-line md:mt-14 lg:grid-cols-4">
+          <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden border border-ivory/10 bg-ivory/10 md:mt-14 lg:grid-cols-4">
             {INGREDIENTS.map((ingredient, index) => (
-              <Reveal key={ingredient.name} delay={index * 90} className="group bg-ivory">
+              <Reveal key={ingredient.name} delay={index * 90} className="group bg-[#171312]">
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <Image
                     src={ingredient.image}
@@ -251,13 +251,13 @@ export async function ExperienceLanding() {
                 </div>
                 <div className="p-4 md:p-6">
                   <h3 className="text-lg md:text-xl">{ingredient.name}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-ink-soft md:text-sm">{ingredient.note}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-sand/60 md:text-sm">{ingredient.note}</p>
                 </div>
               </Reveal>
             ))}
           </div>
 
-          <Reveal className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[0.625rem] uppercase tracking-[0.16em] text-ink-soft md:mt-10 md:gap-x-8 md:text-[0.6875rem]">
+          <Reveal className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[0.625rem] uppercase tracking-[0.16em] text-sand/55 md:mt-10 md:gap-x-8 md:text-[0.6875rem]">
             <span>100% beeswax &amp; soy</span>
             <span>FSC wooden wicks</span>
             <span>Essential-oil blends</span>
@@ -268,13 +268,13 @@ export async function ExperienceLanding() {
 
       {/* Mood discovery from the live catalogue */}
       {moods.length > 0 ? (
-        <section className="bg-sand py-14 text-ink md:py-28">
+        <section className="bg-[#0f0c0a] py-14 text-ivory md:py-28 [&_.eyebrow]:text-sand/60">
           <div className="shell">
             <Reveal className="flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-xl">
                 <p className="eyebrow">The mood edit</p>
                 <h2 className="mt-4 text-4xl leading-[1.05] md:text-5xl">Find your evening.</h2>
-                <p className="mt-5 text-ink-soft">Start with how the room should feel. The collection follows.</p>
+                <p className="mt-5 text-sand/65">Start with how the room should feel. The collection follows.</p>
               </div>
               <Link href="/shop" className="text-sm text-clay underline-offset-4 hover:underline">
                 All candles →
@@ -286,7 +286,7 @@ export async function ExperienceLanding() {
                 <Reveal key={mood.id} delay={index * 80}>
                   <Link
                     href={`/shop?category=${encodeURIComponent(mood.slug)}`}
-                    className="group relative block aspect-[4/5] overflow-hidden bg-sand-deep"
+                    className="group relative block aspect-[4/5] overflow-hidden bg-[#241d18]"
                   >
                     {mood.imageUrl ? (
                       <Image
@@ -318,19 +318,19 @@ export async function ExperienceLanding() {
       ) : null}
 
       {/* Product showcase from the live catalogue */}
-      <section className="bg-ivory py-14 text-ink md:py-28">
+      <section className="bg-[#141110] py-14 text-ivory md:py-28 [&_.eyebrow]:text-sand/50">
         <div className="shell">
           <Reveal className="max-w-2xl">
             <p className="eyebrow">The signature pours</p>
             <h2 className="mt-4 text-4xl leading-[1.05] md:text-5xl">Made to be lived with.</h2>
-            <p className="mt-5 text-ink-soft">
+            <p className="mt-5 text-sand/65">
               Prices, sizes and stock below come from the live store. What you add here is the same cart you
               check out with.
             </p>
           </Reveal>
 
           {products.length === 0 ? (
-            <p className="mt-12 border border-line bg-sand/40 p-6 text-sm text-ink-soft">
+            <p className="mt-12 border border-ivory/10 bg-ivory/5 p-6 text-sm text-sand/60">
               The catalogue is being restocked. Please check back shortly.
             </p>
           ) : (
@@ -341,7 +341,7 @@ export async function ExperienceLanding() {
                 return (
                   <Reveal key={product.id} delay={index * 90} as="article" className="group">
                     <Link href={`/products/${product.slug}`} className="block">
-                      <div className="relative aspect-[4/5] overflow-hidden bg-sand">
+                      <div className="relative aspect-[4/5] overflow-hidden bg-[#241d18]">
                         {product.images[0] ? (
                           <Image
                             src={product.images[0].url}
@@ -373,12 +373,12 @@ export async function ExperienceLanding() {
                         <p className="mt-2 flex flex-wrap items-baseline gap-2 text-sm">
                           <span>{formatMoney(variant?.price ?? product.basePrice)}</span>
                           {variant && product.variants.length > 1 ? (
-                            <span className="text-xs text-ink-soft">
+                            <span className="text-xs text-sand/50">
                               {product.variants.length} sizes
                             </span>
                           ) : null}
                           {product.ratingCount > 0 ? (
-                            <span className="flex items-center gap-1 text-xs text-ink-soft">
+                            <span className="flex items-center gap-1 text-xs text-sand/50">
                               <Icon name="star" size={12} /> {product.ratingAvg.toFixed(1)} ({product.ratingCount})
                             </span>
                           ) : null}
@@ -447,20 +447,20 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Gifting */}
-      <section className="bg-sand py-14 text-ink md:py-24">
+      <section className="bg-[#0f0c0a] py-14 text-ivory md:py-24 [&_.eyebrow]:text-sand/60">
         <div className="shell grid gap-10 md:grid-cols-2 md:items-center">
           <Reveal>
             <p className="eyebrow">Gifting</p>
             <h2 className="mt-4 text-4xl leading-[1.05] md:text-5xl">Wrapped, ribboned, ready to give.</h2>
-            <p className="mt-5 max-w-lg text-ink-soft">
+            <p className="mt-5 max-w-lg text-sand/65">
               Every order ships in recycled kraft with a hand-stamped card. Add a note at checkout and we will
               write it for you. Delivery across India in {POLICIES.deliveryEstimate.replace(" across India", "")}.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/shop?category=gifting" className="bg-ink px-7 py-3.5 text-[0.6875rem] uppercase tracking-[0.18em] text-ivory transition-colors hover:bg-clay-dark">
+              <Link href="/shop?category=gifting" className="bg-ivory px-7 py-3.5 text-[0.6875rem] uppercase tracking-[0.18em] text-ink transition-colors hover:bg-sand">
                 Shop gifting
               </Link>
-              <Link href="/contact" className="border border-ink/25 px-7 py-3.5 text-[0.6875rem] uppercase tracking-[0.18em] transition-colors hover:border-ink">
+              <Link href="/contact" className="border border-ivory/30 px-7 py-3.5 text-[0.6875rem] uppercase tracking-[0.18em] transition-colors hover:border-ivory">
                 Ask about a gift
               </Link>
             </div>
@@ -479,22 +479,22 @@ export async function ExperienceLanding() {
       </section>
 
       {/* Customer trust: real reviews and real policies */}
-      <section className="bg-ivory py-14 text-ink md:py-24">
+      <section className="bg-[#141110] py-14 text-ivory md:py-24 [&_.eyebrow]:text-sand/60">
         <div className="shell">
           <Reveal className="max-w-2xl">
             <p className="eyebrow">From our customers</p>
             <h2 className="mt-4 text-4xl leading-[1.05] md:text-5xl">Words that came back to us.</h2>
-            <p className="mt-5 text-ink-soft">
+            <p className="mt-5 text-sand/65">
               Reviews from our customers, shown exactly as they wrote them. Verified purchases are marked.
             </p>
           </Reveal>
 
           {reviews.length === 0 ? (
-            <p className="mt-10 text-sm text-ink-soft">No reviews are published yet.</p>
+            <p className="mt-10 text-sm text-sand/60">No reviews are published yet.</p>
           ) : (
             <div className="mt-12 grid gap-6 md:grid-cols-3">
               {reviews.map((review, index) => (
-                <Reveal key={review.id} delay={index * 80} as="figure" className="flex h-full flex-col justify-between border border-line bg-sand/20 p-6">
+                <Reveal key={review.id} delay={index * 80} as="figure" className="flex h-full flex-col justify-between border border-ivory/12 bg-ivory/[0.04] p-6">
                   <div>
                     <div className="flex gap-0.5 text-clay" aria-label={`${review.rating} out of 5`}>
                       {Array.from({ length: review.rating }).map((_, star) => (
@@ -502,9 +502,9 @@ export async function ExperienceLanding() {
                       ))}
                     </div>
                     {review.title ? <p className="mt-4 font-display text-xl leading-snug">{review.title}</p> : null}
-                    <blockquote className="mt-3 text-sm leading-relaxed text-ink-soft">{review.body}</blockquote>
+                    <blockquote className="mt-3 text-sm leading-relaxed text-sand/65">{review.body}</blockquote>
                   </div>
-                  <figcaption className="mt-6 text-[0.625rem] uppercase tracking-[0.16em] text-ink-soft">
+                  <figcaption className="mt-6 text-[0.625rem] uppercase tracking-[0.16em] text-sand/50">
                     {review.author}
                   </figcaption>
                 </Reveal>
@@ -512,7 +512,7 @@ export async function ExperienceLanding() {
             </div>
           )}
 
-          <Reveal className="mt-12 grid gap-6 border-t border-line pt-8 text-sm text-ink-soft sm:grid-cols-2 lg:grid-cols-4">
+          <Reveal className="mt-12 grid gap-6 border-t border-ivory/12 pt-8 text-sm text-sand/60 sm:grid-cols-2 lg:grid-cols-4">
             <p className="flex items-start gap-2">
               <Icon name="truck" size={16} className="mt-0.5 shrink-0" />
               Dispatch in {POLICIES.dispatchDays}. {POLICIES.deliveryEstimate}.
@@ -527,7 +527,7 @@ export async function ExperienceLanding() {
             </p>
             <p className="flex items-start gap-2">
               <Icon name="mail" size={16} className="mt-0.5 shrink-0" />
-              <a href={`mailto:${BRAND.supportEmail}`} className="hover:text-ink">{BRAND.supportEmail}</a>
+              <a href={`mailto:${BRAND.supportEmail}`} className="hover:text-ivory">{BRAND.supportEmail}</a>
             </p>
           </Reveal>
         </div>

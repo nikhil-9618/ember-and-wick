@@ -49,7 +49,7 @@ export function QuickAdd({ variantId, productSlug, productName, soldOut }: Props
         onClick={add}
         disabled={soldOut || state === "adding"}
         aria-label={soldOut ? `${productName} is sold out` : `Add ${productName} to cart`}
-        className={`mt-4 inline-flex items-center gap-2 border border-ink/25 px-4 py-2.5 text-[0.6875rem] uppercase tracking-[0.16em] text-ink transition-colors hover:border-ink hover:bg-ink hover:text-ivory disabled:cursor-not-allowed disabled:border-line disabled:text-ink-soft disabled:hover:bg-transparent ${
+        className={`mt-4 inline-flex items-center gap-2 border border-ivory/30 px-4 py-2.5 text-[0.6875rem] uppercase tracking-[0.16em] text-ivory transition-colors hover:border-ivory hover:bg-ivory hover:text-ink disabled:cursor-not-allowed disabled:border-ivory/15 disabled:text-sand/40 disabled:hover:bg-transparent ${
           state === "added" ? "m-pop" : ""
         }`}
       >
