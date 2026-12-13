@@ -202,17 +202,17 @@ export async function ExperienceLanding() {
               <p className="xp-fade mt-4 max-w-md text-[0.8125rem] leading-relaxed text-sand/85 [animation-delay:900ms] md:mt-7 md:text-[0.9375rem]">
                 {subline}
               </p>
-              <div className="xp-fade mt-6 flex flex-wrap items-center gap-2.5 [animation-delay:1050ms] md:mt-9 md:gap-3">
+              <div className="xp-fade mt-6 flex flex-col gap-2.5 [animation-delay:1050ms] sm:flex-row sm:flex-wrap sm:items-center md:mt-9 md:gap-3">
                 <Link
                   href={primaryHref}
-                  className="inline-flex items-center gap-2 bg-ivory px-5 py-3 text-[0.625rem] font-medium uppercase tracking-[0.16em] text-ink transition-colors hover:bg-sand md:px-7 md:py-3.5 md:text-[0.6875rem] md:tracking-[0.18em]"
+                  className="inline-flex items-center justify-center gap-2 bg-ivory px-5 py-3 text-[0.625rem] font-medium uppercase tracking-[0.16em] text-ink transition-colors hover:bg-sand sm:justify-start md:px-7 md:py-3.5 md:text-[0.6875rem] md:tracking-[0.18em]"
                 >
                   {primaryLabel} <Icon name="arrow-right" size={15} />
                 </Link>
                 {secondaryLabel ? (
                   <Link
                     href={secondaryHref}
-                    className="inline-flex items-center gap-2 border border-ivory/35 px-5 py-3 text-[0.625rem] font-medium uppercase tracking-[0.16em] text-ivory transition-colors hover:border-ivory md:px-7 md:py-3.5 md:text-[0.6875rem] md:tracking-[0.18em]"
+                    className="inline-flex items-center justify-center gap-2 border border-ivory/35 px-5 py-3 text-[0.625rem] font-medium uppercase tracking-[0.16em] text-ivory transition-colors hover:border-ivory sm:justify-start md:px-7 md:py-3.5 md:text-[0.6875rem] md:tracking-[0.18em]"
                   >
                     {secondaryLabel}
                   </Link>
