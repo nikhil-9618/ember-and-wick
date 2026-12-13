@@ -37,7 +37,7 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
   async function addToCart() {
     if (!variant) return;
     if (!signedIn) {
-      router.push(`/login?next=/products/${window.location.pathname.split("/").pop() ?? ""}`);
+      router.push(`/login?next=/products/${window.location.pathname.split("/").pop() ?? ""}&reason=cart`);
       return;
     }
     setStatus("adding");
@@ -57,7 +57,7 @@ export function PurchasePanel({ productId, variants, compareAtPrice, signedIn, i
 
   async function toggleWishlist() {
     if (!signedIn) {
-      router.push("/login?next=/account/wishlist");
+      router.push("/login?next=/account/wishlist&reason=wishlist");
       return;
     }
     setWishlistBusy(true);

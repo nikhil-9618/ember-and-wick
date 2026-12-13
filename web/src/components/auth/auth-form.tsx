@@ -10,6 +10,8 @@ import { Icon } from "@/components/ui/icons";
 interface Props {
   mode: "login" | "register";
   next: string;
+  /** Why the visitor was sent here, e.g. "cart". Shown by the page, carried to the other mode. */
+  reason?: string;
 }
 
 interface SignupChallenge {
@@ -24,7 +26,7 @@ interface SignupChallenge {
  * Sign-up is two steps: details, then the six-digit code emailed to the address
  * being claimed. Only the code creates the session.
  */
-export function AuthForm({ mode, next }: Props) {
+export function AuthForm({ mode, next, reason }: Props) {
   const router = useRouter();
   const [step, setStep] = useState<"details" | "verify" | "second">("details");
   const [name, setName] = useState("");
@@ -46,6 +48,9 @@ export function AuthForm({ mode, next }: Props) {
   }, [resendIn]);
 
   const target = safeNext(next);
+  // Keep the reason when the visitor switches between sign-in and sign-up, so
+  // the explanation does not disappear halfway through.
+  const switchQuery = reason ? `next=${encodeURIComponent(next)}&reason=${encodeURIComponent(reason)}` : `next=${encodeURIComponent(next)}`;
 
   function handleError(issue: unknown) {
     const withDetails = issue as { details?: { path: string; message: string }[] };
@@ -416,14 +421,14 @@ export function AuthForm({ mode, next }: Props) {
         {mode === "register" ? (
           <>
             Already have an account?{" "}
-            <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-[#d99055] underline underline-offset-4">
+            <Link href={`/login?${switchQuery}`} className="text-[#d99055] underline underline-offset-4">
               Sign in
             </Link>
           </>
         ) : (
           <>
             New here?{" "}
-            <Link href={`/register?next=${encodeURIComponent(next)}`} className="text-[#d99055] underline underline-offset-4">
+            <Link href={`/register?${switchQuery}`} className="text-[#d99055] underline underline-offset-4">
               Create an account
             </Link>
           </>

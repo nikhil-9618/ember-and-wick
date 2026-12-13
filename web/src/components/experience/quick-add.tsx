@@ -32,7 +32,9 @@ export function QuickAdd({ variantId, productSlug, productName, soldOut }: Props
     } catch (issue) {
       const status = (issue as { status?: number }).status;
       if (status === 401) {
-        router.push(`/login?next=${encodeURIComponent(`/products/${productSlug}`)}`);
+        // Send the visitor to sign in with a reason, so the page can explain
+        // why, and bring them back to this product afterwards.
+        router.push(`/login?next=${encodeURIComponent(`/products/${productSlug}`)}&reason=cart`);
         return;
       }
       setError(errorMessage(issue));
