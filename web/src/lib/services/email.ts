@@ -478,3 +478,28 @@ export async function sendCampaignEmail(
 ): Promise<void> {
   await deliverEmail(to, mail);
 }
+
+/** The studio inbox that receives owner alerts unless a setting says otherwise. */
+export const DEFAULT_OWNER_ALERT_EMAIL = "emberandwick@gmail.com";
+
+/**
+ * Where owner alerts go. `OWNER_ALERT_EMAIL` is optional: without it the studio
+ * inbox above is used, so alerts work on the day they ship.
+ */
+export async function ownerAlertAddress(): Promise<string> {
+  const env = await getEnv();
+  return read(env, "OWNER_ALERT_EMAIL") ?? DEFAULT_OWNER_ALERT_EMAIL;
+}
+
+/**
+ * Sends one message to the owner (a paid order, a refund request). It uses the
+ * same provider and sender as sign-up codes, so it needs no extra key. Callers
+ * must catch the error: a failed alert never blocks the order it is about.
+ */
+export async function sendOwnerAlertEmail(mail: {
+  subject: string;
+  text: string;
+  html: string;
+}): Promise<void> {
+  await deliverEmail(await ownerAlertAddress(), mail);
+}

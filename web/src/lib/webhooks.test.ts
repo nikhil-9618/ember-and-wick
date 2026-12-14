@@ -29,6 +29,21 @@ function captureEvent(providerOrderId: string, paymentId = "pay_rzp_capture_1"):
   });
 }
 
+function refundEvent(eventType: string, refundId: string): string {
+  return JSON.stringify({
+    event: eventType,
+    payload: {
+      refund: {
+        entity: {
+          id: refundId,
+          amount: 90_000,
+          status: eventType === "refund.processed" ? "processed" : "pending",
+        },
+      },
+    },
+  });
+}
+
 async function signed(rawBody: string): Promise<string> {
   return hmacSha256Hex(rawBody, WEBHOOK_SECRET);
 }
@@ -197,6 +212,70 @@ describe("handleRazorpayWebhook", () => {
     expect(settled.status).toBe("processed");
     expect(settled.attempts).toBe(2);
     expect(((await store.orders.findOne({ _id: "ord_wh_cancelled" })) as any).payment_status).toBe("paid");
+  });
+
+  test("only refund.processed finishes the refund, so the owner alert fires once the money is out", async () => {
+    await seedOrder("ord_wh_refund", { status: "paid", paymentStatus: "paid" });
+    const now = new Date().toISOString();
+    await store.refunds.insertOne({
+      _id: "ref_wh_1",
+      order_id: "ord_wh_refund",
+      payment_id: "pay_ord_wh_refund",
+      amount: 90_000,
+      reason: "Damaged jar",
+      status: "processing",
+      created_by: "usr_admin_1",
+      request_key: null,
+      provider_refund_id: "rfnd_wh_1",
+      processed_at: null,
+      created_at: now,
+      updated_at: now,
+    } as any);
+
+    const created = refundEvent("refund.created", "rfnd_wh_1");
+    const first = await handleRazorpayWebhook(created, await signed(created), "evt_refund_created_1");
+    expect(first.body.outcome).toBe("refund_ignored");
+    let refund = (await store.refunds.findOne({ _id: "ref_wh_1" })) as any;
+    expect(refund.status).toBe("processing");
+    expect(refund.processed_at).toBeNull();
+
+    const processed = refundEvent("refund.processed", "rfnd_wh_1");
+    const second = await handleRazorpayWebhook(processed, await signed(processed), "evt_refund_processed_1");
+    expect(second.body.outcome).toBe("refund_completed");
+    refund = (await store.refunds.findOne({ _id: "ref_wh_1" })) as any;
+    expect(refund.status).toBe("completed");
+    expect(refund.processed_at).toBeTruthy();
+
+    // A replay does not finish it twice or send a second alert.
+    const replay = await handleRazorpayWebhook(processed, await signed(processed), "evt_refund_processed_2");
+    expect(replay.body.outcome).toBe("refund_ignored");
+  });
+
+  test("refund.failed marks the refund failed and leaves its processed time empty", async () => {
+    await seedOrder("ord_wh_refund_fail", { status: "paid", paymentStatus: "paid" });
+    const now = new Date().toISOString();
+    await store.refunds.insertOne({
+      _id: "ref_wh_fail",
+      order_id: "ord_wh_refund_fail",
+      payment_id: "pay_ord_wh_refund_fail",
+      amount: 90_000,
+      reason: "Damaged jar",
+      status: "processing",
+      created_by: "usr_admin_1",
+      request_key: null,
+      provider_refund_id: "rfnd_wh_fail",
+      processed_at: null,
+      created_at: now,
+      updated_at: now,
+    } as any);
+
+    const failed = refundEvent("refund.failed", "rfnd_wh_fail");
+    const outcome = await handleRazorpayWebhook(failed, await signed(failed), "evt_refund_failed_1");
+
+    expect(outcome.body.outcome).toBe("refund_failed");
+    const refund = (await store.refunds.findOne({ _id: "ref_wh_fail" })) as any;
+    expect(refund.status).toBe("failed");
+    expect(refund.processed_at).toBeNull();
   });
 
   test("an unsigned or wrongly signed delivery never reaches the ledger", async () => {

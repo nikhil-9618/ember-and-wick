@@ -7,6 +7,8 @@ import { releaseOrder } from "./checkout";
 import { insertNotification } from "./notify";
 import { insertStatusHistory } from "../history";
 import { webhookEventDisposition } from "../webhooks";
+import { alertOrderPaid } from "./owner-alerts";
+import { applyRefundProviderEvent } from "./refunds";
 import type { StatusActor } from "../history";
 
 interface OrderRow {
@@ -119,6 +121,12 @@ export async function markOrderPaid(
       throw new ApiError("payment_error", "This payment has already been used for another order.", 409);
     }
     throw error;
+  }
+
+  // The owner hears about a capture once. An alert never fails the payment: the
+  // helper logs and swallows its own errors.
+  if (changed) {
+    await alertOrderPaid({ number: order.number, email: order.email, total: order.total });
   }
 
   return { changed };
@@ -403,12 +411,14 @@ export async function handleRazorpayWebhook(
         outcome = "payment_marked_failed";
       }
     } else if (eventType.startsWith("refund.") && event.payload?.refund?.entity?.id) {
-      const refundId = event.payload.refund.entity.id;
-      await db.refunds.updateOne(
-        { provider_refund_id: refundId },
-        { $set: { status: "completed", provider_refund_id: refundId, processed_at: now, updated_at: now } },
-      );
-      outcome = "refund_updated";
+      // Only `refund.processed` means the money has left; `refund.created` only
+      // says the provider accepted the request.
+      const entity = event.payload.refund.entity;
+      outcome = await applyRefundProviderEvent({
+        providerRefundId: entity.id,
+        eventType,
+        providerStatus: typeof entity.status === "string" ? entity.status : null,
+      });
     }
 
     await db.webhook_events.updateOne(

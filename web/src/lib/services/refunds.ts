@@ -6,6 +6,7 @@ import { cumulativeRefundNeedsApproval } from "../refunds";
 import { createRazorpayRefund } from "../payments/razorpay";
 import { notify } from "./notify";
 import { insertAuditLog } from "./audit";
+import { alertRefundCompleted, alertRefundFailed, alertRefundRequested } from "./owner-alerts";
 import { insertStatusHistory } from "../history";
 import type { AuditActor } from "./audit";
 
@@ -159,6 +160,16 @@ export async function createRefundRecord(input: CreateRefundInput): Promise<Crea
     throw error;
   }
 
+  // The owner hears about every new refund request. A failed alert never blocks
+  // the refund: the helper logs and swallows its own errors.
+  await alertRefundRequested({
+    orderNumber: input.order.number,
+    amount: input.amount,
+    reason: input.reason,
+    needsApproval: requiresApproval,
+    requestedBy: input.actor.email,
+  });
+
   return {
     id: refundId,
     status: requiresApproval ? "requested" : "processing",
@@ -166,6 +177,63 @@ export async function createRefundRecord(input: CreateRefundInput): Promise<Crea
     cumulativeRefunded,
     requestKey,
   };
+}
+
+export type RefundProviderOutcome = "refund_completed" | "refund_failed" | "refund_ignored";
+
+/**
+ * Applies a refund event that came from the payment provider.
+ *
+ * Razorpay sends `refund.created` first and `refund.processed` only when the
+ * money has actually gone out, so the two must not be treated the same. Only a
+ * processed refund is marked complete, and only that one sends the "finished"
+ * owner alert. A replayed event changes nothing and sends nothing.
+ */
+export async function applyRefundProviderEvent(input: {
+  providerRefundId: string;
+  eventType: string;
+  providerStatus?: string | null
+}): Promise<RefundProviderOutcome> {
+  const db = await (await import("../db")).getDb();
+  const refund = (await db.refunds.findOne({ provider_refund_id: input.providerRefundId })) as any;
+  if (!refund) return "refund_ignored";
+
+  const providerStatus = (input.providerStatus ?? "").toLowerCase();
+  const finished = input.eventType === "refund.processed" || providerStatus === "processed";
+  const failed = input.eventType === "refund.failed" || providerStatus === "failed";
+  if (!finished && !failed) return "refund_ignored";
+
+  const now = new Date().toISOString();
+  const status = finished ? "completed" : "failed";
+  const update: Record<string, unknown> = { status, updated_at: now };
+  if (finished && !refund.processed_at) update.processed_at = now;
+
+  const result = await db.refunds.updateOne({ _id: refund._id, status: { $ne: status } }, { $set: update });
+  if ((result as any).modifiedCount === 0) return "refund_ignored";
+
+  const order = (await db.orders.findOne({ _id: refund.order_id })) as any;
+  const orderNumber = order?.number ?? refund.order_id;
+  const amountLabel = `₹${(refund.amount / 100).toFixed(2)}`;
+  await insertAuditLog(db, {
+    actor: { id: "razorpay", email: "Razorpay webhook" },
+    action: finished ? "refund.completed" : "refund.failed",
+    entityType: "refund",
+    entityId: refund._id,
+    summary: finished
+      ? `Refund of ${amountLabel} for ${orderNumber} finished at the payment provider`
+      : `Refund of ${amountLabel} for ${orderNumber} failed at the payment provider`,
+    detail: { orderId: refund.order_id, amount: refund.amount, providerRefundId: input.providerRefundId },
+    at: now,
+  });
+
+  const alert = { orderNumber, amount: refund.amount, reason: refund.reason ?? "", providerRefundId: input.providerRefundId };
+  if (finished) {
+    await alertRefundCompleted(alert);
+  } else {
+    await alertRefundFailed(alert);
+  }
+
+  return finished ? "refund_completed" : "refund_failed";
 }
 
 export async function executeRefund(input: {
