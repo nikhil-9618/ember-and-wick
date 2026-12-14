@@ -46,6 +46,11 @@ export default async function AdminRefundsPage({
         labelled.
       </p>
 
+      <p className="mt-4 border border-line bg-sand/30 px-4 py-3 text-sm text-ink-soft">
+        A refund can fail at the payment provider. When that happens, the order goes back to paid, the customer gets a
+        message that the money did not leave, and the order shows a note in Orders.
+      </p>
+
       {paymentConfig.mode === "unconfigured" ? (
         <p className="mt-4 border border-clay/40 bg-clay/5 px-4 py-3 text-sm text-clay-dark">
           Payments are not configured, so refunds cannot be processed from this dashboard.
