@@ -160,6 +160,13 @@ export async function createRefundRecord(input: CreateRefundInput): Promise<Crea
     throw error;
   }
 
+  // A new refund is the admin acting on an earlier failure, so the order no
+  // longer needs to shout about it.
+  await db.orders.updateOne(
+    { _id: input.order.id },
+    { $unset: { needs_attention: "", refund_attention_at: "" } },
+  );
+
   // The owner hears about every new refund request. A failed alert never blocks
   // the refund: the helper logs and swallows its own errors.
   await alertRefundRequested({
@@ -177,6 +184,74 @@ export async function createRefundRecord(input: CreateRefundInput): Promise<Crea
     cumulativeRefunded,
     requestKey,
   };
+}
+
+/** Refund states whose amount still counts as taken from the order. */
+const REFUND_HOLDING_STATUSES = ["requested", "processing", "completed"];
+
+/**
+ * Puts the order back in step after the payment provider failed a refund.
+ *
+ * A refund is written to the order before the provider answers, so a failure
+ * leaves the order saying "refunded" when no money went back. This call counts
+ * only the refunds that still hold money (the failed one is left out) and sets
+ * the order to what is true: paid, partially refunded or refunded. A full-refund
+ * order also gets its earlier status back. The order is flagged so an admin sees
+ * it in the panel until a new refund is started.
+ */
+async function restoreOrderAfterRefundFailure(input: {
+  orderId: string;
+  failedRefundId: string;
+  amountLabel: string;
+  at: string;
+}): Promise<{ orderNumber: string; fullyRefunded: boolean } | null> {
+  const db = await (await import("../db")).getDb();
+  const order = (await db.orders.findOne({ _id: input.orderId })) as any;
+  if (!order) return null;
+
+  const agg = await db.refunds
+    .aggregate<{ total: number }>([
+      {
+        $match: {
+          order_id: input.orderId,
+          _id: { $ne: input.failedRefundId },
+          status: { $in: REFUND_HOLDING_STATUSES },
+        },
+      },
+      { $group: { _id: null, total: { $sum: "$amount" } } },
+    ])
+    .toArray();
+  const refunded = agg[0]?.total ?? 0;
+  const fullyRefunded = refunded >= order.total;
+  const paymentStatus = fullyRefunded ? "refunded" : refunded > 0 ? "partially_refunded" : "paid";
+  const restoredStatus =
+    order.status === "refunded" && !fullyRefunded ? (order.refund_previous_status ?? "paid") : order.status;
+
+  await db.orders.updateOne(
+    { _id: input.orderId },
+    {
+      $set: {
+        payment_status: paymentStatus,
+        status: restoredStatus,
+        needs_attention: true,
+        refund_attention_at: input.at,
+        updated_at: input.at,
+      },
+    },
+  );
+
+  if (restoredStatus !== order.status) {
+    await insertStatusHistory(db, {
+      orderId: input.orderId,
+      fromStatus: order.status,
+      toStatus: restoredStatus,
+      actor: { type: "webhook", id: "razorpay", label: "Razorpay webhook" },
+      reason: `Refund of ${input.amountLabel} failed at the payment provider`,
+      at: input.at,
+    });
+  }
+
+  return { orderNumber: order.number ?? input.orderId, fullyRefunded };
 }
 
 export type RefundProviderOutcome = "refund_completed" | "refund_failed" | "refund_ignored";
@@ -230,6 +305,23 @@ export async function applyRefundProviderEvent(input: {
   if (finished) {
     await alertRefundCompleted(alert);
   } else {
+    // The money never left, so the order must stop saying it did, and the
+    // customer must hear that the refund did not go through.
+    await restoreOrderAfterRefundFailure({
+      orderId: refund.order_id,
+      failedRefundId: refund._id,
+      amountLabel,
+      at: now,
+    });
+    if (order?.user_id) {
+      await notify(db, {
+        userId: order.user_id,
+        type: "refund_failed",
+        title: `Refund did not go through for ${orderNumber}`,
+        body: `We tried to refund ${amountLabel}, but the payment provider did not complete it. The money did not leave us. Our team is looking into it and will contact you about the next step.`,
+        data: { orderNumber, amount: refund.amount, refundId: refund._id },
+      });
+    }
     await alertRefundFailed(alert);
   }
 
@@ -292,7 +384,16 @@ export async function executeRefund(input: {
     );
     await tx.orders.updateOne(
       { _id: refund.order.id },
-      { $set: { payment_status: fullyRefunded ? "refunded" : "partially_refunded", status: fullyRefunded ? "refunded" : refund.order.status, updated_at: doneAt } },
+      {
+        $set: {
+          payment_status: fullyRefunded ? "refunded" : "partially_refunded",
+          status: fullyRefunded ? "refunded" : refund.order.status,
+          // Kept so a provider failure can put the order back to the status it
+          // had before the refund moved it to `refunded`.
+          ...(fullyRefunded ? { refund_previous_status: refund.order.status } : {}),
+          updated_at: doneAt,
+        },
+      },
     );
     await insertAuditLog(tx, {
       actor,

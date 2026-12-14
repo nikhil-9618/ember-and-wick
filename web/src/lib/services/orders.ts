@@ -56,6 +56,8 @@ export interface OrderView {
   statusHistory: StatusHistoryEntry[];
   canCancel: boolean;
   canRetryPayment: boolean;
+  needsAttention: boolean;
+  refundAttentionAt: string | null;
 }
 
 interface OrderRow {
@@ -82,6 +84,8 @@ interface OrderRow {
   delivered_at: string | null;
   cancelled_at: string | null;
   created_at: string;
+  needs_attention?: boolean;
+  refund_attention_at?: string | null;
 }
 
 function parseAddress(raw: string): OrderAddress | null {
@@ -158,6 +162,8 @@ async function hydrateOrder(row: OrderRow): Promise<OrderView> {
       createdAt: r.created_at,
     })),
     statusHistory,
+    needsAttention: Boolean(row.needs_attention),
+    refundAttentionAt: row.refund_attention_at ?? null,
     canCancel: ["pending_payment", "payment_failed"].includes(row.status),
     canRetryPayment:
       ["pending_payment", "payment_failed"].includes(row.status) && row.payment_status !== "paid",

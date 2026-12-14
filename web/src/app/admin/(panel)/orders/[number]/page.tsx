@@ -36,6 +36,13 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ num
         </div>
       </div>
 
+      {order.needsAttention ? (
+        <p className="mt-4 border border-line px-4 py-3 text-sm">
+          A refund on this order failed at the payment provider, so the money never left. The payment state
+          above shows what the shop really took. Start the refund again from Refunds.
+        </p>
+      ) : null}
+
       <div className="mt-8 grid gap-10 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-8">
           <section>
