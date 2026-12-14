@@ -23,6 +23,11 @@ const SITE_ORIGIN = (
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Stamped once per build, so the admin footer shows which build is live.
+  env: {
+    NEXT_PUBLIC_BUILD_COMMIT: process.env.VERCEL_GIT_COMMIT_SHA ?? "local",
+    NEXT_PUBLIC_BUILD_TIME: new Date().toISOString(),
+  },
   reactStrictMode: true,
   // The MongoDB driver must stay outside the server bundle so its optional
   // native dependencies are resolved at runtime.

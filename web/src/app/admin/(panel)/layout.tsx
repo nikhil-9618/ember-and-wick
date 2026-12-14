@@ -4,6 +4,7 @@ import { getStaffUser } from "@/lib/auth";
 import { isStaffRole } from "@/lib/permissions";
 import { SignOutButton } from "@/components/account/sign-out-button";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { AdminBuildStamp } from "@/components/admin/build-stamp";
 import { Icon } from "@/components/ui/icons";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </aside>
         <div className="min-w-0">{children}</div>
       </div>
+
+      <footer className="admin-print-hide mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[0.6875rem] text-ink-soft">
+        <AdminBuildStamp />
+        <span>Ember &amp; Wick studio admin</span>
+      </footer>
     </div>
     </div>
   );
