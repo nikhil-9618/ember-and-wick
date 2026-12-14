@@ -1,8 +1,11 @@
 import type { MetadataRoute } from "next";
 import { listProducts } from "@/lib/services/catalog";
+import { SITE_URL } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://www.emberandwick.cv";
+  // Always the public domain, never the deployment host: the sitemap must agree
+  // with the canonical tags on the pages.
+  const base = SITE_URL;
   const staticPages = ["", "/experience", "/shop", "/about", "/contact", "/faq", "/privacy", "/terms", "/refund-policy"].map(
     (path) => ({
       url: `${base}${path}`,

@@ -5,16 +5,13 @@ import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { RouteTransition } from "@/components/site/route-transition";
 import { BRAND } from "@/lib/brand";
+import { SITE_URL } from "@/lib/site";
 
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const dynamic = "force-dynamic";
 
-// The public domain is always the canonical host, even when the app runs on a
-// preview or vercel.app URL. `NEXT_PUBLIC_APP_URL` is still used for absolute
-// links that must match the host actually serving the request.
-export const SITE_URL = "https://www.emberandwick.cv";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
