@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BRAND, POLICIES } from "@/lib/brand";
 import { Icon, type IconName } from "@/components/ui/icons";
+import { BuildStamp } from "@/components/admin/build-stamp";
 
 const SHOP_LINKS: { href: string; label: string }[] = [
   { href: "/shop", label: "All candles" },
@@ -101,6 +102,12 @@ export function SiteFooter() {
             ))}
           </ul>
         </div>
+      </div>
+
+      {/* The same line as the staff sign-in page, so an old copy of a shop page
+          is easy to spot. */}
+      <div className="shell pb-6 text-[0.6875rem] text-sand/40">
+        <BuildStamp />
       </div>
     </footer>
   );

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/redirect";
 import { getStaffUser } from "@/lib/auth";
 import { AdminLoginForm } from "@/components/auth/admin-login-form";
-import { AdminBuildStamp } from "@/components/admin/build-stamp";
+import { BuildStamp } from "@/components/admin/build-stamp";
 
 export const metadata: Metadata = {
   title: "Staff sign-in",
@@ -40,7 +40,7 @@ export default async function AdminLoginPage({
           <AdminLoginForm target={target} />
         </div>
         <p className="mt-10 border-t border-line pt-4 text-[0.6875rem] text-ink-soft">
-          <AdminBuildStamp />
+          <BuildStamp />
         </p>
       </div>
     </div>
