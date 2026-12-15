@@ -480,7 +480,7 @@ export async function sendCampaignEmail(
 }
 
 /** The studio inbox that receives owner alerts unless a setting says otherwise. */
-export const DEFAULT_OWNER_ALERT_EMAIL = "admin.emberandwick@gmail.com";
+export const DEFAULT_OWNER_ALERT_EMAIL = "contactemberandwick@gmail.com";
 
 /**
  * Where owner alerts go. `OWNER_ALERT_EMAIL` is optional: without it the studio

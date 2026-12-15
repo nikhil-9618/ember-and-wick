@@ -18,9 +18,123 @@ export function ensureDatabaseReady(store: Store): Promise<void> {
 
 async function run(store: Store): Promise<void> {
   await ensureIndexes(store);
+  await ensureOwnerSetup(store);
   await cleanupSeedReviews(store);
   if ((process.env.BOOTSTRAP_DB ?? "") === "1") await seedCatalogue(store);
   await seedDemoAccounts(store);
+}
+
+/** Every role that can open the staff panel. */
+const STAFF_ROLES = [
+  "super_admin",
+  "admin",
+  "product_manager",
+  "inventory_manager",
+  "fulfilment_manager",
+  "finance_manager",
+  "support_agent",
+  "marketing_manager",
+];
+
+/**
+ * One-time owner handover for a live deployment.
+ *
+ * `OWNER_SETUP_EMAIL` and `OWNER_SETUP_PASSWORD` create or update one Super
+ * Admin account, return every other staff account to a customer and close
+ * their sessions. A marker in `settings` makes it run once, so the environment
+ * values can be removed after the first request. Without both values the
+ * function does nothing.
+ */
+async function ensureOwnerSetup(store: Store): Promise<void> {
+  const email = (process.env.OWNER_SETUP_EMAIL ?? "").trim().toLowerCase();
+  const password = process.env.OWNER_SETUP_PASSWORD ?? "";
+  if (!email || !password) return;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return;
+  if (password.length < 10 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) return;
+
+  const markerValue = `owner-setup-2026-12:${email}`;
+  const marker = await store.settings.findOne({ _id: "owner_setup_version" });
+  if (marker?.value === markerValue) return;
+
+  const now = new Date().toISOString();
+  const passwordHash = await hashPassword(password);
+  const existing = await store.users.findOne({ email });
+  let userId: string;
+  if (existing) {
+    userId = existing._id;
+    await store.users.updateOne(
+      { _id: userId },
+      {
+        $set: {
+          password_hash: passwordHash,
+          role: "super_admin",
+          email_verified_at: now,
+          totp_secret: null,
+          totp_enabled_at: null,
+          totp_recovery_hashes: [],
+          updated_at: now,
+        },
+        $unset: { staff_invite_token_hash: "", staff_invite_expires_at: "" },
+      } as any,
+    );
+  } else {
+    userId = randomId("usr");
+    await store.users.insertOne({
+      _id: userId,
+      email,
+      password_hash: passwordHash,
+      name: "Ember & Wick Owner",
+      phone: null,
+      role: "super_admin",
+      created_at: now,
+      updated_at: now,
+      email_verified_at: now,
+      totp_secret: null,
+      totp_enabled_at: null,
+      totp_recovery_hashes: [],
+    } as any);
+  }
+
+  const others = (await store.users
+    .find({ _id: { $ne: userId }, role: { $in: STAFF_ROLES } } as any)
+    .toArray()) as any[];
+  if (others.length > 0) {
+    const ids = others.map((row) => row._id);
+    await store.users.updateMany(
+      { _id: { $in: ids } } as any,
+      { $set: { role: "customer", updated_at: now } } as any,
+    );
+    await store.sessions.updateMany(
+      { user_id: { $in: ids }, revoked_at: null } as any,
+      { $set: { revoked_at: now } } as any,
+    );
+  }
+  await store.sessions.updateMany(
+    { user_id: userId, revoked_at: null } as any,
+    { $set: { revoked_at: now } } as any,
+  );
+  await store.staff_grants.updateMany(
+    { status: "pending" } as any,
+    { $set: { status: "rejected", decided_at: now } } as any,
+  );
+
+  await store.admin_audit_log.insertOne({
+    _id: randomId("aud"),
+    actor_id: userId,
+    actor_email: email,
+    action: "staff.owner_setup",
+    entity_type: "user",
+    entity_id: userId,
+    summary: `Set ${email} as the only Super Admin and removed access from ${others.length} other staff account(s)`,
+    detail_json: JSON.stringify({ demoted: others.map((row) => row.email) }),
+    created_at: now,
+  } as any);
+
+  await store.settings.updateOne(
+    { _id: "owner_setup_version" },
+    { $set: { value: markerValue } },
+    { upsert: true },
+  );
 }
 
 async function ensureIndexes(store: Store): Promise<void> {

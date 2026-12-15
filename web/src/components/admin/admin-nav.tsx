@@ -80,6 +80,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/staff", label: "Staff & Roles" },
       { href: "/admin/settings", label: "Settings" },
       { href: "/admin/audit", label: "Audit Logs" },
+      { href: "/admin/password", label: "Change password" },
     ],
   },
 ];
