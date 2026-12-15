@@ -14,7 +14,7 @@ import {
   OTP_MAX_ATTEMPTS,
   OTP_TTL_SECONDS,
 } from "../otp";
-import { EMAIL_UNAVAILABLE_MESSAGE, emailConfigIssue, sendVerificationEmail } from "./email";
+import { EMAIL_UNAVAILABLE_MESSAGE, emailConfigIssue, isOwnerMailbox, sendVerificationEmail } from "./email";
 import { alertNewCustomer } from "./owner-alerts";
 
 export interface SignupChallengeView {
@@ -59,6 +59,12 @@ export async function startSignup(input: {
     // log. A customer gets a plain message with no variable names in it.
     console.error("[signup] email configuration issue:", mailIssue);
     throw new ApiError("email_not_configured", EMAIL_UNAVAILABLE_MESSAGE, 503);
+  }
+
+  // The owner inbox is for alerts only. Never create an account there and
+  // never send it a sign-up code, including through a plus alias.
+  if (isOwnerMailbox(input.email)) {
+    throw new ApiError("conflict", "An account with this email already exists. Sign in instead.", 409);
   }
 
   const existing = (await db.users.findOne({ email: input.email })) as { _id: string; email_verified_at: string | null } | null;

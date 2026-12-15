@@ -15,7 +15,13 @@ import {
   alertReviewSubmitted,
   alertStockLow,
 } from "./services/owner-alerts";
-import { DEFAULT_OWNER_ALERT_EMAIL, ownerAlertAddress } from "./services/email";
+import {
+  DEFAULT_OWNER_ALERT_EMAIL,
+  isOwnerMailbox,
+  ownerAlertAddress,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from "./services/email";
 
 const MANAGED_KEYS = [
   "BREVO_API_KEY",
@@ -84,6 +90,42 @@ describe("owner alert address", () => {
   it("uses OWNER_ALERT_EMAIL when it is set", async () => {
     process.env.OWNER_ALERT_EMAIL = "other@example.com";
     expect(await ownerAlertAddress()).toBe("other@example.com");
+  });
+});
+
+describe("the owner inbox never receives a sign-up or reset code", () => {
+  it("recognises the owner address and its plus aliases", () => {
+    expect(isOwnerMailbox("contactemberandwick@gmail.com")).toBe(true);
+    expect(isOwnerMailbox("CONTACTEMBERANDWICK+test@gmail.com")).toBe(true);
+    expect(isOwnerMailbox("contactemberandwick+mailtest@gmail.com")).toBe(true);
+    expect(isOwnerMailbox("contactemberandwick@googlemail.com")).toBe(false);
+    expect(isOwnerMailbox("customer@example.com")).toBe(false);
+    expect(isOwnerMailbox("contactemberandwick2@gmail.com")).toBe(false);
+  });
+
+  it("refuses to send a verification code to the owner inbox", async () => {
+    const sent = stubProvider();
+    await expect(
+      sendVerificationEmail("contactemberandwick+mailtest@gmail.com", "123456"),
+    ).rejects.toMatchObject({ status: 409, code: "conflict" });
+    expect(sent).toHaveLength(0);
+  });
+
+  it("refuses to send a reset code to the owner inbox", async () => {
+    const sent = stubProvider();
+    await expect(sendPasswordResetEmail("contactemberandwick@gmail.com", "123456")).rejects.toMatchObject({
+      status: 409,
+      code: "conflict",
+    });
+    expect(sent).toHaveLength(0);
+  });
+
+  it("still sends customer codes from noreply@emberandwick.cv", async () => {
+    const sent = stubProvider();
+    await sendVerificationEmail("customer@example.com", "123456");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.body.from).toBe("Ember & Wick <noreply@emberandwick.cv>");
+    expect(sent[0]!.body.to).toEqual(["customer@example.com"]);
   });
 });
 

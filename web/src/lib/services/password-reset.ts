@@ -3,7 +3,7 @@ import { ApiError, rateLimited, unauthenticated } from "../errors";
 import { hashPassword } from "../password";
 import { randomId } from "../crypto";
 import { checkRateLimit } from "../rate-limit";
-import { EMAIL_UNAVAILABLE_MESSAGE, emailConfigIssue, sendPasswordResetEmail } from "./email";
+import { EMAIL_UNAVAILABLE_MESSAGE, emailConfigIssue, isOwnerMailbox, sendPasswordResetEmail } from "./email";
 import {
   generateOtpCode,
   hashOtpCode,
@@ -43,8 +43,19 @@ export async function startPasswordReset(input: {
     throw new ApiError("email_not_configured", EMAIL_UNAVAILABLE_MESSAGE, 503);
   }
 
-  const user = await db.users.findOne({ email: input.email });
   const now = new Date();
+  // The owner inbox is for alerts only. It gets no reset code (and no
+  // challenge is stored), while the reply stays the same for every address.
+  if (isOwnerMailbox(input.email)) {
+    return {
+      challengeId: randomId("prst"),
+      email: input.email,
+      expiresAt: otpExpiryFrom(now),
+      expiresInSeconds: OTP_TTL_SECONDS,
+    };
+  }
+
+  const user = await db.users.findOne({ email: input.email });
   const challengeId = randomId("prst");
   const code = generateOtpCode();
   const expiresAt = otpExpiryFrom(now);
