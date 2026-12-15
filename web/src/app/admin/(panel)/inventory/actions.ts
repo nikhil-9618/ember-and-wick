@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db";
 import { backWith, field, intField, optionalField, requireCapabilityPage } from "@/lib/admin-guard";
 import { insertInventoryMovement } from "@/lib/services/inventory";
 import { recordAudit } from "@/lib/services/audit";
+import { alertStockLow } from "@/lib/services/owner-alerts";
 
 /**
  * Stock is never written silently: every adjustment changes the variant and adds
@@ -45,6 +46,19 @@ export async function adjustStockAction(formData: FormData) {
     summary: `${v.sku}: ${delta > 0 ? "+" : ""}${delta} (now ${v.stock + delta})`,
     detail: { note, previous: v.stock },
   });
+
+  const nextStock = v.stock + delta;
+  if (nextStock <= v.low_stock_threshold) {
+    const product = await db.products.findOne({ _id: v.product_id });
+    await alertStockLow({
+      name: (product as any)?.name ?? null,
+      variantName: v.name ?? null,
+      sku: v.sku,
+      stock: nextStock,
+      threshold: v.low_stock_threshold,
+      by: admin.email,
+    });
+  }
 
   revalidatePath("/admin/inventory");
   revalidatePath("/admin/products");

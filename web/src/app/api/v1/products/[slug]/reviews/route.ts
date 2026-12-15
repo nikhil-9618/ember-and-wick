@@ -5,6 +5,7 @@ import { reviewSchema } from "@/lib/validation";
 import { conflict, notFound } from "@/lib/errors";
 import { requireUser } from "@/lib/auth";
 import { getProductBySlug, listPublishedReviews } from "@/lib/services/catalog";
+import { alertReviewSubmitted } from "@/lib/services/owner-alerts";
 
 export const GET = apiRoute<{ params: Promise<{ slug: string }> }>(async (_request, { params }) => {
   const { slug } = await params;
@@ -35,6 +36,13 @@ export const POST = apiRoute<{ params: Promise<{ slug: string }> }>(async (reque
     status: "pending",
     created_at: new Date().toISOString(),
   } as any);
+  await alertReviewSubmitted({
+    productName: product.name,
+    rating: input.rating,
+    title: input.title || null,
+    body: input.body,
+    customer: user.email,
+  });
 
   return json(
     { ok: true, message: "Thank you — your review will appear once it has been checked." },

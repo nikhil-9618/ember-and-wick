@@ -4,6 +4,7 @@ import { assertSameOrigin, apiRoute, clientIp, json, readJson } from "@/lib/http
 import { contactSchema } from "@/lib/validation";
 import { rateLimited } from "@/lib/errors";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { alertContactMessage } from "@/lib/services/owner-alerts";
 
 export const POST = apiRoute(async (request) => {
   assertSameOrigin(request);
@@ -22,6 +23,12 @@ export const POST = apiRoute(async (request) => {
     status: "new",
     created_at: new Date().toISOString(),
   } as any);
+  await alertContactMessage({
+    name: input.name,
+    email: input.email,
+    subject: input.subject || null,
+    message: input.message,
+  });
 
   return json({ ok: true, message: "Thanks for writing in. We reply within one business day." }, { status: 201 });
 });

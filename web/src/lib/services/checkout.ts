@@ -10,6 +10,7 @@ import { getCartWith, findCouponWith, type CartLine, type CouponRow } from "./ca
 import { getPaymentConfig } from "../config";
 import { createRazorpayOrder } from "../payments/razorpay";
 import { insertNotification } from "./notify";
+import { alertOrderCancelled, alertOrderPlaced } from "./owner-alerts";
 
 export interface CheckoutAddressInput {
   label?: string;
@@ -355,6 +356,35 @@ export async function createOrder(
     createdAt: now,
   };
 
+  const itemLabels = cart.items.map((item) => `${item.quantity} × ${item.productName} (${item.variantName})`);
+  const alertPlaced = async () => {
+    const rows = (await store.product_variants
+      .find({ _id: { $in: lines.map((line) => line.variantId) } } as any)
+      .toArray()) as any[];
+    const byId = new Map(rows.map((row) => [row._id, row]));
+    const lowStock = cart.items.flatMap((item) => {
+      const row = byId.get(item.variantId);
+      if (!row || row.stock > row.low_stock_threshold) return [];
+      return [
+        {
+          label: `${item.productName} (${item.variantName})`,
+          sku: item.sku,
+          stock: row.stock,
+          threshold: row.low_stock_threshold,
+        },
+      ];
+    });
+    await alertOrderPlaced({
+      number,
+      email,
+      total: totals.total,
+      items: itemLabels,
+      couponCode: coupon?.code ?? null,
+      notes: input.notes ?? null,
+      lowStock,
+    });
+  };
+
   // Payment intent after order exists.
   if (paymentConfig.mode === "test") {
     const provider = "test";
@@ -375,6 +405,7 @@ export async function createOrder(
       created_at: now,
       updated_at: now,
     } as any);
+    await alertPlaced();
     return { order, payment: { provider, keyId: null, providerOrderId, amount: totals.total, currency: "INR" } };
   }
 
@@ -403,6 +434,7 @@ export async function createOrder(
       created_at: now,
       updated_at: now,
     } as any);
+    await alertPlaced();
     return {
       order,
       payment: { provider: "razorpay", keyId: paymentConfig.keyId, providerOrderId: rzp.id, amount: totals.total, currency: "INR" },
@@ -411,6 +443,13 @@ export async function createOrder(
     await releaseOrder(orderId, "cancelled", {
       actor: { type: "system", label: "Payment gateway" },
       reason: "Payment could not be started",
+    });
+    await alertOrderCancelled({
+      number,
+      email,
+      total: totals.total,
+      by: "System",
+      reason: "Payment gateway could not start the payment",
     });
     throw new ApiError("payment_error", "We couldn't start the payment. Your card has not been charged and your items have been released.", 502);
   }

@@ -11,6 +11,7 @@ import {
   type ClaimType,
 } from "../claims";
 import { insertAuditLog, type AuditActor } from "./audit";
+import { alertClaimDecided, alertClaimSubmitted } from "./owner-alerts";
 
 export interface SubmitClaimInput {
   type: ClaimType;
@@ -114,6 +115,15 @@ export async function submitClaim(input: SubmitClaimInput): Promise<SubmittedCla
     throw error;
   }
 
+  await alertClaimSubmitted({
+    reference,
+    type: input.type,
+    quantity: input.quantity,
+    amount: input.amount,
+    resolution: input.resolution,
+    description: input.description,
+    by: input.actor.email,
+  });
   return { id: claimId, reference, status: "submitted", duplicate: false };
 }
 
@@ -178,6 +188,12 @@ export async function decideClaim(input: ClaimDecisionInput): Promise<DecidedCla
     at,
   });
 
+  await alertClaimDecided({
+    reference: row.reference,
+    decision: status,
+    note,
+    by: input.actor.email,
+  });
   return { id: input.claimId, reference: row.reference, status };
 }
 

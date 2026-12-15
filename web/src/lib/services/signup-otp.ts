@@ -15,6 +15,7 @@ import {
   OTP_TTL_SECONDS,
 } from "../otp";
 import { EMAIL_UNAVAILABLE_MESSAGE, emailConfigIssue, sendVerificationEmail } from "./email";
+import { alertNewCustomer } from "./owner-alerts";
 
 export interface SignupChallengeView {
   verificationRequired: true;
@@ -186,14 +187,22 @@ export async function verifySignupOtp(input: {
   }
 
   const now = new Date().toISOString();
-  await db.users.updateOne({ _id: challenge.user_id }, { $set: { updated_at: now } });
-  await db.users.updateOne({ _id: challenge.user_id, email_verified_at: null }, { $set: { email_verified_at: now } });
+  const verified = await db.users.updateOne(
+    { _id: challenge.user_id, email_verified_at: null },
+    { $set: { email_verified_at: now, updated_at: now } },
+  );
+  if ((verified as any).modifiedCount === 0) {
+    await db.users.updateOne({ _id: challenge.user_id }, { $set: { updated_at: now } });
+  }
 
   const user = (await db.users.findOne({ _id: challenge.user_id })) as any;
   if (!user) throw unauthenticated("This account is no longer available.");
 
   await touchCartForUser(user._id);
   const session = await createSession(db, user._id, input.userAgent);
+  if ((verified as any).modifiedCount === 1) {
+    await alertNewCustomer({ name: user.name, email: user.email, phone: user.phone ?? null });
+  }
 
   return {
     user: {

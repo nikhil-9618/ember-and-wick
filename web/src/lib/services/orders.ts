@@ -3,6 +3,7 @@ import { ORDER_STATUS_LABELS, type OrderStatus } from "../orders";
 import { listStatusHistory, type StatusHistoryEntry } from "../history";
 import { dateRangeFilter, pageMeta, type AdminPage } from "../pagination";
 import { releaseOrder } from "./checkout";
+import { alertOrderCancelled } from "./owner-alerts";
 
 export interface OrderItemView {
   id: string;
@@ -247,6 +248,13 @@ export async function cancelUnpaidOrder(userId: string, number: string): Promise
   });
   const updated = await getOrderForUser(userId, number);
   if (!updated) throw new Error("not_found");
+  await alertOrderCancelled({
+    number: updated.number,
+    email: updated.email,
+    total: updated.total,
+    by: "Customer",
+    reason: "Cancelled by the customer",
+  });
   return updated;
 }
 

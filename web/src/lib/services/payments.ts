@@ -7,7 +7,7 @@ import { releaseOrder } from "./checkout";
 import { insertNotification } from "./notify";
 import { insertStatusHistory } from "../history";
 import { webhookEventDisposition } from "../webhooks";
-import { alertOrderPaid } from "./owner-alerts";
+import { alertOrderPaid, alertPaymentFailed } from "./owner-alerts";
 import { applyRefundProviderEvent } from "./refunds";
 import type { StatusActor } from "../history";
 
@@ -141,11 +141,14 @@ export async function markPaymentFailed(
   const order = await loadOrderById(orderId);
   if (!order || order.payment_status === "paid" || order.status === "cancelled") return;
   const now = new Date().toISOString();
+  let changed = false;
   await withTransaction(async (tx) => {
-    await tx.orders.updateOne(
+    const updated = await tx.orders.updateOne(
       { _id: orderId, payment_status: "unpaid" },
       { $set: { status: "payment_failed", payment_status: "failed", updated_at: now } },
     );
+    if ((updated as any).modifiedCount !== 1) return;
+    changed = true;
     await tx.payments.updateMany(
       { order_id: orderId, status: "created" },
       { $set: { status: "failed", error_code: detail.code ?? null, error_description: detail.description ?? null, updated_at: now } },
@@ -159,6 +162,9 @@ export async function markPaymentFailed(
       at: now,
     });
   });
+  if (changed) {
+    await alertPaymentFailed({ number: order.number, email: order.email, total: order.total }, detail);
+  }
 }
 
 export async function confirmPayment(input: {

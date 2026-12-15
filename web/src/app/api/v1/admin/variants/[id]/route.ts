@@ -7,6 +7,7 @@ import { can } from "@/lib/permissions";
 import { insertInventoryMovement } from "@/lib/services/inventory";
 import { insertAuditLog } from "@/lib/services/audit";
 import { auditActor } from "@/lib/services/audit";
+import { alertStockLow } from "@/lib/services/owner-alerts";
 
 export const PATCH = apiRoute<{ params: Promise<{ id: string }> }>(async (request, { params }) => {
   assertSameOrigin(request);
@@ -66,5 +67,19 @@ export const PATCH = apiRoute<{ params: Promise<{ id: string }> }>(async (reques
   });
 
   const variant = await db.product_variants.findOne({ _id: id });
+  if (variant && input.stock !== undefined) {
+    const updatedVariant = variant as any;
+    if (updatedVariant.stock <= updatedVariant.low_stock_threshold) {
+      const product = await db.products.findOne({ _id: e.product_id });
+      await alertStockLow({
+        name: (product as any)?.name ?? null,
+        variantName: updatedVariant.name ?? null,
+        sku: updatedVariant.sku,
+        stock: updatedVariant.stock,
+        threshold: updatedVariant.low_stock_threshold,
+        by: auth.user.email,
+      });
+    }
+  }
   return json({ variant });
 });

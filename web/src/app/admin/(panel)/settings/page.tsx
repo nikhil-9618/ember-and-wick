@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { messageFrom } from "@/lib/admin-guard";
 import { getStoreSettings } from "@/lib/services/content";
 import { getPaymentConfig } from "@/lib/config";
-import { emailConfigIssue, explainEmailFailure, lastEmailFailure } from "@/lib/services/email";
+import { emailConfigIssue, explainEmailFailure, lastEmailFailure, ownerAlertAddress } from "@/lib/services/email";
 import { totpStatus } from "@/lib/services/totp";
 import { TotpPanel } from "@/components/admin/totp-panel";
 import { saveStoreSettingsAction } from "./actions";
@@ -17,12 +17,13 @@ export default async function AdminSettingsPage({
 }) {
   const staff = await requireCapabilityPage("settings", "read");
   const flash = messageFrom(await searchParams);
-  const [settings, payment, emailIssue, emailFailure, secondFactor] = await Promise.all([
+  const [settings, payment, emailIssue, emailFailure, secondFactor, alertEmail] = await Promise.all([
     getStoreSettings(),
     getPaymentConfig(),
     emailConfigIssue(),
     lastEmailFailure(),
     totpStatus(staff.id),
+    ownerAlertAddress(),
   ]);
   const emailFailureReason = emailFailure ? explainEmailFailure(emailFailure) : null;
 
@@ -120,6 +121,10 @@ export default async function AdminSettingsPage({
             <dd className={payment.webhookSecret ? "text-sage" : "text-clay-dark"}>
               {payment.webhookSecret ? "Set" : "Missing — webhook events are rejected"}
             </dd>
+          </div>
+          <div className="flex items-start justify-between gap-4 py-2">
+            <dt className="text-ink-soft">Owner alerts</dt>
+            <dd className="text-right">{alertEmail}</dd>
           </div>
         </dl>
         <p className="mt-3 text-xs text-ink-soft">

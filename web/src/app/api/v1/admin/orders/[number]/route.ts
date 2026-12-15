@@ -9,6 +9,7 @@ import { releaseOrder } from "@/lib/services/checkout";
 import { notify } from "@/lib/services/notify";
 import { insertStatusHistory } from "@/lib/history";
 import { auditActor, insertAuditLog } from "@/lib/services/audit";
+import { alertOrderCancelled, alertOrderStatus } from "@/lib/services/owner-alerts";
 
 export const GET = apiRoute<{ params: Promise<{ number: string }> }>(async (request, { params }) => {
   await requireAdminCapability(request, "order_status");
@@ -114,6 +115,26 @@ export const PATCH = apiRoute<{ params: Promise<{ number: string }> }>(async (re
             ? `Your order is on its way${input.trackingNumber ? ` (tracking ${input.trackingNumber})` : ""}.`
             : `Your order status is now "${ORDER_STATUS_LABELS[statusChanged as OrderStatus]}".`,
         data: { orderNumber: r.number, status: statusChanged },
+      });
+    }
+    if (statusChanged === "cancelled") {
+      await alertOrderCancelled({
+        number: r.number,
+        email: r.email,
+        total: r.total,
+        by: auth.user.email,
+        reason: reason ?? "Cancelled by an admin",
+      });
+    } else {
+      await alertOrderStatus({
+        number: r.number,
+        email: r.email,
+        fromLabel: ORDER_STATUS_LABELS[r.status as OrderStatus] ?? r.status,
+        toLabel: ORDER_STATUS_LABELS[statusChanged as OrderStatus] ?? statusChanged,
+        note: reason,
+        tracking: input.trackingNumber || r.tracking_number,
+        carrier: input.carrier || r.carrier,
+        by: auth.user.email,
       });
     }
   }

@@ -7,6 +7,7 @@ import { canTransition, ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/orde
 import { insertStatusHistory } from "@/lib/history";
 import { notify } from "@/lib/services/notify";
 import { recordAudit } from "@/lib/services/audit";
+import { alertOrderStatus } from "@/lib/services/owner-alerts";
 
 /**
  * Dispatch desk: saves the courier and tracking number, and optionally moves the
@@ -54,6 +55,15 @@ export async function saveShippingAction(formData: FormData) {
           data: { orderNumber: order.number, status: "shipped", tracking },
         });
       }
+      await alertOrderStatus({
+        number: order.number,
+        email: order.email,
+        fromLabel: ORDER_STATUS_LABELS[order.status as OrderStatus] ?? order.status,
+        toLabel: ORDER_STATUS_LABELS.shipped,
+        tracking,
+        carrier,
+        by: admin.email,
+      });
       shipped = true;
     } else if (order.status === "shipped" || order.status === "delivered") {
       // Already beyond packing; the tracking details are still worth updating.
@@ -111,6 +121,13 @@ export async function markDeliveredAction(formData: FormData) {
       data: { orderNumber: order.number, status: "delivered" },
     });
   }
+  await alertOrderStatus({
+    number: order.number,
+    email: order.email,
+    fromLabel: ORDER_STATUS_LABELS[order.status as OrderStatus] ?? order.status,
+    toLabel: ORDER_STATUS_LABELS.delivered,
+    by: admin.email,
+  });
   await recordAudit({
     actor: { id: admin.id, email: admin.email },
     action: "order.delivered",
