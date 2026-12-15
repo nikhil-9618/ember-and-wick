@@ -12,6 +12,7 @@ import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admi
 import { DeleteButton } from "@/components/admin/delete-button";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
+import { can } from "@/lib/permissions";
 export const metadata: Metadata = { title: "Support", robots: { index: false, follow: false } };
 
 const BASE = "/admin/support";
@@ -22,7 +23,8 @@ export default async function AdminSupportPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string; status?: string; q?: string; from?: string; to?: string; page?: string }>;
 }) {
-  await requireCapabilityPage("support", "read");
+  const staff = await requireCapabilityPage("support", "read");
+  const canDelete = can(staff.role, "support", "write");
   const params = await searchParams;
   const flash = messageFrom(params);
   const filter = FILTERS.includes((params.status ?? "new") as any) ? (params.status ?? "new") : "new";
@@ -150,10 +152,12 @@ export default async function AdminSupportPage({
                       </button>
                     </form>
                   )}
-                  <DeleteButton
-                    endpoint={`/api/v1/admin/support/${message.id}`}
-                    confirmText="Delete this message permanently?"
-                  />
+                  {canDelete ? (
+                    <DeleteButton
+                      endpoint={`/api/v1/admin/support/${message.id}`}
+                      confirmText="Delete this message permanently?"
+                    />
+                  ) : null}
                 </div>
               </div>
               <p className="mt-3 whitespace-pre-wrap text-sm text-ink-soft">{message.message}</p>

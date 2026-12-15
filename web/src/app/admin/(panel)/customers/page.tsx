@@ -6,6 +6,7 @@ import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admi
 import { DeleteButton } from "@/components/admin/delete-button";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
+import { can } from "@/lib/permissions";
 export const metadata: Metadata = { title: "Customers", robots: { index: false, follow: false } };
 
 const BASE = "/admin/customers";
@@ -15,7 +16,8 @@ export default async function AdminCustomersPage({
 }: {
   searchParams: Promise<{ q?: string; from?: string; to?: string; page?: string }>;
 }) {
-  await requireCapabilityPage("customers", "read");
+  const staff = await requireCapabilityPage("customers", "read");
+  const canDelete = can(staff.role, "customers", "write");
   const params = await searchParams;
   const q = params.q?.trim() || undefined;
   const from = parseDateBound(params.from, "start");
@@ -79,7 +81,7 @@ export default async function AdminCustomersPage({
                     {customer.name}
                     <span className="block text-xs text-ink-soft">{customer.email}</span>
                     {customer.phone ? <span className="block text-xs text-ink-soft">{customer.phone}</span> : null}
-                    {customer.order_count === 0 ? (
+                    {canDelete && customer.order_count === 0 ? (
                       <span className="mt-1 block">
                         <DeleteButton
                           endpoint={`/api/v1/admin/customers/${customer.id}`}
