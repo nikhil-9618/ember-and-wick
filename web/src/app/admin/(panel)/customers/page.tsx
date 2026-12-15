@@ -3,6 +3,7 @@ import { formatMoney } from "@/lib/money";
 import { listAdminCustomers } from "@/lib/services/admin-lists";
 import { parseDateBound, parsePageNumber } from "@/lib/pagination";
 import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
+import { DeleteButton } from "@/components/admin/delete-button";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Customers", robots: { index: false, follow: false } };
@@ -78,6 +79,14 @@ export default async function AdminCustomersPage({
                     {customer.name}
                     <span className="block text-xs text-ink-soft">{customer.email}</span>
                     {customer.phone ? <span className="block text-xs text-ink-soft">{customer.phone}</span> : null}
+                    {customer.order_count === 0 ? (
+                      <span className="mt-1 block">
+                        <DeleteButton
+                          endpoint={`/api/v1/admin/customers/${customer.id}`}
+                          confirmText={`Delete the account ${customer.email}? This cannot be undone.`}
+                        />
+                      </span>
+                    ) : null}
                   </td>
                   <td className="py-2.5 text-ink-soft">
                     {new Date(customer.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}

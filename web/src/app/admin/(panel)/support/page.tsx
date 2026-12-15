@@ -9,6 +9,7 @@ import {
 } from "@/lib/services/admin-catalog-lists";
 import { adminListHref, parseDateBound, parsePageNumber } from "@/lib/pagination";
 import { AdminDateFilter, AdminListSummary, AdminPager } from "@/components/admin/list-chrome";
+import { DeleteButton } from "@/components/admin/delete-button";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
 export const metadata: Metadata = { title: "Support", robots: { index: false, follow: false } };
@@ -149,6 +150,10 @@ export default async function AdminSupportPage({
                       </button>
                     </form>
                   )}
+                  <DeleteButton
+                    endpoint={`/api/v1/admin/support/${message.id}`}
+                    confirmText="Delete this message permanently?"
+                  />
                 </div>
               </div>
               <p className="mt-3 whitespace-pre-wrap text-sm text-ink-soft">{message.message}</p>
