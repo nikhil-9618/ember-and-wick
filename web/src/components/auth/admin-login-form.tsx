@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, errorMessage } from "@/lib/client/api";
 import { Icon } from "@/components/ui/icons";
@@ -243,6 +244,12 @@ export function AdminLoginForm({ target }: Props) {
         <Icon name="arrow-right" size={16} />
         {state === "working" ? "Please wait…" : "Continue"}
       </button>
+
+      <p className="text-center text-xs text-ink-soft">
+        <Link href="/admin/forgot-password" className="text-clay underline underline-offset-4">
+          Forgot your password?
+        </Link>
+      </p>
 
       <p className="text-center text-xs text-ink-soft">
         Staff accounts only. Ask a Super Admin for access.

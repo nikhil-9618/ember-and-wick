@@ -5,6 +5,7 @@ import { badRequest, conflict, forbidden, rateLimited, unauthenticated } from ".
 import { checkRateLimit } from "../rate-limit";
 import { isStaffRole, roleLabel, type Role } from "../permissions";
 import { createSession, touchCartForUser, type SessionUser } from "../auth";
+import { hashPassword } from "../password";
 import {
   generateRecoveryCodes,
   generateTotpSecret,
@@ -30,6 +31,7 @@ import { recordAudit } from "./audit";
 
 export const LOGIN_CHALLENGE_TTL_SECONDS = 5 * 60;
 export const LOGIN_CHALLENGE_MAX_ATTEMPTS = 5;
+export const ADMIN_PASSWORD_RESET_TTL_SECONDS = 10 * 60;
 export const TOTP_ISSUER = "Ember & Wick";
 
 export interface TotpStatus {
@@ -378,6 +380,103 @@ export async function completeLoginChallenge(input: {
     token: session.token,
     expiresAt: session.expiresAt,
   };
+}
+
+export interface AdminPasswordResetStart {
+  challenge: string;
+  expiresAt: string;
+  expiresInSeconds: number;
+}
+
+/**
+ * Step one of staff password recovery. It never sends an email code: the
+ * account recovers with its authenticator app. The reply is identical for an
+ * unknown address, a customer and a staff account that has no authenticator
+ * yet, so the endpoint does not reveal who is staff.
+ */
+export async function startAdminPasswordReset(input: {
+  email: string;
+  ip: string;
+}): Promise<AdminPasswordResetStart> {
+  const db = await getDb();
+  const limit = await checkRateLimit(db, `password-reset:admin:ip:${input.ip}`, 10, 60 * 60);
+  if (!limit.allowed) throw rateLimited("Too many attempts. Please wait a little while and try again.");
+
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ADMIN_PASSWORD_RESET_TTL_SECONDS * 1000).toISOString();
+  const generic = (): AdminPasswordResetStart => ({
+    challenge: randomToken(32),
+    expiresAt,
+    expiresInSeconds: ADMIN_PASSWORD_RESET_TTL_SECONDS,
+  });
+
+  const user = (await db.users.findOne({ email: input.email })) as any;
+  if (!user || !isStaffRole(user.role) || !user.totp_enabled_at || !user.totp_secret) {
+    return generic();
+  }
+
+  const token = randomToken(32);
+  const id = await sha256Hex(`totp-challenge:${token}`);
+  await db.login_challenges.deleteMany({ user_id: user._id, expires_at: { $lt: now.toISOString() } } as any);
+  await db.login_challenges.insertOne({
+    _id: id,
+    user_id: user._id,
+    scope: "admin_reset",
+    created_at: now.toISOString(),
+    expires_at: expiresAt,
+    attempts: 0,
+    consumed_at: null,
+  } as any);
+
+  return { challenge: token, expiresAt, expiresInSeconds: ADMIN_PASSWORD_RESET_TTL_SECONDS };
+}
+
+/**
+ * Step two of staff password recovery. A code from the authenticator app, or one
+ * unused recovery code, replaces the password. The challenge is single use,
+ * lasts ten minutes and closes after five wrong codes. Every session is ended.
+ */
+export async function completeAdminPasswordReset(input: {
+  challenge: string;
+  code: string;
+  newPassword: string;
+  ip: string;
+}): Promise<void> {
+  const db = await getDb();
+  const { id, row } = await openChallenge(db, input.challenge);
+  if (row.scope !== "admin_reset") throw unauthenticated("Start the password recovery again.");
+
+  const limit = await checkRateLimit(db, `password-reset:admin:verify:${input.ip}`, 30, 15 * 60);
+  if (!limit.allowed) throw rateLimited("Too many attempts. Please wait a few minutes and try again.");
+
+  const user = (await db.users.findOne({ _id: row.user_id })) as any;
+  if (!user || !isStaffRole(user.role) || !user.totp_enabled_at || !user.totp_secret) {
+    throw unauthenticated("Start the password recovery again.");
+  }
+
+  if (!(await verifySecondFactor(user._id, input.code))) {
+    await rejectCode(db, id, row, user);
+  }
+
+  await consumeChallenge(db, id);
+
+  const newHash = await hashPassword(input.newPassword);
+  const now = new Date().toISOString();
+  await db.users.updateOne(
+    { _id: user._id },
+    { $set: { password_hash: newHash, updated_at: now } } as any,
+  );
+  await db.sessions.updateMany(
+    { user_id: user._id, revoked_at: null } as any,
+    { $set: { revoked_at: now } } as any,
+  );
+  await recordAudit({
+    actor: { id: user._id, email: user.email },
+    action: "auth.password_reset",
+    entityType: "user",
+    entityId: user._id,
+    summary: `Reset the password for ${roleLabel(user.role)} ${user.email} with the authenticator factor`,
+  });
 }
 
 export interface AdminLoginResult {

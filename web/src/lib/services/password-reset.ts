@@ -4,6 +4,7 @@ import { hashPassword } from "../password";
 import { randomId } from "../crypto";
 import { checkRateLimit } from "../rate-limit";
 import { EMAIL_UNAVAILABLE_MESSAGE, emailConfigIssue, isOwnerMailbox, sendPasswordResetEmail } from "./email";
+import { isStaffRole, type Role } from "../permissions";
 import {
   generateOtpCode,
   hashOtpCode,
@@ -44,9 +45,11 @@ export async function startPasswordReset(input: {
   }
 
   const now = new Date();
-  // The owner inbox is for alerts only. It gets no reset code (and no
+  const user = (await db.users.findOne({ email: input.email })) as { _id: string; role?: Role } | null;
+  // The owner inbox is for alerts only, and staff accounts recover with their
+  // authenticator at the staff entrance. Neither gets an email code (and no
   // challenge is stored), while the reply stays the same for every address.
-  if (isOwnerMailbox(input.email)) {
+  if (isOwnerMailbox(input.email) || (user && isStaffRole(user.role as Role))) {
     return {
       challengeId: randomId("prst"),
       email: input.email,
@@ -54,8 +57,6 @@ export async function startPasswordReset(input: {
       expiresInSeconds: OTP_TTL_SECONDS,
     };
   }
-
-  const user = await db.users.findOne({ email: input.email });
   const challengeId = randomId("prst");
   const code = generateOtpCode();
   const expiresAt = otpExpiryFrom(now);
