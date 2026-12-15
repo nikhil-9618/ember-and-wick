@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getStaffUser } from "@/lib/auth";
-import { isStaffRole } from "@/lib/permissions";
+import { can, isStaffRole } from "@/lib/permissions";
+import { lastEmailFailure } from "@/lib/services/email";
 import { SignOutButton } from "@/components/account/sign-out-button";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { BuildStamp } from "@/components/admin/build-stamp";
@@ -13,6 +14,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await getStaffUser();
   if (!user) redirect("/admin/login?next=/admin");
   if (!isStaffRole(user.role)) redirect("/account");
+
+  // A failed email is easy to miss on the Settings page. Show a warning on
+  // every panel page until a later send works. The detail stays on Settings,
+  // so this banner never prints a provider reply or a setting value.
+  const emailFailure = await lastEmailFailure().catch(() => null);
+  const canOpenSettings = can(user.role, "settings", "read");
 
   return (
     // Same dark palette as the storefront; .admin-dark re-declares the tokens.
@@ -32,6 +39,27 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <SignOutButton />
         </div>
       </div>
+
+      {emailFailure ? (
+        <div
+          role="alert"
+          className="admin-print-hide mt-4 flex flex-wrap items-start justify-between gap-3 border border-[#e05d55]/70 bg-[#e05d55]/15 px-4 py-3 text-sm text-[#ffb3ad]"
+        >
+          <div>
+            <p className="font-medium">Email is not working.</p>
+            <p className="mt-1">
+              The last email could not be sent. Sign-in codes, password resets and owner alerts may not arrive.
+            </p>
+          </div>
+          {canOpenSettings ? (
+            <Link href="/admin/settings" className="shrink-0 underline underline-offset-4 hover:text-ivory">
+              See the reason in Settings
+            </Link>
+          ) : (
+            <span className="shrink-0 text-xs">Tell the Super Admin.</span>
+          )}
+        </div>
+      ) : null}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[13rem_1fr]">
         <aside className="admin-print-hide h-fit lg:sticky lg:top-24">
