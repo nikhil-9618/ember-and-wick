@@ -7,10 +7,9 @@ import { loginWithPassword } from "@/lib/services/login";
  * Staff sign-in, separate from the storefront sign-in.
  *
  * A customer account gets the same generic 401 as a wrong password, so the
- * staff portal does not reveal which addresses are staff. A staff account never
- * gets a session from this step: it gets a five-minute challenge for an
- * authenticator code, or an enrolment challenge when no authenticator is set up
- * yet. This handler never sets the customer cookie.
+ * staff portal does not reveal which addresses are staff. A staff account gets
+ * an admin-scoped session from its email and password; no authenticator step is
+ * required. This handler never sets the customer cookie.
  */
 export const POST = apiRoute(async (request) => {
   assertSameOrigin(request);
@@ -34,7 +33,7 @@ export const POST = apiRoute(async (request) => {
     });
   }
 
-  // Kept for completeness; the admin scope always asks for a second factor.
+  // Staff sign-in with email and password sets the admin session cookie.
   return json(
     {
       user: {

@@ -3,8 +3,8 @@ import { ApiError, rateLimited, unauthenticated } from "../errors";
 import { fakeVerify, hashPassword, passwordNeedsRehash, verifyPassword } from "../password";
 import { checkRateLimit } from "../rate-limit";
 import { createSession, touchCartForUser, type SessionUser } from "../auth";
-import { isStaffRole, type Role } from "../permissions";
-import { createAdminEnrolmentChallenge, createLoginChallenge } from "./totp";
+import { isStaffRole, roleLabel, type Role } from "../permissions";
+import { createLoginChallenge } from "./totp";
 import { recordAudit } from "./audit";
 
 /**
@@ -37,14 +37,10 @@ interface LoginRow {
 export type LoginScope = "customer" | "admin";
 
 /**
- * A correct password either signs the person in, or — when the account has an
- * authenticator — earns a five-minute challenge that only a second-factor code
- * can turn into a session (PRD §5).
- *
- * The staff portal uses `scope: "admin"`: a customer account is refused, and a
- * staff account always gets a challenge. A staff account without an
- * authenticator gets an enrolment challenge instead, so no staff session is
- * created until a code from a real app proves the second factor.
+ * A correct password signs the person in. Staff accounts use the staff portal
+ * (`scope: "admin"`): a customer account is refused, and a staff account gets
+ * an admin-scoped session with only its email and password. Customer accounts
+ * that still have an authenticator on keep the second-factor challenge.
  */
 export type LoginResult =
   | {
@@ -114,19 +110,32 @@ export async function loginWithPassword(input: {
     // telling a customer that an address exists but is not a staff account.
     if (!staff) throw unauthenticated("Email or password is incorrect.");
 
-    if (row.totp_enabled_at) {
-      const challenge = await createLoginChallenge(db, row._id, "admin");
-      return { secondFactorRequired: true, challenge: challenge.challenge, expiresAt: challenge.expiresAt };
-    }
+    const session = await createSession(db, row._id, input.userAgent, "admin");
 
-    const enrolment = await createAdminEnrolmentChallenge(db, row._id, row.email);
+    const user = (await db.users.findOne({ _id: row._id })) as any;
+    if (!user) throw unauthenticated("This account is no longer available.");
+
+    await recordAudit({
+      actor: { id: user._id, email: user.email },
+      action: "auth.admin_login",
+      entityType: "user",
+      entityId: user._id,
+      summary: `${roleLabel(user.role)} ${user.email} signed in to the staff portal with email and password`,
+    });
+
     return {
-      secondFactorRequired: true,
-      enrolmentRequired: true,
-      challenge: enrolment.challenge,
-      expiresAt: enrolment.expiresAt,
-      secret: enrolment.secret,
-      otpauthUri: enrolment.uri,
+      secondFactorRequired: false,
+      user: {
+        id: user._id,
+        email: user.email,
+        name: user.name,
+        phone: user.phone,
+        role: user.role,
+        created_at: user.created_at,
+      },
+      token: session.token,
+      expiresAt: session.expiresAt,
+      scope: "admin",
     };
   }
 

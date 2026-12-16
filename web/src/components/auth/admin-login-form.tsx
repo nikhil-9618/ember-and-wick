@@ -121,7 +121,7 @@ export function AdminLoginForm({ target }: Props) {
             <p className="eyebrow">Step 2 of 2 · {enrolling ? "Set up your authenticator" : "Authenticator code"}</p>
             <p className="mt-2 text-sm text-ink-soft">
               {enrolling
-                ? "Staff accounts must use a second factor. Add this key to Google Authenticator, Authy or 1Password with “Enter a setup key”, then type the 6-digit code it shows."
+                ? "Add this key to Google Authenticator, Authy or 1Password with “Enter a setup key”, then type the 6-digit code it shows."
                 : "Open your authenticator app and enter the 6-digit code for Ember & Wick. If the phone is lost, enter one of your recovery codes instead."}
             </p>
           </div>

@@ -152,7 +152,7 @@ export async function createStaffAction(formData: FormData) {
     "/admin/staff",
     "notice",
     invite.sent
-      ? `${name} is created as ${roleLabel(role!)}. A confirmation email went to ${email}. The account turns on after they open the link, then they sign in with the temporary password and set up an authenticator.`
+      ? `${name} is created as ${roleLabel(role!)}. A confirmation email went to ${email}. The account turns on after they open the link, then they sign in with the temporary password.`
       : `${name} is created as ${roleLabel(role!)}. The email could not be sent. Send this link to ${email} yourself: ${invite.link}`,
   );
 }

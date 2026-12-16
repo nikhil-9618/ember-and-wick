@@ -127,23 +127,32 @@ describe("enrolment", () => {
 });
 
 describe("sign-in with a second factor", () => {
-  it("returns a challenge instead of a session, and the code finishes sign-in", async () => {
+  it("signs a staff account in with just its password, even when an authenticator is on", async () => {
     const user = await createStaff();
-    const { secret } = await enableTotp(user._id);
+    await enableTotp(user._id);
 
-    const first = await loginWithPassword({
+    const result = await loginWithPassword({
       email: user.email,
       password: PASSWORD,
       ip: "203.0.113.10",
       userAgent: "vitest",
       scope: "admin",
     });
-    expect(first.secondFactorRequired).toBe(true);
-    expect(await store.sessions.countDocuments({ user_id: user._id })).toBe(0);
+    expect(result.secondFactorRequired).toBe(false);
+    if (result.secondFactorRequired) throw new Error("expected a staff session");
+    expect(result.user.email).toBe(user.email);
+    expect(result.token.length).toBeGreaterThan(20);
+    const session = (await store.sessions.findOne({ user_id: user._id, revoked_at: null })) as any;
+    expect(session.scope).toBe("admin");
+  });
 
-    const challenge = (first as { challenge: string }).challenge;
+  it("completes a staff sign-in challenge with an authenticator code", async () => {
+    const user = await createStaff();
+    const { secret } = await enableTotp(user._id);
+
+    const first = await createLoginChallenge(store, user._id, "admin");
     const done = await completeAdminLoginChallenge({
-      challenge,
+      challenge: first.challenge,
       code: await totpAt(secret),
       userAgent: "vitest",
       ip: "203.0.113.10",
@@ -215,7 +224,7 @@ describe("sign-in with a second factor", () => {
     ).rejects.toThrow(/took too long/);
   });
 
-  it("forces enrolment for a staff account that has no authenticator", async () => {
+  it("signs in a staff account with no authenticator using only its password", async () => {
     const user = await createStaff({ email: "plain@emberandwick.in" });
     const first = await loginWithPassword({
       email: user.email,
@@ -224,21 +233,9 @@ describe("sign-in with a second factor", () => {
       userAgent: "vitest",
       scope: "admin",
     });
-    expect(first.secondFactorRequired).toBe(true);
-    expect((first as { enrolmentRequired?: boolean }).enrolmentRequired).toBe(true);
-    const secret = (first as { secret?: string }).secret!;
-    expect(secret).toMatch(/^[A-Z2-7]{32}$/);
-    expect(await store.sessions.countDocuments({ user_id: user._id })).toBe(0);
-
-    const done = await completeAdminLoginChallenge({
-      challenge: (first as { challenge: string }).challenge,
-      code: await totpAt(secret),
-      userAgent: "vitest",
-      ip: "203.0.113.14",
-    });
-    expect(done.recoveryCodes).toHaveLength(8);
-    expect((await totpStatus(user._id)).enabled).toBe(true);
+    expect(first.secondFactorRequired).toBe(false);
     expect(await store.sessions.countDocuments({ user_id: user._id, revoked_at: null })).toBe(1);
+    expect((await totpStatus(user._id)).enabled).toBe(false);
   });
 
   it("refuses a staff password at the customer sign-in", async () => {
@@ -292,7 +289,7 @@ describe("staff password recovery with the authenticator", () => {
       userAgent: "vitest",
       scope: "admin",
     });
-    expect(login.secondFactorRequired).toBe(true);
+    expect(login.secondFactorRequired).toBe(false);
     await expect(
       loginWithPassword({
         email: user.email,
@@ -326,7 +323,7 @@ describe("staff password recovery with the authenticator", () => {
       userAgent: "vitest",
       scope: "admin",
     });
-    expect(login.secondFactorRequired).toBe(true);
+    expect(login.secondFactorRequired).toBe(false);
   });
 
   it("accepts one recovery code once", async () => {

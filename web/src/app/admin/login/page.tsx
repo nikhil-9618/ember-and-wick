@@ -34,7 +34,7 @@ export default async function AdminLoginPage({
         <p className="eyebrow">Ember &amp; Wick</p>
         <h1 className="mt-3 text-3xl">Staff sign-in</h1>
         <p className="mt-2 text-sm text-ink-soft">
-          This entrance is for staff accounts only. Every staff sign-in needs an authenticator code.
+          This entrance is for staff accounts only. Sign in with your email and password.
         </p>
         <div className="mt-8">
           <AdminLoginForm target={target} />
