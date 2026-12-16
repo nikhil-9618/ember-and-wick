@@ -462,7 +462,8 @@ export async function lastEmailFailure(): Promise<EmailFailure | null> {
 /**
  * True when the address is the owner inbox (or a plus alias of it), for
  * example contactemberandwick+test@gmail.com. The owner inbox is confidential:
- * it receives owner alerts only and must never receive a sign-up or reset code.
+ * it receives owner alerts and staff password recovery only, never a sign-up or
+ * customer reset code.
  */
 export function isOwnerMailbox(address: string): boolean {
   const email = address.trim().toLowerCase();
@@ -487,8 +488,12 @@ export async function sendVerificationEmail(to: string, code: string): Promise<v
   await deliverEmail(to, verificationEmail(code));
 }
 
-export async function sendPasswordResetEmail(to: string, code: string): Promise<void> {
-  if (isOwnerMailbox(to)) {
+export async function sendPasswordResetEmail(
+  to: string,
+  code: string,
+  options: { allowOwner?: boolean } = {},
+): Promise<void> {
+  if (!options.allowOwner && isOwnerMailbox(to)) {
     throw new ApiError("conflict", "This address cannot receive a reset code.", 409);
   }
   await deliverEmail(to, passwordResetEmail(code));

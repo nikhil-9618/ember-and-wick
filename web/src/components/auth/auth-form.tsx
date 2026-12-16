@@ -85,7 +85,7 @@ export function AuthForm({ mode, next, reason }: Props) {
         method: "POST",
         body: { email, password },
       });
-      // A staff account with an authenticator gets a challenge, not a session.
+      // A customer account with an authenticator gets a challenge, not a session.
       if (result.secondFactorRequired && result.challenge) {
         setSecondFactor(result.challenge);
         setCode("");

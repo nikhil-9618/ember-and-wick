@@ -6,19 +6,20 @@ import { api, errorMessage } from "@/lib/client/api";
 import { Icon } from "@/components/ui/icons";
 
 interface StartedRecovery {
-  challenge: string;
+  challengeId: string;
+  email: string;
   expiresAt: string;
   expiresInSeconds: number;
 }
 
 /**
- * Staff password recovery. No email code is sent: the account enters a code
- * from its authenticator app (or one recovery code), then a new password.
+ * Staff password recovery. A 6-digit code goes to the staff email; the code and
+ * a new password finish the reset. No authenticator app is needed.
  */
 export function AdminForgotPasswordForm() {
   const [step, setStep] = useState<"email" | "reset" | "done">("email");
   const [email, setEmail] = useState("");
-  const [challenge, setChallenge] = useState("");
+  const [challengeId, setChallengeId] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -34,7 +35,8 @@ export function AdminForgotPasswordForm() {
         method: "POST",
         body: { email },
       });
-      setChallenge(started.challenge);
+      setEmail(started.email);
+      setChallengeId(started.challengeId);
       setCode("");
       setPassword("");
       setConfirm("");
@@ -57,7 +59,7 @@ export function AdminForgotPasswordForm() {
     try {
       await api("/api/v1/auth/admin/reset-password", {
         method: "POST",
-        body: { challenge, code, newPassword: password },
+        body: { challengeId, code, newPassword: password },
       });
       setStep("done");
     } catch (issue) {
@@ -65,6 +67,15 @@ export function AdminForgotPasswordForm() {
     } finally {
       setState("idle");
     }
+  }
+
+  function startAgain() {
+    setStep("email");
+    setChallengeId("");
+    setCode("");
+    setPassword("");
+    setConfirm("");
+    setError(null);
   }
 
   if (step === "done") {
@@ -94,24 +105,25 @@ export function AdminForgotPasswordForm() {
     return (
       <form onSubmit={finishRecovery} className="space-y-4" noValidate>
         <p className="text-sm text-ink-soft">
-          Open your authenticator app and enter the 6-digit code for Ember &amp; Wick, or enter one of your
-          recovery codes. Then choose a new password.
+          Enter the 6-digit code sent to <span className="text-ink">{email || "your staff email"}</span>, then choose a
+          new password.
         </p>
 
         <div>
           <label htmlFor="admin-reset-code" className="eyebrow">
-            Authenticator or recovery code
+            Reset code
           </label>
           <input
             id="admin-reset-code"
             name="code"
+            inputMode="numeric"
             autoComplete="one-time-code"
             autoFocus
             required
-            maxLength={12}
+            maxLength={6}
             value={code}
-            onChange={(event) => setCode(event.target.value.replace(/\s/g, "").slice(0, 12))}
-            className="mt-1 block w-full border border-line bg-ivory px-3 py-3 text-center text-xl tracking-[0.4em]"
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+            className="mt-1 block w-full border border-line bg-ivory px-3 py-3 text-center text-xl tracking-[0.5em]"
           />
         </div>
 
@@ -157,7 +169,7 @@ export function AdminForgotPasswordForm() {
 
         <button
           type="submit"
-          disabled={state === "working" || code.trim().length < 6}
+          disabled={state === "working" || code.length !== 6}
           className="flex w-full items-center justify-center gap-2 bg-ink px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-clay-dark disabled:opacity-50"
         >
           <Icon name="lock" size={16} />
@@ -166,14 +178,7 @@ export function AdminForgotPasswordForm() {
 
         <button
           type="button"
-          onClick={() => {
-            setStep("email");
-            setChallenge("");
-            setCode("");
-            setPassword("");
-            setConfirm("");
-            setError(null);
-          }}
+          onClick={startAgain}
           className="w-full text-center text-xs text-ink-soft underline underline-offset-4 hover:text-ink"
         >
           Start again
@@ -214,12 +219,13 @@ export function AdminForgotPasswordForm() {
         disabled={state === "working"}
         className="flex w-full items-center justify-center gap-2 bg-ink px-6 py-3 text-sm font-medium text-ivory transition-colors hover:bg-clay-dark disabled:opacity-50"
       >
-        <Icon name="shield" size={16} />
-        {state === "working" ? "Please wait…" : "Continue"}
+        <Icon name="mail" size={16} />
+        {state === "working" ? "Sending…" : "Email me a reset code"}
       </button>
 
       <p className="text-xs text-ink-soft">
-        No email code is sent. Staff accounts use the authenticator app to confirm a new password.
+        A 6-digit code goes to your staff email and expires in 10 minutes. If an account exists for the address, you
+        will receive one.
       </p>
 
       <p className="text-center text-xs text-ink-soft">

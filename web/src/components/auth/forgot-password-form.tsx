@@ -85,7 +85,7 @@ export function ForgotPasswordForm() {
       <p className="text-center text-xs text-sand/70">
         Staff account?{" "}
         <Link href="/admin/forgot-password" className="text-[#d99055] underline underline-offset-4">
-          Recover it with your authenticator app
+Go to staff password recovery
         </Link>
       </p>
 

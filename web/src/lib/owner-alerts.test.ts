@@ -93,7 +93,7 @@ describe("owner alert address", () => {
   });
 });
 
-describe("the owner inbox never receives a sign-up or reset code", () => {
+describe("the owner inbox never receives a sign-up or customer reset code", () => {
   it("recognises the owner address and its plus aliases", () => {
     expect(isOwnerMailbox("contactemberandwick@gmail.com")).toBe(true);
     expect(isOwnerMailbox("CONTACTEMBERANDWICK+test@gmail.com")).toBe(true);
@@ -111,13 +111,20 @@ describe("the owner inbox never receives a sign-up or reset code", () => {
     expect(sent).toHaveLength(0);
   });
 
-  it("refuses to send a reset code to the owner inbox", async () => {
+  it("refuses a reset code to the owner inbox by default", async () => {
     const sent = stubProvider();
     await expect(sendPasswordResetEmail("contactemberandwick@gmail.com", "123456")).rejects.toMatchObject({
       status: 409,
       code: "conflict",
     });
     expect(sent).toHaveLength(0);
+  });
+
+  it("allows a staff reset code to the owner inbox when the staff flow asks", async () => {
+    const sent = stubProvider();
+    await sendPasswordResetEmail("contactemberandwick@gmail.com", "123456", { allowOwner: true });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.body.to).toEqual(["contactemberandwick@gmail.com"]);
   });
 
   it("still sends customer codes from noreply@emberandwick.cv", async () => {

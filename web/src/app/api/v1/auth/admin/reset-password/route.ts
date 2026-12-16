@@ -1,16 +1,16 @@
 import { assertSameOrigin, apiRoute, clientIp, json, readJson } from "@/lib/http";
-import { adminResetPasswordSchema } from "@/lib/validation";
-import { completeAdminPasswordReset } from "@/lib/services/totp";
+import { resetPasswordSchema } from "@/lib/validation";
+import { resetPassword } from "@/lib/services/password-reset";
 
 /**
- * Finishes staff password recovery. A correct authenticator code (or one unused
- * recovery code) sets the new password and signs every other device out.
+ * Finishes staff password recovery with the code emailed to the staff address.
+ * A correct code sets the new password and signs every other device out.
  */
 export const POST = apiRoute(async (request) => {
   assertSameOrigin(request);
-  const input = await readJson(request, adminResetPasswordSchema);
-  await completeAdminPasswordReset({
-    challenge: input.challenge,
+  const input = await readJson(request, resetPasswordSchema);
+  await resetPassword({
+    challengeId: input.challengeId,
     code: input.code,
     newPassword: input.newPassword,
     ip: clientIp(request),

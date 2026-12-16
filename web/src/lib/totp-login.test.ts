@@ -6,18 +6,15 @@ import { totpAt } from "./totp";
 import { clearTestDatabase, restoreEnv, startTestDatabase, stopTestDatabase } from "./test/mongo";
 import { loginWithPassword } from "./services/login";
 import {
-  completeAdminLoginChallenge,
-  completeAdminPasswordReset,
   completeLoginChallenge,
   confirmTotpEnrollment,
   createLoginChallenge,
   disableTotp,
-  startAdminPasswordReset,
   startTotpEnrollment,
   totpStatus,
   verifySecondFactor,
 } from "./services/totp";
-import { startPasswordReset } from "./services/password-reset";
+import { resetPassword, startPasswordReset } from "./services/password-reset";
 
 /**
  * The second factor runs against a real MongoDB replica set, like the rest of
@@ -146,23 +143,6 @@ describe("sign-in with a second factor", () => {
     expect(session.scope).toBe("admin");
   });
 
-  it("completes a staff sign-in challenge with an authenticator code", async () => {
-    const user = await createStaff();
-    const { secret } = await enableTotp(user._id);
-
-    const first = await createLoginChallenge(store, user._id, "admin");
-    const done = await completeAdminLoginChallenge({
-      challenge: first.challenge,
-      code: await totpAt(secret),
-      userAgent: "vitest",
-      ip: "203.0.113.10",
-    });
-    expect(done.user.email).toBe(user.email);
-    expect(done.token.length).toBeGreaterThan(20);
-    const session = (await store.sessions.findOne({ user_id: user._id, revoked_at: null })) as any;
-    expect(session.scope).toBe("admin");
-  });
-
   it("counts wrong codes and closes the challenge after five", async () => {
     const user = await createStaff();
     await enableTotp(user._id);
@@ -265,129 +245,133 @@ describe("sign-in with a second factor", () => {
   });
 });
 
-describe("staff password recovery with the authenticator", () => {
+describe("staff password recovery by email code", () => {
   const NEW_PASSWORD = "New-Staff-Pass-2";
 
-  it("changes the password with a valid app code and ends every session", async () => {
-    const user = await createStaff();
-    const { secret } = await enableTotp(user._id);
-    await createSession(store, user._id, "old-browser");
-
-    const started = await startAdminPasswordReset({ email: user.email, ip: "203.0.113.20" });
-    await completeAdminPasswordReset({
-      challenge: started.challenge,
-      code: await totpAt(secret),
-      newPassword: NEW_PASSWORD,
-      ip: "203.0.113.20",
-    });
-
-    expect(await store.sessions.countDocuments({ user_id: user._id, revoked_at: null })).toBe(0);
-    const login = await loginWithPassword({
-      email: user.email,
-      password: NEW_PASSWORD,
-      ip: "203.0.113.20",
-      userAgent: "vitest",
-      scope: "admin",
-    });
-    expect(login.secondFactorRequired).toBe(false);
-    await expect(
-      loginWithPassword({
-        email: user.email,
-        password: PASSWORD,
-        ip: "203.0.113.20",
-        userAgent: "vitest",
-        scope: "admin",
-      }),
-    ).rejects.toMatchObject({ status: 401 });
-    expect(await store.admin_audit_log.countDocuments({ action: "auth.password_reset" })).toBe(1);
-  });
-
-  it("refuses a wrong code and keeps the old password", async () => {
-    const user = await createStaff();
-    await enableTotp(user._id);
-    const started = await startAdminPasswordReset({ email: user.email, ip: "203.0.113.21" });
-
-    await expect(
-      completeAdminPasswordReset({
-        challenge: started.challenge,
-        code: "000000",
-        newPassword: NEW_PASSWORD,
-        ip: "203.0.113.21",
-      }),
-    ).rejects.toMatchObject({ status: 401 });
-
-    const login = await loginWithPassword({
-      email: user.email,
-      password: PASSWORD,
-      ip: "203.0.113.21",
-      userAgent: "vitest",
-      scope: "admin",
-    });
-    expect(login.secondFactorRequired).toBe(false);
-  });
-
-  it("accepts one recovery code once", async () => {
-    const user = await createStaff();
-    const { recoveryCodes } = await enableTotp(user._id);
-    const started = await startAdminPasswordReset({ email: user.email, ip: "203.0.113.22" });
-    await completeAdminPasswordReset({
-      challenge: started.challenge,
-      code: recoveryCodes[0]!,
-      newPassword: NEW_PASSWORD,
-      ip: "203.0.113.22",
-    });
-
-    const again = await startAdminPasswordReset({ email: user.email, ip: "203.0.113.22" });
-    await expect(
-      completeAdminPasswordReset({
-        challenge: again.challenge,
-        code: recoveryCodes[0]!,
-        newPassword: "Another-Pass-3",
-        ip: "203.0.113.22",
-      }),
-    ).rejects.toMatchObject({ status: 401 });
-  });
-
-  it("gives the same reply for a customer or a staff account without an authenticator", async () => {
-    const customer = await createStaff({ role: "customer", email: "shopper-recover@example.com" });
-    const plainStaff = await createStaff({ email: "plain-recover@emberandwick.in" });
-
-    for (const email of [customer.email, plainStaff.email, "nobody@example.com"]) {
-      const started = await startAdminPasswordReset({ email, ip: "203.0.113.23" });
-      expect(started.challenge).toHaveLength(43);
-      await expect(
-        completeAdminPasswordReset({
-          challenge: started.challenge,
-          code: "000000",
-          newPassword: NEW_PASSWORD,
-          ip: "203.0.113.23",
-        }),
-      ).rejects.toMatchObject({ status: 401 });
-    }
-  });
-
-  it("never emails a reset code to a staff account", async () => {
-    const user = await createStaff();
-    const saved = {
-      EMAIL_PROVIDER: process.env.EMAIL_PROVIDER,
-      RESEND_API_KEY: process.env.RESEND_API_KEY,
-      OTP_FROM_EMAIL: process.env.OTP_FROM_EMAIL,
-    };
+  function stubEmailEnv(): { sent: any[]; restore: () => void } {
+    const keys = ["EMAIL_PROVIDER", "RESEND_API_KEY", "OTP_FROM_EMAIL", "EMAIL_FROM_NAME", "EMAIL_API_BASE"];
+    const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
     process.env.EMAIL_PROVIDER = "resend";
     process.env.RESEND_API_KEY = "re_test";
     process.env.OTP_FROM_EMAIL = "noreply@emberandwick.cv";
-    const fetchSpy = vi.fn();
-    vi.stubGlobal("fetch", fetchSpy);
+    process.env.EMAIL_FROM_NAME = "Ember & Wick";
+    delete process.env.EMAIL_API_BASE;
+    const sent: any[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ id: "email_test" }), { status: 200 });
+    });
+    return {
+      sent,
+      restore: () => {
+        for (const key of keys) {
+          if (saved[key] === undefined) delete process.env[key];
+          else process.env[key] = saved[key];
+        }
+      },
+    };
+  }
+
+  it("emails a code to the owner staff address and resets the password", async () => {
+    const user = await createStaff({ email: "contactemberandwick@gmail.com" });
+    await createSession(store, user._id, "old-browser");
+    const mail = stubEmailEnv();
     try {
-      const reply = await startPasswordReset({ email: user.email, ip: "203.0.113.24" });
-      expect(reply.challengeId).toMatch(/^prst_/);
-      expect(fetchSpy).not.toHaveBeenCalled();
-      expect(await store.password_reset_challenges.countDocuments({})).toBe(0);
+      const started = await startPasswordReset({ email: user.email, ip: "203.0.113.20" });
+      expect(started.challengeId).toMatch(/^prst_/);
+      expect(mail.sent).toHaveLength(1);
+      expect(mail.sent[0].to).toEqual([user.email]);
+      const code = /(\d{6})/.exec(String(mail.sent[0].text))?.[1];
+      expect(code).toBeTruthy();
+
+      await resetPassword({
+        challengeId: started.challengeId,
+        code: code!,
+        newPassword: NEW_PASSWORD,
+        ip: "203.0.113.20",
+      });
+
+      expect(await store.sessions.countDocuments({ user_id: user._id, revoked_at: null })).toBe(0);
+      const login = await loginWithPassword({
+        email: user.email,
+        password: NEW_PASSWORD,
+        ip: "203.0.113.20",
+        userAgent: "vitest",
+        scope: "admin",
+      });
+      expect(login.secondFactorRequired).toBe(false);
+      await expect(
+        loginWithPassword({
+          email: user.email,
+          password: PASSWORD,
+          ip: "203.0.113.20",
+          userAgent: "vitest",
+          scope: "admin",
+        }),
+      ).rejects.toMatchObject({ status: 401 });
+      const audit = (await store.admin_audit_log.findOne({ action: "auth.password_reset" })) as any;
+      expect(audit?.entity_id).toBe(user._id);
+      expect(audit?.summary).toContain("by email code");
     } finally {
-      for (const [key, value] of Object.entries(saved)) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
-      }
+      mail.restore();
+    }
+  });
+
+  it("refuses a wrong code and keeps the old password", async () => {
+    const user = await createStaff({ email: "staff-recover@emberandwick.in" });
+    const mail = stubEmailEnv();
+    try {
+      const started = await startPasswordReset({ email: user.email, ip: "203.0.113.21" });
+      await expect(
+        resetPassword({
+          challengeId: started.challengeId,
+          code: "000000",
+          newPassword: NEW_PASSWORD,
+          ip: "203.0.113.21",
+        }),
+      ).rejects.toMatchObject({ status: 401 });
+      const login = await loginWithPassword({
+        email: user.email,
+        password: PASSWORD,
+        ip: "203.0.113.21",
+        userAgent: "vitest",
+        scope: "admin",
+      });
+      expect(login.secondFactorRequired).toBe(false);
+    } finally {
+      mail.restore();
+    }
+  });
+
+  it("emails a code to a customer and sends nothing to an unknown address", async () => {
+    const customer = await createStaff({ role: "customer", email: "shopper-recover@example.com" });
+    const mail = stubEmailEnv();
+    try {
+      const known = await startPasswordReset({ email: customer.email, ip: "203.0.113.22" });
+      expect(known.challengeId).toMatch(/^prst_/);
+      expect(await store.password_reset_challenges.countDocuments({ email: customer.email })).toBe(1);
+      expect(mail.sent).toHaveLength(1);
+      expect(mail.sent[0].to).toEqual([customer.email]);
+
+      const unknown = await startPasswordReset({ email: "nobody@example.com", ip: "203.0.113.22" });
+      expect(unknown.challengeId).toMatch(/^prst_/);
+      expect(mail.sent).toHaveLength(1);
+    } finally {
+      mail.restore();
+    }
+  });
+
+  it("never sends a reset code to the owner inbox without a staff account", async () => {
+    const mail = stubEmailEnv();
+    try {
+      const started = await startPasswordReset({ email: "contactemberandwick@gmail.com", ip: "203.0.113.23" });
+      expect(started.challengeId).toMatch(/^prst_/);
+      expect(mail.sent).toHaveLength(0);
+      expect(
+        await store.password_reset_challenges.countDocuments({ email: "contactemberandwick@gmail.com" }),
+      ).toBe(0);
+    } finally {
+      mail.restore();
     }
   });
 });

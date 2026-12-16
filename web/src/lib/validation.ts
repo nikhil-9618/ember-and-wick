@@ -85,12 +85,6 @@ export const resetPasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
-export const adminResetPasswordSchema = z.object({
-  challenge: z.string().trim().min(20, "Start the recovery again.").max(100),
-  code: secondFactorCodeSchema,
-  newPassword: passwordSchema,
-});
-
 export const addressSchema = z.object({
   label: z.string().trim().max(40).optional().or(z.literal("")),
   fullName: z.string().trim().min(2, "Full name is required.").max(80),

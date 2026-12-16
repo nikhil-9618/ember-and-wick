@@ -4,7 +4,8 @@ import { hashPassword } from "../password";
 import { randomId } from "../crypto";
 import { checkRateLimit } from "../rate-limit";
 import { EMAIL_UNAVAILABLE_MESSAGE, emailConfigIssue, isOwnerMailbox, sendPasswordResetEmail } from "./email";
-import { isStaffRole, type Role } from "../permissions";
+import { isStaffRole, roleLabel, type Role } from "../permissions";
+import { recordAudit } from "./audit";
 import {
   generateOtpCode,
   hashOtpCode,
@@ -46,10 +47,11 @@ export async function startPasswordReset(input: {
 
   const now = new Date();
   const user = (await db.users.findOne({ email: input.email })) as { _id: string; role?: Role } | null;
-  // The owner inbox is for alerts only, and staff accounts recover with their
-  // authenticator at the staff entrance. Neither gets an email code (and no
-  // challenge is stored), while the reply stays the same for every address.
-  if (isOwnerMailbox(input.email) || (user && isStaffRole(user.role as Role))) {
+  const staff = Boolean(user && isStaffRole(user.role as Role));
+  // Customer sign-up and reset never use the owner inbox. A staff account
+  // recovers with a code sent to its staff address, including the owner inbox,
+  // so the reply stays the same for every address.
+  if (isOwnerMailbox(input.email) && !staff) {
     return {
       challengeId: randomId("prst"),
       email: input.email,
@@ -82,7 +84,7 @@ export async function startPasswordReset(input: {
 
   if (user) {
     try {
-      await sendPasswordResetEmail(input.email, code);
+      await sendPasswordResetEmail(input.email, code, { allowOwner: staff });
     } catch (error) {
       // Never turn a delivery failure into a different response for a known
       // address: that would let an unauthenticated caller enumerate accounts.
@@ -191,4 +193,14 @@ export async function resetPassword(input: {
       { $set: { consumed_at: now } },
     );
   });
+
+  if (isStaffRole(user.role as Role)) {
+    await recordAudit({
+      actor: { id: user._id, email: user.email },
+      action: "auth.password_reset",
+      entityType: "user",
+      entityId: user._id,
+      summary: `Reset the password for ${roleLabel(user.role as Role)} ${user.email} by email code`,
+    });
+  }
 }

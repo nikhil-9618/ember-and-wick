@@ -22,7 +22,7 @@ export default async function AdminForgotPasswordPage() {
           <p className="eyebrow">Ember &amp; Wick</p>
           <h1 className="mt-3 text-3xl">Recover your password</h1>
           <p className="mt-2 text-sm text-ink-soft">
-            Enter your staff email, then prove it is you with your authenticator app.
+            Enter your staff email and we'll send a 6-digit reset code to that address.
           </p>
           <div className="mt-8">
             <AdminForgotPasswordForm />

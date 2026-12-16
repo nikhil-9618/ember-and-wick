@@ -75,7 +75,7 @@ export default async function ConfirmStaffEmailPage({
       {state === "done" ? (
         <>
           <p className="mt-5 border border-[#9db08f]/40 bg-[#9db08f]/10 px-3 py-2 text-sm text-[#9db08f]">
-            The account is active. The next step asks for an authenticator app.
+            The account is active. Sign in with your email and password.
           </p>
           <Link
             href="/admin/login"
