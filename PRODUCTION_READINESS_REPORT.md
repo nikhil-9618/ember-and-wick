@@ -140,4 +140,11 @@ Run on 22 December 2026 before deploy:
 - `npx vitest run` → 23 files, 265 tests passed (0 failed).
 - `npm run build` → exit 0.
 - `node scripts/smoke-prod.mjs https://www.emberandwick.cv` before deploy → 20 checks, 0 failed.
-- Post-deploy smoke and live banner check: see the deployment message.
+- Post-deploy (commit `bd89a18` live on `https://www.emberandwick.cv`):
+  `node scripts/smoke-prod.mjs` → 20 checks, 0 failed.
+- Post-deploy live admin check after one staff password-reset request (202, email accepted by the
+  provider): `/admin/orders` and `/admin/settings` show the "Email is not working" banner 0 times
+  (it was 2 times before the fix), and `/admin/settings` shows "Second factor" 0 times. The reset
+  code still has to be confirmed in the owner inbox, which this environment cannot read.
+- `POST /api/v1/auth/totp` is no longer an API route; the path falls through to the site's
+  not-found response. `/admin/settings` without a session redirects (307) to `/admin/login`.
