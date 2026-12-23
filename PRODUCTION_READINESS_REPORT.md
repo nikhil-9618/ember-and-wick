@@ -27,6 +27,7 @@ Each statement below is tied to a command that was run or is marked **not verifi
 | Correct the customer sign-in second-step comment | `web/src/app/api/v1/auth/login/totp/route.ts` | The route is for legacy customer authenticators, not staff. |
 | Encrypted backup, verify and restore tool | `web/scripts/backup-lib.mjs`, `web/scripts/backup-mongo.mjs`, `web/src/lib/backup.test.ts`, `.gitignore`, `BACKUP_RECOVERY.md` | Backup and recovery is a named deliverable. AES-256-GCM, scrypt key, 0600 files, integrity check, confirmation guard, automated restore test. |
 | Read-only production smoke test | `web/scripts/smoke-prod.mjs` | Repeatable post-deploy check of pages, API, headers and HTTPS. |
+| Daily encrypted MongoDB backup job and failure alert | `.github/workflows/backup-mongo.yml`, `web/scripts/send-backup-alert.mjs`, `BACKUP_RECOVERY.md` | Runs daily at 20:30 UTC, verifies the encrypted `.ewbk` file, keeps the artifact for 90 days, and emails the owner through Resend on failure or cancellation. |
 | Documentation updates | this file, `BACKUP_RECOVERY.md`, `API_DOCUMENTATION.md`, `ROUTE_MAP.md`, `KNOWN_ISSUES.md`, `FEATURE_MATRIX.md` | Keep docs aligned with code and current live state. |
 
 ## 3. Verification evidence
@@ -77,7 +78,25 @@ Every mutating route under `web/src/app/api/v1` was inspected with a script:
 - All mutation bodies go through `readJson` with a Zod schema except routes with no body
   (logout, cancel, approve, delete).
 
-### 3.5 Performance measurements (production, warm requests, 22 Dec 2026)
+### 3.5 Scheduled backup job checks (23 Dec 2026)
+
+- `.github/workflows/backup-mongo.yml`: parsed with the `yaml` package; checked that the
+  schedule is `30 20 * * *`, only `schedule` and `workflow_dispatch` trigger it, permissions are
+  `contents: read`, every action is pinned to a 40-character commit SHA, and checkout keeps no
+  credentials. All four `run` blocks pass `bash -n`.
+- `web/scripts/send-backup-alert.mjs` and `web/scripts/backup-mongo.mjs`: pass `node --check`.
+- Alert script against a local mock Resend endpoint: sends the failure mail to the owner with
+  the run link, does not include the API key, exits 0 with a warning when `RESEND_API_KEY` is
+  missing, and exits 1 when the provider rejects the request.
+- `npx vitest run src/lib/backup.test.ts` → 2 passed (encrypted round trip, wrong passphrase,
+  damaged byte, refused unconfirmed restore).
+- **Not verified:** no run against the production database. GitHub repository secrets are
+  empty, so the owner must add `MONGODB_URI`, `BACKUP_PASSPHRASE` and `RESEND_API_KEY`, then run
+  the workflow by hand and verify the downloaded artifact (`BACKUP_RECOVERY.md`). Atlas Cloud
+  Backup and its alert settings also need owner verification in the Atlas UI; no Atlas login is
+  available here.
+
+### 3.6 Performance measurements (production, warm requests, 22 Dec 2026)
 
 | Endpoint | Result | Notes |
 | --- | --- | --- |
@@ -118,7 +137,7 @@ or by owner decision (section 5).
 | Staff MFA | Not present by owner decision | Staff sign-in is email and password only; re-add MFA only if the owner changes that decision |
 | Live Razorpay capture | Configured, not rehearsed by this pass | Make one low-value live payment and confirm the order turns paid, then refund it |
 | Email delivery receipt | Configured; a live reset request was made in the prior pass but the owner inbox is not readable here | Open the owner inbox after requesting a reset and confirm the code arrives; verify the admin banner clears after the fix deploys |
-| Scheduled off-site backups | Tool and restore test exist; no production schedule | Enable Atlas Cloud Backup and add a daily CI job using `BACKUP_RECOVERY.md`; keep `BACKUP_PASSPHRASE` in a secret store |
+| Scheduled off-site backups | Daily workflow and alert script written; restore test passes; production run not yet verified | Owner must add GitHub secrets `MONGODB_URI`, `BACKUP_PASSPHRASE` and `RESEND_API_KEY`, run the workflow by hand once, and verify the downloaded artifact with `backup-mongo.mjs verify` (steps in `BACKUP_RECOVERY.md`). Enable Atlas Cloud Backup and backup alerts in Atlas; that UI state was not readable from this environment |
 | Uptime and error monitoring | Health endpoint exists; no external monitor configured | Add an uptime monitor on `/api/v1/health` and alerting for 503 responses; add an error-monitoring service if desired |
 | Browser E2E and responsive checks | Not run in this environment | Run Playwright journeys (register → verify → login → cart → checkout; forgot → reset → login; admin add/update/order) on desktop and mobile viewports |
 | Mobile app | Typechecks only | Build and walk through on Android and iOS; push delivery still needs Expo/FCM/APNs credentials |

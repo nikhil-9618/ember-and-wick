@@ -63,7 +63,7 @@ State as of 22 November 2026. `[x]` = done and verified. `[ ]` = outstanding.
 - [ ] Production secrets set (Razorpay key id/secret, webhook secret)
 - [ ] Razorpay webhook endpoint registered and tested from Razorpay
 - [ ] Real admin account created; demo/seed accounts absent
-- [ ] D1 backup/export scheduled
+- [ ] Daily encrypted MongoDB backup active and first artifact verified (see `BACKUP_RECOVERY.md`)
 - [ ] Uptime monitoring on `/api/v1/health`
 
 ## Mobile

@@ -2,6 +2,8 @@
 
 Applies to the live MongoDB database used by `https://www.emberandwick.cv`.
 Tools: `web/scripts/backup-mongo.mjs` and `web/scripts/backup-lib.mjs`.
+Scheduled job: `.github/workflows/backup-mongo.yml` (GitHub Actions).
+Failure alert: `web/scripts/send-backup-alert.mjs` (Resend email to the owner).
 The restore path is covered by an automated test (`web/src/lib/backup.test.ts`).
 
 ## Targets
@@ -19,7 +21,8 @@ The restore path is covered by an automated test (`web/src/lib/backup.test.ts`).
 - Reads every collection through the MongoDB driver.
 - Serialises documents with MongoDB Extended JSON, so types are preserved.
 - Encrypts the payload with AES-256-GCM. The key comes from `BACKUP_PASSPHRASE`
-  (minimum 12 characters) through scrypt with a random 16-byte salt.
+  through scrypt with a random 16-byte salt. The CLI accepts at least 12
+  characters; the daily job requires at least 16 and recommends 32 random bytes.
 - Writes the file with mode `0600`. The header and authentication tag detect
   changes or a wrong passphrase before any data is touched.
 - `verify` decrypts the file and prints per-collection document counts without
@@ -73,24 +76,171 @@ the backup, and asserts the data and index state are back. It also checks that a
 wrong passphrase, a flipped ciphertext byte, and a restore without confirmation
 are refused.
 
-## Scheduled backup
+## Daily encrypted backup job
 
-Production credentials are not readable from this build environment, so no
-scheduled production backup has been verified. Recommended setup:
+`.github/workflows/backup-mongo.yml` runs every day at **20:30 UTC (02:00 India
+time)** from `main`. It can also be started by hand.
 
-1. Enable **Cloud Backup** on the MongoDB Atlas cluster (continuous + daily
-   snapshots). This gives the lowest RPO and needs no secret on a build server.
-2. Add a daily CI job (GitHub Actions or similar) that runs the `backup` command
-   above, stores the `.ewbk` file in encrypted private storage (for example an
-   S3-compatible bucket with versioning and object lock), and deletes copies past
-   the retention policy.
-3. Keep `BACKUP_PASSPHRASE` in the CI secret store and in the owner's password
-   manager. A backup without its passphrase cannot be restored.
-4. Alert the owner when a backup job fails or the newest backup is older than 26
-   hours.
+What the job does:
+
+1. Checks that `MONGODB_URI` and `BACKUP_PASSPHRASE` (at least 16 characters) are
+   set.
+2. Installs only production dependencies in `web/` with scripts disabled.
+3. Runs `scripts/backup-mongo.mjs backup` to make `backups/ew-YYYY-MM-DD.ewbk`.
+4. Runs `scripts/backup-mongo.mjs verify` on the new file. The job fails if the
+   file is missing, damaged, or cannot be decrypted.
+5. Uploads the encrypted file as the workflow artifact
+   `mongo-backup-<run_id>` and keeps it for **90 days**.
+6. If any step failed or the run was cancelled, runs
+   `web/scripts/send-backup-alert.mjs` to email the owner through Resend.
+
+Safety properties:
+
+- The workflow starts only on `schedule` and `workflow_dispatch`. It has no
+  `pull_request` trigger, so forks cannot read the secrets.
+- `permissions` is limited to `contents: read`. Checkout stores no git
+  credentials (`persist-credentials: false`).
+- Actions are pinned to full commit SHAs.
+- The repository is public. The uploaded file is encrypted (AES-256-GCM with
+  scrypt), so no readable customer or order data leaves the job. Collection names
+  and document counts are written to temporary files and are **not** printed in
+  the public log. GitHub artifact downloads need a signed-in GitHub account with
+  read access.
+- The job holds `MONGODB_URI` and `BACKUP_PASSPHRASE` only in environment
+  variables. It never prints them.
+- The step limit is 10 minutes; the job limit is 20 minutes.
+
+### Owner setup steps (do these once)
+
+Production credentials are not readable from the build environment, so the
+schedule is not live until the owner adds the secrets below. The workflow file
+exists in the repository, but it will fail at "Check required secrets" until
+then.
+
+1. Open GitHub:
+   `https://github.com/nikhil-9618/ember-and-wick/settings/secrets/actions`
+2. Click **New repository secret** for each required row:
+
+   | Secret name | Value | Notes |
+   | --- | --- | --- |
+   | `MONGODB_URI` | Production Atlas connection string (`mongodb+srv://…`) | Same value as the Vercel production `MONGODB_URI` |
+   | `BACKUP_PASSPHRASE` | A new random passphrase, at least 16 characters | Make it with `openssl rand -base64 32`. Save it in the owner password manager. It is the only key that can decrypt backups. |
+   | `RESEND_API_KEY` | Production Resend API key | Used only for failure alert emails. Same value as Vercel production. |
+
+3. Optional secrets (defaults work without them):
+
+   | Secret name | Default | When to change |
+   | --- | --- | --- |
+   | `MONGODB_DB` | Database name in the URI, else `emberandwick` | Set it only if the database name differs and is not in the URI |
+   | `BACKUP_ALERT_FROM` | `noreply@emberandwick.cv` | Set it if the verified Resend sender changes |
+   | `BACKUP_ALERT_TO` | `contactemberandwick@gmail.com` | Set it if owner alerts go to another inbox |
+
+4. Run the first backup by hand: open **Actions** → **Daily encrypted MongoDB
+   backup** → **Run workflow** → branch `main` → **Run workflow**. Wait for the
+   green check (about 1–3 minutes on the first run).
+5. Download the artifact from that run (signed-in GitHub account with read
+   access): open the run → **Artifacts** → `mongo-backup-<run_id>`. Unzip it and
+   keep the `.ewbk` file.
+6. Verify the downloaded file locally. This is also the restore rehearsal for
+   the passphrase:
+
+   ```bash
+   cd web
+   BACKUP_PASSPHRASE='the passphrase from step 2' \
+     node scripts/backup-mongo.mjs verify backups/ew-2026-12-23.ewbk
+   ```
+
+   The command prints the backup time and document counts per collection. If it
+   prints `ok: true`, the file and the passphrase match. Do **not** restore to
+   production for this check.
+
+7. Turn on GitHub failure notifications as a second alert path: GitHub avatar →
+   **Settings** → **Notifications** → **Actions** → select **Send me email
+   notifications for failed workflows only**. Keep the repository on your watch
+   list.
+
+### How failure alerts work
+
+- If the backup, verify, or upload step fails (or the run is cancelled), the
+  last step sends an email to `BACKUP_ALERT_TO`. The subject is
+  `[Ember & Wick] Daily database backup failure`. The email contains the status,
+  repository, workflow name, and a link to the run. It contains no log data,
+  secrets, or database details.
+- If `RESEND_API_KEY` is missing or Resend refuses the message, the run log shows
+  a warning. GitHub's own failed-workflow email is still sent when step 7 is on.
+- The job fails if no new backup is made, so a missed daily run becomes a failed
+  run and an alert. A cancelled run also sends an alert.
+- GitHub disables scheduled workflows after 60 days without repository activity.
+  If the daily run stops appearing in **Actions**, open the workflow and enable
+  the schedule again. Any normal repository change or manual run restores the
+  activity clock.
+
+### Retention and monthly copies
+
+- GitHub keeps each daily encrypted artifact for 90 days. This gives at least 30
+  daily copies.
+- GitHub caps artifact retention at 90 days for a public repository, so it
+  cannot hold 12 weekly and 6 monthly copies. On the first day of each month,
+  download that day's artifact, verify it, and store the `.ewbk` file in the
+  owner archive (encrypted cloud drive or password manager attachment). Keep the
+  passphrase in a separate place. Delete archive copies older than 6 months.
+- Before every deploy that changes data, run the workflow by hand and download
+  the artifact as an extra restore point.
+
+### Restore from a scheduled artifact
+
+1. Open **Actions** → **Daily encrypted MongoDB backup** → select the date.
+2. Download `mongo-backup-<run_id>`, unzip it, and copy
+   `ew-YYYY-MM-DD.ewbk` to `web/backups/` on a machine that can reach the
+   database.
+3. Run `verify` with `BACKUP_PASSPHRASE` (see step 6 above). Check the backup
+   time and the document counts.
+4. Follow the **Restore procedure** above (`restore … --yes`). Keep the current
+   data backed up first.
+
+## Atlas Cloud Backup
+
+Atlas gives a second, independent copy that does not depend on GitHub. It has
+**not been verified from this environment** because no Atlas login is available
+here. The owner must check or enable it in Atlas:
+
+1. Sign in at `https://cloud.mongodb.com` and select the Ember & Wick
+   organization and project.
+2. Open **Clusters** and find the production cluster. Check its tier label and
+   the **Backup** status.
+3. Use the row for the cluster tier:
+
+   | Tier | What to do |
+   | --- | --- |
+   | **M10 or larger (Dedicated)** | Open **Edit Configuration** → **Additional Settings** → set **Turn on Cloud Backup** to **On** → **Apply Changes**. Or open the cluster's **Backup** page and turn it on there. |
+   | **Flex** | Backups are automatic and cannot be disabled. Atlas takes one daily snapshot and keeps it for 8 days. The first snapshot starts 24 hours after cluster creation. Confirm the **Backup** page shows a recent successful snapshot. |
+   | **M0 (Free)** | Backups are an optional paid subscription (about $0.10 per day, 4-day retention) in a limited preview. Open the **Backup** page or the project **Backups** section and click **Add daily backups** if Atlas shows the option. If the option is not shown, rely on the daily encrypted GitHub job, or move to Flex/M10. |
+
+4. Confirm the first successful snapshot: open the cluster's **Backup** page and
+   check that the latest snapshot shows a successful/completed state.
+5. Turn on backup alerts: open **Project Alerts** (top-right **Alerts** icon →
+   **Alerts** under the project) → **Alert Settings**. Find and edit or add these
+   Cloud Backup conditions:
+   - **Failed backup** (may show as **Backup failed** or **Backup job failed**)
+   - **Backup schedule behind** (or **Snapshot overdue**)
+   - **Fallback snapshot failed**
+   For each one, add a notification method: **Email** → the owner inbox
+   (`contactemberandwick@gmail.com`). Save the setting.
+6. Check the same **Alert Settings** page after saving: the alert must appear
+   with Email enabled. Atlas has no "send test" button for backup alerts; the
+   first real failure is the test.
+
+With Atlas Cloud Backup active, the daily GitHub job still runs as the
+independent encrypted off-site copy with a tested restore path.
 
 ## Failure notification
 
-There is no backup-job monitor in the app. Atlas alerts (or the CI job's failure
-notification) are the notification path. Configure an Atlas alert on "Backup
-failed" and a CI failure email before relying on the schedule.
+There are two alert paths:
+
+- **GitHub workflow:** the `Alert the owner about the failure` step emails the
+  owner through Resend when the daily backup fails or is cancelled.
+- **Atlas:** backup alert conditions send email to the owner when an Atlas
+  snapshot fails or falls behind.
+
+If either path is not configured, fix it before relying on the schedule. A
+backup is only useful if someone hears about its failure.
