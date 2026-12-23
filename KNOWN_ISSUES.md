@@ -84,8 +84,10 @@ missing features, not bugs, and each is a `New` row in `FEATURE_MATRIX.md`:
 
 ## Security follow-ups (non-blocking)
 
-14. Admin accounts can turn on a TOTP authenticator on `/admin/settings`, but it is not enforced: a
-    staff member can still sign in with a password alone. Make it mandatory per role before scaling
-    access; hardware security keys are still not supported.
+14. Staff sign-in is email and password only, by owner decision. The optional staff authenticator
+    panel and its `/api/v1/auth/totp` endpoint were removed because the login step no longer used
+    them. Staff accounts therefore have no second factor; add MFA later only if the owner reverses
+    that decision. Hardware security keys are not supported. The remaining TOTP service functions
+    and their tests stay for legacy customer challenges.
 15. There is no automated secret-rotation runbook; rotating `RAZORPAY_WEBHOOK_SECRET` requires updating
     both Razorpay and the Worker secret.

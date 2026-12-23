@@ -160,4 +160,28 @@ describe("Brevo delivery", () => {
     expect(reason.fix).toContain("MX, TXT and CNAME");
     log.mockRestore();
   });
+
+  it("clears the old failure after a later send succeeds", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    let attempts = 0;
+    vi.stubGlobal("fetch", async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        return new Response(JSON.stringify({ message: "This API key is not authorized to send emails from old.example" }), {
+          status: 403,
+        });
+      }
+      return new Response(JSON.stringify({ id: "email_test" }), { status: 200 });
+    });
+    useEnv({ EMAIL_PROVIDER: "resend", RESEND_API_KEY: "re_test", OTP_FROM_EMAIL: "noreply@emberandwick.cv" });
+
+    await expect(sendPasswordResetEmail("customer@example.com", "123456")).rejects.toMatchObject({
+      code: "email_error",
+    });
+    expect(await lastEmailFailure()).not.toBeNull();
+
+    await sendPasswordResetEmail("customer@example.com", "654321");
+    expect(await lastEmailFailure()).toBeNull();
+    log.mockRestore();
+  });
 });

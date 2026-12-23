@@ -4,9 +4,10 @@ import { sessionCookie } from "@/lib/auth";
 import { completeLoginChallenge } from "@/lib/services/totp";
 
 /**
- * Second step of a staff sign-in: the password step returned a challenge, and a
- * valid authenticator code (or recovery code) turns it into a session. The
- * challenge is single use and expires after five minutes.
+ * Second step of a customer sign-in when that account already has an
+ * authenticator: the password step returned a challenge, and a valid code (or
+ * recovery code) turns it into a session. The challenge is single use and
+ * expires after five minutes. Staff sign-in does not use this route.
  */
 export const POST = apiRoute(async (request) => {
   assertSameOrigin(request);

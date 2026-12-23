@@ -3,8 +3,6 @@ import { messageFrom } from "@/lib/admin-guard";
 import { getStoreSettings } from "@/lib/services/content";
 import { getPaymentConfig } from "@/lib/config";
 import { emailConfigIssue, explainEmailFailure, lastEmailFailure, ownerAlertAddress } from "@/lib/services/email";
-import { totpStatus } from "@/lib/services/totp";
-import { TotpPanel } from "@/components/admin/totp-panel";
 import { saveStoreSettingsAction } from "./actions";
 
 import { requireCapabilityPage } from "@/lib/admin-guard";
@@ -15,14 +13,13 @@ export default async function AdminSettingsPage({
 }: {
   searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  const staff = await requireCapabilityPage("settings", "read");
+  await requireCapabilityPage("settings", "read");
   const flash = messageFrom(await searchParams);
-  const [settings, payment, emailIssue, emailFailure, secondFactor, alertEmail] = await Promise.all([
+  const [settings, payment, emailIssue, emailFailure, alertEmail] = await Promise.all([
     getStoreSettings(),
     getPaymentConfig(),
     emailConfigIssue(),
     lastEmailFailure(),
-    totpStatus(staff.id),
     ownerAlertAddress(),
   ]);
   const emailFailureReason = emailFailure ? explainEmailFailure(emailFailure) : null;
@@ -133,21 +130,6 @@ export default async function AdminSettingsPage({
         </p>
       </section>
 
-      <section className="mt-10 max-w-xl border-t border-line pt-6" aria-labelledby="second-factor-heading">
-        <h2 id="second-factor-heading" className="text-lg">
-          Second factor
-        </h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          An authenticator app adds a 6-digit code after the password on this account. Your other sessions end when
-          you turn it on or off.
-        </p>
-        <TotpPanel
-          enabled={secondFactor.enabled}
-          pending={secondFactor.pending}
-          recoveryCodesLeft={secondFactor.recoveryCodesLeft}
-          enabledAt={secondFactor.enabledAt}
-        />
-      </section>
     </div>
   );
 }

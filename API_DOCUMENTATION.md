@@ -55,15 +55,13 @@ session cookie. Sign-in is password only, because the address was verified once 
 unverified account is refused with `403 email_unverified`; registering the same address again
 replaces its details and sends a fresh code.
 
-A staff account with an authenticator gets no session from that call. It answers `200
-{ "secondFactorRequired": true, "challenge", "expiresAt" }`, and `POST /auth/login/totp` with
-`{ "challenge", "code" }` returns the usual `{ "user", "token", "expiresAt" }` plus the cookie.
-The challenge lasts five minutes, allows five wrong codes and works once; `code` is the 6-digit app
-code or one unused recovery code. Staff manage the factor on `/admin/settings`, through
-`GET /api/v1/auth/totp` (state), `POST` (new key, returns `{ "secret", "uri" }`), `PUT` with
-`{ code }` (turns it on, returns the recovery codes once) and `DELETE` with `{ code }` (turns it
-off). Only hashes of recovery codes are stored, and turning the factor on or off ends the account's
-other sessions. Customer accounts cannot enrol.
+Staff sign in at `/api/v1/auth/admin/login` with email and password only; no authenticator step is
+used for staff accounts. For a customer account that already has an authenticator enabled from an
+older build, `POST /auth/login` answers `200 { "secondFactorRequired": true, "challenge",
+"expiresAt" }`, and `POST /auth/login/totp` with `{ "challenge", "code" }` returns the usual
+`{ "user", "token", "expiresAt" }` plus the cookie. The challenge lasts five minutes, allows five
+wrong codes and works once; `code` is the 6-digit app code or one unused recovery code. New customer
+accounts cannot enrol, and the staff enrolment endpoint has been removed.
 
 `POST /auth/logout` revokes the session. `GET /auth/me` returns `{ "user": … }`;
 `PATCH /auth/me` accepts `{ name?, phone? }`; `POST /auth/password` accepts

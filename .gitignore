@@ -39,3 +39,8 @@ web/.wrangler/
 *.log
 npm-debug.log*
 yarn-error.log*
+
+# Database backups and restore files (never commit)
+backups/
+*.ewbk
+*.ewel

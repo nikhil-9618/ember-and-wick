@@ -342,6 +342,17 @@ async function deliverEmail(to: string, mail: Mail): Promise<void> {
     }
     throw new ApiError("email_error", EMAIL_REJECTED_MESSAGE, 502);
   }
+
+  // A successful send clears the old failure, so the admin panel does not keep
+  // warning about an error that was already fixed.
+  if (process.env.MONGODB_URI) {
+    try {
+      const db = await getDb();
+      await db.settings.deleteOne({ _id: "email_last_failure" } as any);
+    } catch {
+      // The message was accepted; a failed cleanup must not fail the send.
+    }
+  }
 }
 
 export interface EmailFailure {
