@@ -19,6 +19,8 @@ jobs:
     name: Encrypted MongoDB backup
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write # needed for the monthly GitHub release asset
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,6 +99,33 @@ jobs:
           retention-days: 90
           if-no-files-found: error
           compression-level: 0
+
+      - name: Keep a monthly copy beyond 90 days
+        working-directory: web
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          # Keep the first run of each UTC month. Manual runs also refresh it.
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] && [ "$(date -u +%d)" != "01" ]; then
+            echo "Not the first UTC day of the month. Skip the monthly copy."
+            exit 0
+          fi
+          month="$(date -u +%Y-%m)"
+          tag="backup-${month}"
+          asset="ew-${month}.ewbk"
+          cp "$BACKUP_FILE" "$RUNNER_TEMP/$asset"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$RUNNER_TEMP/$asset" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "$RUNNER_TEMP/$asset" --target "$GITHUB_SHA" \
+              --title "Encrypted database backup ${month}" \
+              --notes "Encrypted MongoDB backup for ${month}. Restore steps are in BACKUP_RECOVERY.md. The passphrase is not stored here." \
+              --repo "$GITHUB_REPOSITORY"
+          fi
+          echo "Kept monthly backup in release ${tag}: ${asset}"
 
       - name: Alert the owner about the failure
         if: ${{ failure() || cancelled() }}
