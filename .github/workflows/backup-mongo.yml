@@ -1,0 +1,112 @@
+name: Daily encrypted MongoDB backup
+
+# Runs once a day at 02:00 India time (20:30 UTC).
+# Only scheduled and manual runs on the default branch can read the secrets.
+on:
+  schedule:
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mongo-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Encrypted MongoDB backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check required secrets
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if [ -z "${MONGODB_URI:-}" ]; then
+            echo "::error::Missing repository secret MONGODB_URI (production Atlas connection string)."
+            missing=1
+          fi
+          if [ "${#BACKUP_PASSPHRASE:-}" -lt 16 ]; then
+            echo "::error::Missing or short repository secret BACKUP_PASSPHRASE (use at least 16 characters, for example: openssl rand -base64 32)."
+            missing=1
+          fi
+          exit "$missing"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install the MongoDB driver
+        working-directory: web
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Create and verify the encrypted backup
+        id: backup
+        working-directory: web
+        timeout-minutes: 10
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_DB: ${{ secrets.MONGODB_DB }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          day="$(date -u +%Y-%m-%d)"
+          file="backups/ew-${day}.ewbk"
+          # Keep collection names and document counts out of the public log.
+          node scripts/backup-mongo.mjs backup "$file" > "$RUNNER_TEMP/backup.json"
+          node scripts/backup-mongo.mjs verify "$file" > "$RUNNER_TEMP/verify.json"
+          node -e '
+            const fs = require("node:fs");
+            const backup = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const verify = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+            if (!backup.ok || !verify.ok || backup.createdAt !== verify.createdAt) process.exit(1);
+            console.log(JSON.stringify({
+              ok: true,
+              file: process.argv[3],
+              bytes: backup.bytes,
+              createdAt: backup.createdAt,
+            }));
+          ' "$RUNNER_TEMP/backup.json" "$RUNNER_TEMP/verify.json" "$file"
+          echo "BACKUP_FILE=$file" >> "$GITHUB_ENV"
+          echo "BACKUP_CREATED_AT=$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).createdAt)' "$RUNNER_TEMP/backup.json")" >> "$GITHUB_ENV"
+          {
+            echo "### Encrypted MongoDB backup"
+            echo ""
+            echo "- File: \`$file\`"
+            echo "- Backup time (UTC): \`$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).createdAt)' "$RUNNER_TEMP/backup.json")\`"
+            echo "- Integrity check: passed"
+            echo "- Format: AES-256-GCM, \`EWBK1\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the encrypted backup for 90 days
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mongo-backup-${{ github.run_id }}
+          path: web/${{ env.BACKUP_FILE }}
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Alert the owner about the failure
+        if: ${{ failure() || cancelled() }}
+        continue-on-error: true
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          BACKUP_ALERT_FROM: ${{ secrets.BACKUP_ALERT_FROM }}
+          BACKUP_ALERT_TO: ${{ secrets.BACKUP_ALERT_TO }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_STATUS: ${{ job.status }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW: ${{ github.workflow }}
+        run: node web/scripts/send-backup-alert.mjs
