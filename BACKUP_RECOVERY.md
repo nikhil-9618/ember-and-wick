@@ -91,21 +91,27 @@ What the job does:
    file is missing, damaged, or cannot be decrypted.
 5. Uploads the encrypted file as the workflow artifact
    `mongo-backup-<run_id>` and keeps it for **90 days**.
-6. If any step failed or the run was cancelled, runs
+6. On the first UTC day of each month (or on any manual run), copies the
+   encrypted file to GitHub Release `backup-YYYY-MM` as `ew-YYYY-MM.ewbk`.
+   Release assets have no 90-day expiry, so the monthly copy stays available.
+7. If any step failed or the run was cancelled, runs
    `web/scripts/send-backup-alert.mjs` to email the owner through Resend.
 
 Safety properties:
 
 - The workflow starts only on `schedule` and `workflow_dispatch`. It has no
   `pull_request` trigger, so forks cannot read the secrets.
-- `permissions` is limited to `contents: read`. Checkout stores no git
-  credentials (`persist-credentials: false`).
+- The workflow level `permissions` is `contents: read`. The backup job gets
+  `contents: write` only so it can create the monthly release. Checkout stores no
+  git credentials (`persist-credentials: false`).
 - Actions are pinned to full commit SHAs.
-- The repository is public. The uploaded file is encrypted (AES-256-GCM with
-  scrypt), so no readable customer or order data leaves the job. Collection names
-  and document counts are written to temporary files and are **not** printed in
-  the public log. GitHub artifact downloads need a signed-in GitHub account with
-  read access.
+- The repository is public. The uploaded file and release asset are encrypted
+  (AES-256-GCM with scrypt), so no readable customer or order data is stored.
+  Collection names and document counts are written to temporary files and are
+  **not** printed in the public log. Artifact downloads need a signed-in GitHub
+  account with read access. Release assets on a public repository can be
+  downloaded without sign-in, so keep `BACKUP_PASSPHRASE` strong and out of
+  GitHub.
 - The job holds `MONGODB_URI` and `BACKUP_PASSPHRASE` only in environment
   variables. It never prints them.
 - The step limit is 10 minutes; the job limit is 20 minutes.
@@ -140,7 +146,8 @@ then.
    green check (about 1–3 minutes on the first run).
 5. Download the artifact from that run (signed-in GitHub account with read
    access): open the run → **Artifacts** → `mongo-backup-<run_id>`. Unzip it and
-   keep the `.ewbk` file.
+   keep the `.ewbk` file. The same manual run also creates or updates the monthly
+   release `backup-YYYY-MM` under **Releases** with `ew-YYYY-MM.ewbk`.
 6. Verify the downloaded file locally. This is also the restore rehearsal for
    the passphrase:
 
@@ -179,19 +186,32 @@ then.
 
 - GitHub keeps each daily encrypted artifact for 90 days. This gives at least 30
   daily copies.
-- GitHub caps artifact retention at 90 days for a public repository, so it
-  cannot hold 12 weekly and 6 monthly copies. On the first day of each month,
-  download that day's artifact, verify it, and store the `.ewbk` file in the
-  owner archive (encrypted cloud drive or password manager attachment). Keep the
-  passphrase in a separate place. Delete archive copies older than 6 months.
+- GitHub caps artifact retention at 90 days for a public repository, so the
+  workflow also keeps one monthly copy as a release asset:
+  - On the first UTC day of each month, the backup job copies the new encrypted
+    file to GitHub Release `backup-YYYY-MM` with the asset name `ew-YYYY-MM.ewbk`.
+    Manual runs refresh the current month's release too, so the monthly step can
+    be tested at any time.
+  - Release assets do not expire after 90 days. Keep the 6 most recent monthly
+    releases per policy. Delete older releases in GitHub → **Releases** when you
+    have more than 6 (or keep more if you prefer).
+  - If the monthly release step fails, the same backup job fails and sends the
+    owner failure email. Fix the failure, then run the workflow by hand to
+    create or update the monthly release.
+  - The repository is public, so a release asset can be downloaded without
+    sign-in. Only the encrypted `.ewbk` file is stored there. Never store
+    `BACKUP_PASSPHRASE` in the repository, release notes, or artifacts.
 - Before every deploy that changes data, run the workflow by hand and download
   the artifact as an extra restore point.
 
-### Restore from a scheduled artifact
+### Restore from a scheduled artifact or monthly release
 
-1. Open **Actions** → **Daily encrypted MongoDB backup** → select the date.
-2. Download `mongo-backup-<run_id>`, unzip it, and copy
-   `ew-YYYY-MM-DD.ewbk` to `web/backups/` on a machine that can reach the
+1. Get the file:
+   - For a daily copy: open **Actions** → **Daily encrypted MongoDB backup** →
+     select the date → download `mongo-backup-<run_id>` → unzip it.
+   - For a monthly copy: open **Releases** → select `backup-YYYY-MM` → download
+     `ew-YYYY-MM.ewbk`.
+2. Copy the `.ewbk` file to `web/backups/` on a machine that can reach the
    database.
 3. Run `verify` with `BACKUP_PASSPHRASE` (see step 6 above). Check the backup
    time and the document counts.
