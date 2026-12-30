@@ -51,6 +51,26 @@ export default async function AdminSettingsPage({
           <input name="supportPhone" defaultValue={settings.supportPhone} className="mt-1 w-full border border-line bg-ivory px-3 py-2 text-sm" />
         </label>
         <label className="block">
+          <span className="eyebrow">Studio address</span>
+          <input
+            name="supportAddress"
+            defaultValue={settings.supportAddress}
+            maxLength={240}
+            className="mt-1 w-full border border-line bg-ivory px-3 py-2 text-sm"
+          />
+          <span className="mt-1 block text-xs text-ink-soft">Shown on the contact page and in the footer of every storefront page.</span>
+        </label>
+        <label className="block">
+          <span className="eyebrow">Support hours</span>
+          <input
+            name="supportHours"
+            defaultValue={settings.supportHours}
+            maxLength={120}
+            placeholder="Mon-Sat, 10am-6pm IST"
+            className="mt-1 w-full border border-line bg-ivory px-3 py-2 text-sm"
+          />
+        </label>
+        <label className="block">
           <span className="eyebrow">Storefront announcement</span>
           <input
             name="announcement"

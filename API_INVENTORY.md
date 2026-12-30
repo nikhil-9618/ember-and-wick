@@ -1,7 +1,7 @@
 # API Inventory
 
-Base path: `/api/v1`. 42 route handlers. All responses are JSON; all money values are integer
-**paise**.
+Base path: `/api/v1`. 61 route handler files. All responses are JSON (media delivery returns the
+image bytes); all money values are integer **paise**.
 
 Authentication: `Authorization: Bearer <token>` (mobile) or the `emberwick_session` HttpOnly cookie
 (web). `SameSite=Lax` cookies mean cookie-authenticated mutations must also pass the same-origin
@@ -25,6 +25,8 @@ Error shape: `{ "error": { "code": "…", "message": "…" } }` with codes such 
 | POST | `/auth/login/totp` | Second step: authenticator or recovery code plus the challenge → session |
 | POST | `/auth/logout` | Revoke the current session |
 | POST | `/contact` | Contact form (rate limited) |
+| POST | `/careers/apply` | Job application for an open role (rate limited, one per email per role) |
+| GET | `/media/[id]` | Public image from the media library |
 
 ## Customer (session required)
 
@@ -69,6 +71,7 @@ Error shape: `{ "error": { "code": "…", "message": "…" } }` with codes such 
 | POST | `/admin/refunds/[id]/approve` | Second admin executes a held refund; `403` self-approval, `409` already processed |
 | GET / PATCH | `/admin/reviews` | Moderation queue / publish or hide |
 | GET | `/admin/audit` | Append-only audit log; `entityType`, `entityId`, `action`, `limit` |
+| GET / POST / DELETE | `/admin/media` | List media; upload an image (≤2 MB, image bytes checked) or add a video link; delete with `?id=` |
 
 ## Notes
 

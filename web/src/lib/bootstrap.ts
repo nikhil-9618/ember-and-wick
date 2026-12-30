@@ -3,7 +3,7 @@ import { hashPassword } from "./password";
 import type { Store } from "./db";
 import seed from "./seed-data.json";
 
-const INDEX_VERSION = "mongo-7";
+const INDEX_VERSION = "mongo-8";
 
 let bootstrapPromise: Promise<void> | null = null;
 
@@ -81,6 +81,19 @@ async function ensureIndexes(store: Store): Promise<void> {
   await store.production_batches.createIndex({ created_at: -1 });
   await store.production_batches.createIndex({ poured_on: 1, created_at: -1 });
   await store.production_batches.createIndex({ variant_id: 1 });
+  await store.blog_posts.createIndex({ slug: 1 }, { unique: true });
+  await store.blog_posts.createIndex({ status: 1, published_at: -1 });
+  await store.blog_posts.createIndex({ created_at: -1 });
+  await store.job_openings.createIndex({ slug: 1 }, { unique: true });
+  await store.job_openings.createIndex({ status: 1, created_at: -1 });
+  await store.job_applications.createIndex({ job_id: 1, created_at: -1 });
+  await store.job_applications.createIndex({ status: 1, created_at: -1 });
+  await store.job_applications.createIndex({ created_at: -1 });
+  await store.partners.createIndex({ position: 1, created_at: 1 });
+  await store.partners.createIndex({ is_published: 1, position: 1, created_at: 1 });
+  await store.testimonials.createIndex({ position: 1, created_at: 1 });
+  await store.testimonials.createIndex({ is_published: 1, position: 1, created_at: 1 });
+  await store.media_assets.createIndex({ created_at: -1 });
 
   // Admin list indexes: each one matches a `status`/`role`/flag equality and the
   // date range the list filters on, in the order the list sorts by. Without

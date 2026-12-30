@@ -200,3 +200,58 @@ Every admin route returns `403 forbidden` for a customer token — covered by th
 ## 12. Health
 
 `GET /health` → `{ "status": "ok", "version": "…", "time": "…" }`
+
+## 13. Careers and website content (added 30 December 2026)
+
+### Apply for a role
+
+`POST /api/v1/careers/apply` — public; requires `Origin` (same-origin check). Rate limited to 5 per
+hour per IP. Body (Zod `jobApplicationSchema`):
+
+```json
+{
+  "jobId": "job_…",
+  "name": "Anita Sharma",
+  "email": "anita@example.com",
+  "phone": "+91 98450 11111",
+  "portfolioUrl": "https://example.com/work",
+  "coverLetter": "At least 20 characters about why this role fits."
+}
+```
+
+- `201` → `{ "ok": true, "message": "Thank you for applying. We reply within five business days." }`.
+- `400`/`422` → validation error, unknown role, closed role (`That role is no longer open.`), or a
+  second application from the same email for the same role.
+- `429` → too many applications from one IP.
+- Applications are stored in `job_applications` and shown in the admin **Careers** page with a
+  status selector: `new`, `reviewed`, `shortlisted`, `rejected`.
+- The owner is alerted through the existing Resend owner-alert path (`alertJobApplication`).
+
+### Public image from the media library
+
+`GET /api/v1/media/[id]` — public. Returns the uploaded image bytes with the stored
+`Content-Type`, `Cache-Control: public, max-age=31536000, immutable` and `X-Content-Type-Options:
+application/octet-stream`-style safety headers. `404` after deletion.
+
+### Admin media library
+
+All three require a staff session with `cms` read/write and pass the same-origin check on writes.
+
+| Method | Path | Body | Result |
+| --- | --- | --- | --- |
+| GET | `/api/v1/admin/media` | — | `{ assets: [{ id, name, kind, mimeType, url, alt, sizeBytes, createdAt }] }` |
+| POST | `/api/v1/admin/media` | multipart `file` (≤2 MB), optional `name`, `alt` | `201 { ok, asset }`; the image type is read from the file bytes, only JPEG, PNG, WebP and GIF are accepted |
+| POST | `/api/v1/admin/media` | JSON `{ name, kind: "video", url, alt? }` | `201 { ok, asset }`; stores an external video link |
+| DELETE | `/api/v1/admin/media?id=med_…` | — | `200 { ok: true }`; `404` when the item is gone |
+
+## 14. Additional website examples
+
+- `GET /blog` and `GET /blog/[slug]` read published `blog_posts`; drafts are visible only in the
+  admin **Insights (Blog)** page. Cover images, partner logos, testimonial photos and the About
+  image accept any `/api/v1/media/…` link or an external `https://` link.
+- The Homepage editor saves the hero, the introduction block and up to six USPs to the
+  `homepage_content` setting; the About editor saves to `about_content`; both are plain JSON in the
+  `settings` collection and are validated in the server action before saving.
+- Contact details on `/contact` and in the site footer come from the `store_settings` document
+  (Super Admin → Settings): `supportEmail`, `supportPhone`, `supportAddress`, `supportHours`, plus
+  the storefront announcement and gift note template.

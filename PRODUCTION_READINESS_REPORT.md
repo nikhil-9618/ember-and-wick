@@ -1,4 +1,4 @@
-# Production Readiness Report — 22 December 2026
+# Production Readiness Report — 22 December 2026 (updated 30 December 2026)
 
 Audit scope: live site `https://www.emberandwick.cv`, repository `nikhil-9618/ember-and-wick`,
 `web/` (Next.js 16 App Router, API routes, MongoDB driver, Vercel) and `mobile/` review notes.
@@ -168,5 +168,63 @@ Run on 22 December 2026 before deploy:
   provider): `/admin/orders` and `/admin/settings` show the "Email is not working" banner 0 times
   (it was 2 times before the fix), and `/admin/settings` shows "Second factor" 0 times. The reset
   code still has to be confirmed in the owner inbox, which this environment cannot read.
+
+## 8. Website pages and CMS (30 December 2026)
+
+### 8.1 What changed
+
+| Change | Files |
+| --- | --- |
+| New public pages: About (rewritten as CMS), Services, Blog list and article, Careers list and role, Partners, Testimonials; Contact now reads CMS intro and store settings | `web/src/app/{about,services,blog,careers,partners,testimonials,contact}/` |
+| New admin CMS: Homepage intro + USPs, About page, Insights (Blog), Careers (openings + applications), Clients & Partners, Testimonials, Media Library | `web/src/app/admin/(panel)/{homepage,about,blog,careers,partners,testimonials,media}/` |
+| CMS service, documents, collections and indexes | `web/src/lib/services/cms.ts`, `documents.ts`, `db.ts`, `bootstrap.ts` (`mongo-8`) |
+| Validation schemas | `web/src/lib/validation.ts` (`blogPostSchema`, `jobOpeningSchema`, `jobApplicationSchema`, `partnerSchema`, `testimonialSchema`, `mediaLinkSchema`) |
+| New endpoints: public job application, public media image, admin media upload/list/delete | `web/src/app/api/v1/careers/apply/`, `web/src/app/api/v1/media/[id]/`, `web/src/app/api/v1/admin/media/` |
+| Permissions and navigation | `web/src/lib/permissions.ts` (`cms` paths), `web/src/components/admin/admin-nav.tsx`, header/footer/landing links, `sitemap.ts` |
+| Job application owner alert | `web/src/lib/services/owner-alerts.ts` (`alertJobApplication`) |
+| Preview-proxy support (empty in production) | `web/src/lib/http.ts` (`TRUSTED_ORIGINS`), `web/next.config.ts` (`PREVIEW_HOST` → `experimental.serverActions.allowedOrigins`) |
+| Tests and docs | `web/src/lib/cms.test.ts`, `WEBSITE_CMS.md`, `README.md`, `ROUTE_MAP.md`, `API_INVENTORY.md`, `API_DOCUMENTATION.md`, `DATA_MODEL_MAP.md`, `FEATURE_MATRIX.md`, this report |
+
+### 8.2 Checks run
+
+- `cd web && npx tsc --noEmit` → exit 0.
+- `cd web && npx vitest run` → 24 files, 271 tests passed, including 6 new CMS tests against a real
+  MongoDB replica set (blog drafts and publishing, duplicate slug, jobs and applications, partner
+  and testimonial visibility, About save, media round trip).
+- `cd web && npm run build` → exit 0, both without preview settings (default) and with
+  `PREVIEW_HOST` set for the local preview build.
+- Browser checks (production build served with `next start` on port 3000, disk-backed MongoDB
+  replica set on port 27018, signed in as Super Admin through `/admin/login`):
+
+| Area | Result |
+| --- | --- |
+| Insights (Blog) | Add, edit, delete passed; public article appeared, then returned 404 after delete |
+| Careers | Opening add, edit, delete passed; public role page appeared, then 404 after delete |
+| Careers application | Public browser form returned 201 and showed the thank-you state; application visible in admin; status changed to Shortlisted in the browser and confirmed in MongoDB |
+| Clients & Partners | Add, edit, delete passed; public `/partners` updated each time and removed after delete |
+| Testimonials | Add, edit, delete passed; public `/testimonials` updated each time and removed after delete |
+| About page | Edit saved, public `/about` updated, defaults restored |
+| Homepage | Intro title and USP edit saved, public `/` updated, restored |
+| Settings | Contact hours and studio address saved, `/contact` updated, restored |
+| FAQs | Add, edit, delete passed; public `/faq` updated and removed |
+| Pages & Policies | `/services` intro saved, public page updated, reset to built-in content |
+| Media Library | PNG upload via browser file input returned 201; public URL served `image/png` (68 bytes); delete removed it and the public URL returned 404 (browser fetch showed a cached 200, curl showed 404) |
+| Anonymous access | `/admin/*` redirects to login; admin media API returns 401 without a session |
+
+### 8.3 Notes and gaps
+
+- Two preview-only env settings were added so the admin forms work behind the hosted preview proxy,
+  which rewrites the Host header: `TRUSTED_ORIGINS` for the API same-origin check and `PREVIEW_HOST`
+  for Next.js Server Actions and dev resources. Both are empty in production; the normal Host check
+  still applies there. `web/.env.example` is untouched in this step (it already had unrelated
+  changes).
+- In the browser run, blog edit and delete were sent with the form's `requestSubmit()` because the
+  test driver's auto-scroll put the button under the sticky site header; the real server action
+  ran. All other forms were driven with real mouse or keyboard input.
+- Not verified: live production deploy, mobile viewport layout, visual review of the admin screens,
+  and actual delivery of the job-application owner email (Resend path, owner inbox not readable).
+- The preview database is a local MongoDB (`/tmp/ew-mongo-data`, port 27018) with seed data; it is
+  not production data and the local server is still running for the preview panel.
+- Changes are uncommitted and not deployed; the live site still runs the previous build.
 - `POST /api/v1/auth/totp` is no longer an API route; the path falls through to the site's
   not-found response. `/admin/settings` without a session redirects (307) to `/admin/login`.

@@ -16,6 +16,8 @@ const RESOURCES = {
     { method: "GET", path: "/api/v1/products/{slug}/reviews", description: "Published reviews for a product." },
     { method: "GET", path: "/api/v1/categories", description: "Product categories." },
     { method: "POST", path: "/api/v1/contact", description: "Contact form (rate limited)." },
+    { method: "POST", path: "/api/v1/careers/apply", description: "Job application for an open role (rate limited)." },
+    { method: "GET", path: "/api/v1/media/{id}", description: "Public image from the media library." },
   ],
   auth: [
     { method: "POST", path: "/api/v1/auth/register", description: "Start sign-up; emails a six-digit code." },

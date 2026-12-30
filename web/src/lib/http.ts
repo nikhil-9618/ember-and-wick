@@ -122,6 +122,11 @@ export function assertSameOrigin(request: Request): void {
   }
 
   if (!origin) return;
+  // A reverse proxy can rewrite the Host header, so the browser Origin no longer
+  // matches it (hosted previews do this). TRUSTED_ORIGINS is an explicit
+  // allowlist of extra origins, for example the preview URL. It is empty in
+  // production, so the normal Host comparison stays the only rule there.
+  if (trustedOrigins().includes(origin.replace(/\/$/, ""))) return;
   const host = request.headers.get("host");
   let originHost: string;
   try {
@@ -158,6 +163,14 @@ export function clientIp(request: Request): string {
   const real = request.headers.get("x-real-ip");
   if (real && real.trim()) return real.trim();
   return "unknown";
+}
+
+/** Extra origins allowed to call the API, from the TRUSTED_ORIGINS env var. */
+export function trustedOrigins(): string[] {
+  return (process.env.TRUSTED_ORIGINS ?? "")
+    .split(",")
+    .map((value) => value.trim().replace(/\/$/, ""))
+    .filter(Boolean);
 }
 
 export function getSearchParams(url: string): URLSearchParams {

@@ -476,3 +476,87 @@ export interface PasswordResetChallengeDoc {
   expires_at: string;
   consumed_at: string | null;
 }
+
+export interface BlogPostDoc {
+  _id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  cover_image_url: string | null;
+  author: string;
+  category: string | null;
+  status: "draft" | "published";
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface JobOpeningDoc {
+  _id: string;
+  slug: string;
+  title: string;
+  department: string | null;
+  location: string;
+  employment_type: "full_time" | "part_time" | "internship" | "contract";
+  description: string;
+  responsibilities: string | null;
+  requirements: string | null;
+  status: "open" | "closed";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface JobApplicationDoc {
+  _id: string;
+  job_id: string;
+  job_title: string;
+  name: string;
+  email: string;
+  phone: string;
+  portfolio_url: string | null;
+  cover_letter: string;
+  status: "new" | "reviewed" | "shortlisted" | "rejected";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PartnerDoc {
+  _id: string;
+  name: string;
+  kind: "client" | "partner" | "alliance";
+  logo_url: string | null;
+  website_url: string | null;
+  description: string | null;
+  position: number;
+  is_published: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TestimonialDoc {
+  _id: string;
+  author_name: string;
+  author_role: string | null;
+  company: string | null;
+  quote: string;
+  rating: number;
+  avatar_url: string | null;
+  position: number;
+  is_published: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MediaAssetDoc {
+  _id: string;
+  name: string;
+  kind: "image" | "video";
+  mime_type: string | null;
+  url: string | null;
+  data: Buffer | null;
+  alt: string | null;
+  size_bytes: number;
+  created_by: string | null;
+  created_at: string;
+}

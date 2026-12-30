@@ -238,6 +238,12 @@ const PATH_RULES: Array<{ prefix: string; capability: Capability; need?: Need }>
   { prefix: "/admin/banners", capability: "cms" },
   { prefix: "/admin/faqs", capability: "cms" },
   { prefix: "/admin/pages", capability: "cms" },
+  { prefix: "/admin/blog", capability: "cms" },
+  { prefix: "/admin/careers", capability: "cms" },
+  { prefix: "/admin/partners", capability: "cms" },
+  { prefix: "/admin/testimonials", capability: "cms" },
+  { prefix: "/admin/media", capability: "cms" },
+  { prefix: "/admin/about", capability: "cms" },
 ];
 
 export function capabilityForPath(pathname: string): Capability {

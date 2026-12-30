@@ -154,8 +154,10 @@ export async function ExperienceLanding() {
           </Link>
           <nav aria-label="Experience" className="pointer-events-auto hidden items-center gap-8 text-[0.6875rem] uppercase tracking-[0.18em] md:flex">
             <Link href="/shop" className="hover:text-sand">Shop</Link>
+            <Link href="/services" className="hover:text-sand">Products</Link>
             <Link href="#story" className="hover:text-sand">Our story</Link>
-            <Link href="#ingredients" className="hover:text-sand">Ingredients</Link>
+            <Link href="/blog" className="hover:text-sand">Insights</Link>
+            <Link href="/careers" className="hover:text-sand">Careers</Link>
             <Link href="/account" className="hover:text-sand">Account</Link>
             <Link href="/cart" className="flex items-center gap-2 hover:text-sand">
               <Icon name="bag" size={15} /> Cart
@@ -221,6 +223,33 @@ export async function ExperienceLanding() {
             </div>
 
           </div>
+      </section>
+
+      {/* Company introduction and USPs, edited from Admin → Homepage */}
+      <section className="bg-[#141110] py-14 text-ivory md:py-24 [&_.eyebrow]:text-sand/60">
+        <div className="shell">
+          <Reveal className="max-w-2xl">
+            <p className="eyebrow">{hero.introEyebrow || "Who we are"}</p>
+            <h2 className="mt-4 text-4xl leading-[1.05] md:text-5xl">{hero.introTitle || "A small candle studio with a long view."}</h2>
+            <p className="mt-5 text-sand/65">{hero.introBody}</p>
+            <div className="mt-6 flex flex-wrap gap-4 text-xs uppercase tracking-[0.16em]">
+              <Link href="/about" className="text-clay underline-offset-4 hover:underline">About us</Link>
+              <Link href="/services" className="text-clay underline-offset-4 hover:underline">Products &amp; services</Link>
+              <Link href="/blog" className="text-clay underline-offset-4 hover:underline">Insights</Link>
+            </div>
+          </Reveal>
+          {hero.usps.length > 0 ? (
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {hero.usps.map((usp, index) => (
+                <Reveal key={`${usp.title}-${index}`} delay={index * 70} className="border border-ivory/12 bg-ivory/[0.04] p-5">
+                  <span className="font-display text-lg text-clay">0{index + 1}</span>
+                  <h3 className="mt-2 text-lg text-ivory">{usp.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-sand/65">{usp.text}</p>
+                </Reveal>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </section>
 
       {/* Ingredients */}
@@ -553,7 +582,7 @@ export async function ExperienceLanding() {
       </section>
 
       <footer className="border-t border-ivory/10 bg-[#0f0c0a] pb-10 pt-14 text-ivory/70">
-        <div className="shell grid gap-10 md:grid-cols-[1.2fr_1fr_1fr]">
+        <div className="shell grid gap-10 sm:grid-cols-2 md:grid-cols-[1.2fr_1fr_1fr_1fr]">
           <div>
             <BrandMark className="text-ivory" />
             <p className="mt-4 max-w-xs text-sm leading-relaxed">
@@ -564,9 +593,20 @@ export async function ExperienceLanding() {
             <h2 className="text-[0.625rem] uppercase tracking-[0.2em] text-ivory/50">Shop</h2>
             <ul className="mt-4 space-y-2 text-sm">
               <li><Link href="/shop" className="hover:text-ivory">All candles</Link></li>
+              <li><Link href="/services" className="hover:text-ivory">Products &amp; services</Link></li>
               <li><Link href="/shop?category=gifting" className="hover:text-ivory">Gifting</Link></li>
               <li><Link href="/experience" className="hover:text-ivory">The experience</Link></li>
               <li><Link href="/account/orders" className="hover:text-ivory">Track an order</Link></li>
+            </ul>
+          </nav>
+          <nav aria-label="Company links">
+            <h2 className="text-[0.625rem] uppercase tracking-[0.2em] text-ivory/50">Studio</h2>
+            <ul className="mt-4 space-y-2 text-sm">
+              <li><Link href="/about" className="hover:text-ivory">About us</Link></li>
+              <li><Link href="/blog" className="hover:text-ivory">Insights</Link></li>
+              <li><Link href="/careers" className="hover:text-ivory">Careers</Link></li>
+              <li><Link href="/partners" className="hover:text-ivory">Clients &amp; partners</Link></li>
+              <li><Link href="/testimonials" className="hover:text-ivory">Testimonials</Link></li>
             </ul>
           </nav>
           <nav aria-label="Help links">
@@ -576,6 +616,7 @@ export async function ExperienceLanding() {
               <li><Link href="/contact" className="hover:text-ivory">Contact us</Link></li>
               <li><Link href="/refund-policy" className="hover:text-ivory">Returns &amp; refunds</Link></li>
               <li><Link href="/privacy" className="hover:text-ivory">Privacy</Link></li>
+              <li><Link href="/terms" className="hover:text-ivory">Terms of service</Link></li>
             </ul>
           </nav>
         </div>

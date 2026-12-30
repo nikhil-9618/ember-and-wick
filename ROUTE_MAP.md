@@ -1,8 +1,10 @@
 # Route Map — Ember & Wick
 
 Every page and API route that exists today, with its access level, permission gate and data source.
-Cross-checked against the filesystem on 23 November 2026. Routes named in the master prompt but not
-present are listed separately at the end — they are the §07 / §40 gaps, not oversights in this map.
+Cross-checked against the filesystem on 23 November 2026; the website pages, CMS editors and CMS
+endpoints were added on 30 December 2026 (see `WEBSITE_CMS.md`). Routes named in the master prompt
+but not present are listed separately at the end — they are the §07 / §40 gaps, not oversights in
+this map. Data layer note: the running app uses MongoDB (`web/src/lib/db.ts`), not D1.
 
 ## Conventions
 
@@ -28,8 +30,14 @@ present are listed separately at the end — they are the §07 / §40 gaps, not 
 | `/checkout` | public | `src/app/checkout/page.tsx` | Server-priced quote, address, coupon |
 | `/login`, `/register` | public | `src/app/login/page.tsx`, `register/page.tsx` | Sets HttpOnly session cookie |
 | `/pay/[number]` | public | `src/app/pay/[number]/page.tsx` | Native-app payment hand-off; token read from URL fragment |
-| `/about`, `/contact`, `/faq` | public | matching folders | Static content + contact form |
-| `/privacy`, `/terms`, `/refund-policy` | public | matching folders | Legal placeholder copy |
+| `/about` | public | `src/app/about/page.tsx` | CMS: `about_content` setting (mission, vision, story, milestones, achievements, team) |
+| `/services` | public | `src/app/services/page.tsx` | CMS `pages` intro + live categories, featured products, services |
+| `/blog`, `/blog/[slug]` | public | `src/app/blog/` | Published `blog_posts` only; draft posts return 404 |
+| `/careers`, `/careers/[slug]` | public | `src/app/careers/` | CMS `pages` intro, open `job_openings`, online application form |
+| `/partners` | public | `src/app/partners/page.tsx` | Published `partners` grouped by client / partner / alliance |
+| `/testimonials` | public | `src/app/testimonials/page.tsx` | Published `testimonials` + published product `reviews` |
+| `/contact`, `/faq` | public | matching folders | CMS `pages` + `store_settings` + contact form; published `faqs` |
+| `/privacy`, `/terms`, `/refund-policy` | public | matching folders | Legal pages; editable in Pages & Policies, with the built-in text as fallback |
 | `robots.txt`, `sitemap.xml` | public | `robots.ts`, `sitemap.ts` | Generated |
 | `loading.tsx`, `error.tsx`, `not-found.tsx` | public | `src/app/` | Route-level states |
 
@@ -59,6 +67,22 @@ present are listed separately at the end — they are the §07 / §40 gaps, not 
 | `/admin/reviews` | admin | `admin/reviews/page.tsx` | Pending/published/rejected moderation |
 | `/admin/audit` | admin | `admin/audit/page.tsx` | Read-only audit log of privileged changes, last 200 |
 
+### Admin — website CMS (`cms` capability: Super Admin and Marketing / Content Manager)
+
+| Path | Access | File | Data source |
+| --- | --- | --- | --- |
+| `/admin/homepage` | cms write | `admin/homepage/page.tsx` | `homepage_content` setting: hero, introduction, USPs |
+| `/admin/about` | cms write | `admin/about/page.tsx` | `about_content` setting |
+| `/admin/blog` | cms write | `admin/blog/page.tsx` | `blog_posts` create, edit, publish/draft, delete |
+| `/admin/careers` | cms write | `admin/careers/page.tsx` | `job_openings` CRUD; `job_applications` list and status |
+| `/admin/partners` | cms write | `admin/partners/page.tsx` | `partners` CRUD |
+| `/admin/testimonials` | cms write | `admin/testimonials/page.tsx` | `testimonials` CRUD |
+| `/admin/faqs` | cms write | `admin/faqs/page.tsx` | `faqs` CRUD |
+| `/admin/pages` | cms write | `admin/pages/page.tsx` | `pages` edit and reset for privacy, terms, refund policy, shipping, care, services, contact, careers |
+| `/admin/media` | cms write | `admin/media/page.tsx` | `media_assets` upload, video link, list, delete |
+| `/admin/banners` | cms write | `admin/banners/page.tsx` | `banners` CRUD |
+| `/admin/settings` | settings manage (Super Admin) | `admin/settings/page.tsx` | `store_settings`: contact email, phone, address, hours, announcement, gift note |
+
 ## API routes (42)
 
 ### Public and customer
@@ -72,6 +96,8 @@ present are listed separately at the end — they are the §07 / §40 gaps, not 
 | `POST /api/v1/products/[slug]/reviews` | user | same | One review per user per product; `pending` status |
 | `GET /api/v1/categories` | public | `categories/route.ts` | Active categories |
 | `POST /api/v1/contact` | public | `contact/route.ts` | Rate limited; stores `contact_messages` |
+| `POST /api/v1/careers/apply` | public | `careers/apply/route.ts` | Rate limited; open roles only; one application per email per role; stores `job_applications` |
+| `GET /api/v1/media/[id]` | public | `media/[id]/route.ts` | Serves an uploaded image from `media_assets` with immutable cache headers |
 | `POST /api/v1/auth/register` | public | `auth/register/route.ts` | Rate limited; creates an unverified `customer` and emails a 6-digit code, no session |
 | `POST /api/v1/auth/register/verify` | public | `auth/register/verify/route.ts` | Single-use emailed code → verified account, session cookie + bearer token |
 | `POST /api/v1/auth/login` | public | `auth/login/route.ts` | Rate limited; password sign-in for a verified account, or a second-factor challenge when TOTP is on |
@@ -115,6 +141,7 @@ present are listed separately at the end — they are the §07 / §40 gaps, not 
 | `POST /api/v1/admin/claims/[id]/decision` | `claims` manage (Super Admin) | `admin/claims/[id]/decision/route.ts` | Approve or reject once; 403 self-decision, 409 already decided |
 | `GET/PATCH /api/v1/admin/reviews` | admin | `admin/reviews/route.ts` | Moderation queue / publish or reject; audit entry per decision |
 | `GET /api/v1/admin/audit` | admin | `admin/audit/route.ts` | Audit log with `entityType`, `entityId`, `action`, `limit` filters |
+| `GET/POST/DELETE /api/v1/admin/media` | cms read / write | `admin/media/route.ts` | List media; upload an image (multipart, ≤2 MB, JPEG/PNG/WebP/GIF by bytes) or add a video link (JSON); delete by `id` |
 
 ## Routes the master prompt specifies but that do not exist
 

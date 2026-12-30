@@ -62,9 +62,15 @@ export const ADMIN_NAV: NavGroup[] = [
     title: "Website",
     items: [
       { href: "/admin/homepage", label: "Homepage" },
-      { href: "/admin/banners", label: "Banners" },
+      { href: "/admin/about", label: "About page" },
+      { href: "/admin/blog", label: "Insights (Blog)" },
+      { href: "/admin/careers", label: "Careers" },
+      { href: "/admin/partners", label: "Clients & Partners" },
+      { href: "/admin/testimonials", label: "Testimonials" },
       { href: "/admin/faqs", label: "FAQs" },
       { href: "/admin/pages", label: "Pages & Policies" },
+      { href: "/admin/media", label: "Media Library" },
+      { href: "/admin/banners", label: "Banners" },
     ],
   },
   {

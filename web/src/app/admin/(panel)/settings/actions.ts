@@ -15,12 +15,16 @@ export async function saveStoreSettingsAction(formData: FormData) {
 
   const announcement = field(formData, "announcement").slice(0, 160);
   const supportPhone = field(formData, "supportPhone").slice(0, 40);
+  const supportAddress = field(formData, "supportAddress").slice(0, 240) || current.supportAddress;
+  const supportHours = field(formData, "supportHours").slice(0, 120);
   const giftNoteTemplate = field(formData, "giftNoteTemplate").slice(0, 1000);
 
   await saveStoreSettings({
     announcement,
     supportEmail,
     supportPhone,
+    supportAddress,
+    supportHours,
     giftNoteTemplate: giftNoteTemplate || current.giftNoteTemplate,
   });
 

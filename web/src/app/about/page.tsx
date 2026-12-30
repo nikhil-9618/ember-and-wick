@@ -1,74 +1,101 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import { BRAND } from "@/lib/brand";
+import { CmsProse } from "@/components/site/cms-prose";
+import { getAbout } from "@/lib/services/cms";
 
 export const metadata: Metadata = {
-  title: "Our story",
+  title: "About us",
   description:
-    "Ember & Wick is a small candle studio in Bengaluru pouring beeswax and soy candles with wooden wicks and essential oils.",
+    "Ember & Wick is a small candle studio in Bengaluru pouring beeswax and soy candles with wooden wicks and essential oils. Our story, mission, team and journey.",
   alternates: { canonical: "/about" },
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const about = await getAbout();
+  const story = about.story.trim();
+
   return (
-    <article className="shell max-w-3xl py-12 md:py-16">
-      <p className="eyebrow">Since 2021</p>
-      <h1 className="mt-3 text-4xl md:text-5xl">A small studio, a slow craft.</h1>
-      <p className="mt-5 text-lg text-sand/70">
-        {BRAND.name} began with one pouring jug, a block of beeswax and a rented kitchen in Indiranagar. We
-        wanted a candle that smelled like a room rather than a perfume counter — and that burned cleanly enough
-        to sit on a dinner table.
-      </p>
+    <article className="shell max-w-4xl py-12 md:py-16">
+      <p className="eyebrow">{about.eyebrow}</p>
+      <h1 className="mt-3 text-4xl md:text-5xl">{about.headline}</h1>
+      <p className="mt-5 max-w-2xl text-lg text-sand/70">{about.intro}</p>
 
-      <div className="relative mt-10 aspect-16/9 overflow-hidden bg-[#171310]">
-        <Image
-          src="/images/atelier.jpg"
-          alt="The Ember & Wick studio bench with candles, wicks and beeswax"
-          fill
-          sizes="(min-width: 768px) 768px, 100vw"
-          className="object-cover"
-        />
-      </div>
+      {about.imageUrl ? (
+        <div className="relative mt-10 aspect-16/9 overflow-hidden bg-[#171310]">
+          {/* Admin-managed image: a plain img accepts both local and uploaded library links. */}
+          <img src={about.imageUrl} alt="The Ember & Wick studio" className="h-full w-full object-cover" />
+        </div>
+      ) : null}
 
-      <div className="mt-12 space-y-6 text-[0.9375rem] leading-relaxed text-sand/70">
-        <h2 className="text-2xl text-ivory">What goes in</h2>
-        <p>
-          Our Signature blends are a 70/30 mix of Indian beeswax and natural soy wax. The beeswax brings a
-          warm honeyed base and a slower burn; the soy keeps the pour smooth and the scent even. Our Pure
-          Beeswax line is exactly that — nothing else.
-        </p>
-        <p>
-          We use FSC-certified wooden wicks, which crackle quietly and need trimming to 3-4 mm before each
-          burn. Scents come from steam-distilled essential oils, blended at 6-8% load. No paraffin, no
-          phthalates, no synthetic musk.
-        </p>
+      <section className="mt-12 grid gap-6 border-y border-ivory/12 py-8 md:grid-cols-2">
+        <div>
+          <h2 className="eyebrow">Our mission</h2>
+          <p className="mt-3 leading-relaxed text-sand/70">{about.mission}</p>
+        </div>
+        <div>
+          <h2 className="eyebrow">Our vision</h2>
+          <p className="mt-3 leading-relaxed text-sand/70">{about.vision}</p>
+        </div>
+      </section>
 
-        <h2 className="pt-4 text-2xl text-ivory">How we pour</h2>
-        <p>
-          Wax is melted in 12 kg batches and poured by hand at 62°C. Every candle cures for seven days before
-          it is wicked, labelled and boxed. That week matters: it lets the fragrance bind to the wax so the
-          first burn smells the way the twentieth does.
-        </p>
-        <p>
-          Vessels are amber or ivory glass, chosen so they can be washed and reused as brush pots or spice
-          jars. Shipping boxes are recycled kraft with paper tape — no bubble wrap, no plastic film.
-        </p>
+      {story ? (
+        <section className="mt-12">
+          <h2 className="text-2xl text-ivory md:text-3xl">Our story</h2>
+          <CmsProse text={story} className="mt-4 max-w-3xl" />
+        </section>
+      ) : null}
 
-        <h2 className="pt-4 text-2xl text-ivory">Where to find us</h2>
-        <p>
-          Our studio is at {BRAND.address}. We don&apos;t have a walk-in shop yet, but you can collect a
-          pre-paid order by arrangement — write to{" "}
-          <a href={`mailto:${BRAND.supportEmail}`} className="text-[#d99055] underline underline-offset-4">
-            {BRAND.supportEmail}
-          </a>
-          .
-        </p>
-      </div>
+      {about.achievements.length > 0 ? (
+        <section className="mt-12">
+          <h2 className="text-2xl text-ivory md:text-3xl">What we are proud of</h2>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+            {about.achievements.map((item, index) => (
+              <li key={index} className="border border-ivory/12 bg-ivory/[0.03] p-4 text-sm text-sand/70">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
-      <div className="mt-12 border-t border-ivory/12 pt-8">
+      {about.milestones.length > 0 ? (
+        <section className="mt-12">
+          <h2 className="text-2xl text-ivory md:text-3xl">Our journey</h2>
+          <ol className="mt-6 space-y-6">
+            {about.milestones.map((item, index) => (
+              <li key={index} className="grid gap-1 border-t border-ivory/12 pt-5 sm:grid-cols-[6rem_1fr] sm:gap-4">
+                <span className="font-display text-lg text-clay">{item.year}</span>
+                <div>
+                  <h3 className="text-lg text-ivory">{item.title}</h3>
+                  {item.detail ? <p className="mt-1 text-sm leading-relaxed text-sand/70">{item.detail}</p> : null}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
+      {about.team.length > 0 ? (
+        <section className="mt-12">
+          <h2 className="text-2xl text-ivory md:text-3xl">The people in the studio</h2>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {about.team.map((member, index) => (
+              <div key={index} className="border border-ivory/12 p-5">
+                <p className="font-display text-xl text-ivory">{member.name}</p>
+                {member.role ? <p className="mt-1 text-xs uppercase tracking-[0.16em] text-clay">{member.role}</p> : null}
+                {member.bio ? <p className="mt-3 text-sm leading-relaxed text-sand/70">{member.bio}</p> : null}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <div className="mt-12 flex flex-wrap gap-3 border-t border-ivory/12 pt-8">
         <Link href="/shop" className="bg-ivory px-6 py-3 text-sm text-ink hover:bg-sand">
           Shop the collection
+        </Link>
+        <Link href="/contact" className="border border-ivory/30 px-6 py-3 text-sm text-ivory hover:border-ivory">
+          Contact us
         </Link>
       </div>
     </article>

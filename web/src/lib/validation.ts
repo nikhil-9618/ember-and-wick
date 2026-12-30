@@ -268,6 +268,74 @@ export const cancelOrderSchema = z.object({
   reason: z.string().trim().max(300).optional().or(z.literal("")),
 });
 
+export const jobApplicationSchema = z.object({
+  jobId: z.string().trim().min(3).max(80),
+  name: z.string().trim().min(2, "Tell us your name.").max(80),
+  email,
+  phone,
+  portfolioUrl: z.string().trim().max(300).url("Enter a full link, starting with https://").optional().or(z.literal("")),
+  coverLetter: z.string().trim().min(20, "Tell us a little about yourself.").max(3000),
+});
+
+/** Slug for a blog post or job opening: lowercase words separated by dashes. */
+export const contentSlug = z
+  .string()
+  .trim()
+  .min(3, "Use at least 3 characters.")
+  .max(120)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase words separated by dashes.");
+
+export const blogPostSchema = z.object({
+  slug: contentSlug,
+  title: z.string().trim().min(4, "Add a title.").max(160),
+  excerpt: z.string().trim().max(400).optional().or(z.literal("")),
+  body: z.string().trim().min(30, "Write at least a paragraph.").max(20000),
+  coverImageUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  author: z.string().trim().max(80).optional().or(z.literal("")),
+  category: z.string().trim().max(60).optional().or(z.literal("")),
+  status: z.enum(["draft", "published"]).default("draft"),
+});
+
+export const jobOpeningSchema = z.object({
+  slug: contentSlug,
+  title: z.string().trim().min(3, "Add a job title.").max(120),
+  department: z.string().trim().max(80).optional().or(z.literal("")),
+  location: z.string().trim().min(2, "Add a location.").max(120),
+  employmentType: z.enum(["full_time", "part_time", "internship", "contract"]).default("full_time"),
+  description: z.string().trim().min(20, "Describe the role.").max(5000),
+  responsibilities: z.string().trim().max(3000).optional().or(z.literal("")),
+  requirements: z.string().trim().max(3000).optional().or(z.literal("")),
+  status: z.enum(["open", "closed"]).default("open"),
+});
+
+export const partnerSchema = z.object({
+  name: z.string().trim().min(2, "Add a name.").max(120),
+  kind: z.enum(["client", "partner", "alliance"]).default("client"),
+  logoUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  websiteUrl: z.string().trim().max(300).url("Enter a full link, starting with https://").optional().or(z.literal("")),
+  description: z.string().trim().max(500).optional().or(z.literal("")),
+  position: z.number().int().min(0).max(9999).default(0),
+  isPublished: z.boolean().default(true),
+});
+
+export const testimonialSchema = z.object({
+  authorName: z.string().trim().min(2, "Add the customer name.").max(80),
+  authorRole: z.string().trim().max(100).optional().or(z.literal("")),
+  company: z.string().trim().max(100).optional().or(z.literal("")),
+  quote: z.string().trim().min(10, "Write the testimonial.").max(1200),
+  rating: z.number().int().min(1).max(5).default(5),
+  avatarUrl: z.string().trim().max(500).optional().or(z.literal("")),
+  position: z.number().int().min(0).max(9999).default(0),
+  isPublished: z.boolean().default(true),
+});
+
+export const mediaLinkSchema = z.object({
+  name: z.string().trim().min(2, "Add a name.").max(120),
+  kind: z.enum(["video"]).default("video"),
+  url: z.string().trim().url("Enter a full link, starting with https://").max(500),
+  alt: z.string().trim().max(200).optional().or(z.literal("")),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type SignupVerifyInput = z.infer<typeof signupVerifySchema>;
 export type AddressInput = z.infer<typeof addressSchema>;

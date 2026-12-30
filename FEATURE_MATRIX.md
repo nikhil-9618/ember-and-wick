@@ -197,3 +197,28 @@ control centre the prompt specifies.
 | Brand logo system (symbol, lockup, monogram, mono, reversed, email header) | Existing | `web/public/brand/*.svg`, `web/src/components/brand/brand-mark.tsx` |
 | PNG email header | Blocked | No SVG rasteriser in the environment; export `email-header.svg` at 2× before use in Gmail |
 | Live payment from the experience page | Not started | Reuses checkout; no live Razorpay credentials |
+
+## Addendum — website pages and CMS (30 December 2026)
+
+Ten public pages backed by MongoDB and an admin CMS. Full owner guide: `WEBSITE_CMS.md`.
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Home page with company intro, vision, offerings and USPs | Existing | `web/src/components/experience/experience-landing.tsx` reads the `homepage_content` setting (hero, introduction, USPs); editor at `/admin/homepage` |
+| About Us: background, mission, vision, team, achievements, journey | Existing | `web/src/app/about/page.tsx`; `about_content` setting; editor at `/admin/about` |
+| Services / Products: details, features, pricing | Existing | `web/src/app/services/page.tsx` (CMS intro + live categories and featured products); `/shop`, `/products/[slug]`; catalogue editors `/admin/products`, `/admin/collections` |
+| Blog / Insights | Existing | `web/src/app/blog/`; `blog_posts` with draft/published; editor `/admin/blog` |
+| Careers: openings, internships, online application form | Existing | `web/src/app/careers/`; `job_openings`, `job_applications`; `POST /api/v1/careers/apply`; editor `/admin/careers` |
+| Contact Us: details, form, address, support info | Existing | `web/src/app/contact/page.tsx`; `store_settings` (email, phone, address, hours); editor `/admin/settings` + Pages & Policies |
+| Clients / Partners | Existing | `web/src/app/partners/page.tsx`; `partners` grouped by client/partner/alliance; editor `/admin/partners` |
+| Testimonials / Reviews | Existing | `web/src/app/testimonials/page.tsx`; `testimonials` + published product `reviews`; editors `/admin/testimonials`, `/admin/reviews` |
+| FAQs | Existing | `web/src/app/faq/page.tsx`; `faqs`; editor `/admin/faqs` |
+| Privacy Policy and Terms of Service | Existing | `web/src/app/privacy/page.tsx`, `web/src/app/terms/page.tsx`; `pages` overrides edited in `/admin/pages` |
+| All pages linked in navigation | Existing | `site-header.tsx`, `site-footer.tsx`, experience landing header/footer, `sitemap.ts` |
+| Admin can add, edit, delete and publish content | Existing | Server actions in `admin/(panel)/{homepage,about,blog,careers,partners,testimonials,faqs,pages,media,settings}/actions.ts`; service layer `web/src/lib/services/cms.ts`; tests in `web/src/lib/cms.test.ts`; browser verification in `WEBSITE_CMS.md` |
+| Images, video links and media library | Existing | `/admin/media`; `POST/GET/DELETE /api/v1/admin/media`; public `GET /api/v1/media/[id]`; `media_assets` |
+| Changes show on the live page | Existing | Public pages read MongoDB per request and write actions call `revalidatePath`; browser run showed each change on the public page |
+| Role-based access | Existing | `cms` capability in `web/src/lib/permissions.ts` (Super Admin, Marketing/Content Manager); every page and action re-checks it server-side; `TRUSTED_ORIGINS`/`PREVIEW_HOST` are preview-only |
+| Validation before publish | Existing | Zod schemas in `web/src/lib/validation.ts` (`blogPostSchema`, `jobOpeningSchema`, `jobApplicationSchema`, `partnerSchema`, `testimonialSchema`, `mediaLinkSchema`) plus server-action field checks |
+| Browser verification against a real database | Existing | 30 Dec 2026: production build + disk-backed MongoDB replica set; add/edit/delete passed for blog, careers, partners, testimonials, FAQs, media, about, homepage, settings and Pages & Policies (see `WEBSITE_CMS.md`) |
+| Deployed to production | Not started | Changes are local and uncommitted; live site still shows the previous build |

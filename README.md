@@ -4,7 +4,7 @@ A direct-to-consumer storefront for handmade beeswax and soy candles with wooden
 essential-oil blends. One shared backend serves a Next.js website (storefront + admin) and a native
 Expo app, so both platforms see identical products, prices, stock and orders.
 
-- **Website + admin + API:** `web/` — Next.js 16 App Router on Cloudflare Workers, D1 database
+- **Website + admin + API:** `web/` — Next.js 16 App Router on Vercel, MongoDB database
 - **Mobile app:** `mobile/` — Expo SDK 54 / React Native 0.81, native components only
 - **Preview:** https://ember-amp-wick-bw6y8l-preview.freebuff.site
 
@@ -16,6 +16,10 @@ Expo app, so both platforms see identical products, prices, stock and orders.
   accounting) and pay through Razorpay, verified by signature and webhook.
 - Admin dashboard: products, variants, inventory and low-stock alerts, orders and status updates,
   customers, coupons, refunds and reviews — all protected by server-side role checks.
+- Ten public pages backed by a CMS: home, about, products and services, insights (blog), careers
+  with online applications, contact, clients and partners, testimonials and reviews, FAQs, and
+  privacy and terms. The Website group in the admin panel edits text, images, articles, job
+  openings, partners, testimonials and media; see `WEBSITE_CMS.md`.
 
 Payment in `test` mode exists for development only and is refused in production.
 
@@ -55,7 +59,8 @@ cd mobile && npx tsc --noEmit
 BASE_URL=http://127.0.0.1:3000 RAZORPAY_WEBHOOK_SECRET=local_test_webhook_secret node scripts/api-test.mjs
 ```
 
-Current status: 50 unit tests, 59 API assertions and both typechecks pass. See `TESTING_REPORT.md`.
+Current status: typecheck and build pass; `vitest run` passes 271 tests in 24 files (30 December 2026).
+See `TESTING_REPORT.md` and `PRODUCTION_READINESS_REPORT.md`.
 
 ## Documentation
 
@@ -63,6 +68,7 @@ Current status: 50 unit tests, 59 API assertions and both typechecks pass. See `
 | --- | --- |
 | `PROJECT_AUDIT.md` | Architecture, stack, findings, audit against the 50-section master prompt |
 | `FEATURE_MATRIX.md` | All 50 sections: status, evidence file/route/test, and the gap |
+| `WEBSITE_CMS.md` | The ten public pages, their admin editors, media and role rules |
 | `ROUTE_MAP.md` | Every page and API handler with access level |
 | `API_INVENTORY.md` | Every endpoint, auth level, purpose |
 | `API_DOCUMENTATION.md` | Request/response contracts for the core journey |
@@ -74,6 +80,8 @@ Current status: 50 unit tests, 59 API assertions and both typechecks pass. See `
 | `TESTING_REPORT.md` | What was run, results, what was not run |
 | `SECURITY_FINDINGS.md` | Auth, payments, injection, CSRF, residual risks |
 | `RELEASE_CHECKLIST.md` | Pre-launch gates |
+| `BACKUP_RECOVERY.md` | Encrypted backup, monthly release asset and restore runbook |
+| `PRODUCTION_READINESS_REPORT.md` | Changes, verification evidence and open gaps |
 | `KNOWN_ISSUES.md` | Honest list of what is unfinished |
 
 ## Architecture notes

@@ -258,6 +258,28 @@ export async function alertContactMessage(message: {
   });
 }
 
+/** Sent when someone applies for a job opening. */
+export async function alertJobApplication(application: {
+  jobTitle: string;
+  name: string;
+  email: string;
+  phone: string;
+  coverLetter: string;
+}): Promise<void> {
+  await sendAlert({
+    subject: `New job application: ${application.jobTitle}`,
+    intro: `A new application arrived for "${application.jobTitle}".`,
+    lines: [
+      { label: "Role", value: application.jobTitle },
+      { label: "Name", value: application.name },
+      { label: "Email", value: application.email },
+      { label: "Phone", value: application.phone },
+      { label: "Letter", value: short(application.coverLetter) },
+    ],
+    path: "/admin/careers",
+  });
+}
+
 /** Sent when a customer submits a review. It waits for moderation. */
 export async function alertReviewSubmitted(review: {
   productName: string;

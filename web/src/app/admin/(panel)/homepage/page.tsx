@@ -105,6 +105,33 @@ export default async function AdminHomepagePage({
         <p className="text-xs text-ink-soft">
           Leave a secondary label empty to hide that button. Links can be storefront paths such as /shop or /about.
         </p>
+        <div className="border-t border-line pt-4">
+          <h2 className="text-lg">Company introduction &amp; USPs</h2>
+          <p className="mt-1 text-xs text-ink-soft">Shown directly below the hero: who we are, our vision and what makes the studio different.</p>
+        </div>
+        <label className="block">
+          <span className="eyebrow">Introduction eyebrow</span>
+          <input name="introEyebrow" defaultValue={content.introEyebrow} maxLength={80} className="mt-1 w-full border border-line bg-ivory px-3 py-2 text-sm" />
+        </label>
+        <label className="block">
+          <span className="eyebrow">Introduction title</span>
+          <input name="introTitle" defaultValue={content.introTitle} required minLength={5} maxLength={160} className="mt-1 w-full border border-line bg-ivory px-3 py-2 text-sm" />
+        </label>
+        <label className="block">
+          <span className="eyebrow">Introduction text</span>
+          <textarea name="introBody" defaultValue={content.introBody} required minLength={20} maxLength={1200} rows={4} className="mt-1 w-full border border-line bg-ivory px-3 py-2 text-sm" />
+        </label>
+        <label className="block">
+          <span className="eyebrow">USPs (one per line: Title | Short text)</span>
+          <textarea
+            name="usps"
+            defaultValue={content.usps.map((item) => `${item.title} | ${item.text}`).join("\n")}
+            rows={5}
+            placeholder="Clean wax only | Beeswax and natural soy, with no paraffin."
+            className="mt-1 w-full border border-line bg-ivory px-3 py-2 font-mono text-xs"
+          />
+          <span className="mt-1 block text-xs text-ink-soft">Up to 6 lines. Leave a line empty to remove that USP.</span>
+        </label>
         <button type="submit" className="bg-ink px-4 py-2 text-sm text-ivory hover:bg-clay-dark">
           Save homepage
         </button>

@@ -1,5 +1,36 @@
 # Data Model Map — Ember & Wick
 
+**Current engine (30 December 2026): MongoDB**, used through the driver in `web/src/lib/db.ts`.
+Document shapes live in `web/src/lib/documents.ts`, collections are listed on the `Store` class in
+`db.ts`, and indexes are created in `web/src/lib/bootstrap.ts` (version `mongo-8`). Amounts are
+integer paise, timestamps are ISO-8601 strings and ids are application-generated prefixed strings
+stored in `_id`, exactly as the older notes below describe. Multi-document invariants run inside
+MongoDB transactions, which need a replica set (Atlas provides one).
+
+The tables and migration notes further down are the historical D1/SQLite design from the first
+build; they are kept for reference only. If they disagree with `web/src/lib/documents.ts` and
+`web/src/lib/db.ts`, the MongoDB code is current.
+
+## CMS and website collections (added 30 December 2026)
+
+| Collection | Purpose | Indexes |
+| --- | --- | --- |
+| `blog_posts` | Insights articles | `slug` unique; `status + published_at`; `created_at` |
+| `job_openings` | Careers roles | `slug` unique; `status + created_at` |
+| `job_applications` | Applications from the online form | `job_id + created_at`; `status + created_at`; `created_at` |
+| `partners` | Clients, business partners and alliances | `position + created_at`; `is_published + position + created_at` |
+| `testimonials` | Curated customer stories | `position + created_at`; `is_published + position + created_at` |
+| `media_assets` | Uploaded images (bytes in `data`, image type sniffed on upload) and video links | `created_at` |
+| `settings` | Singleton JSON documents: `homepage_content` (hero, intro, USPs), `about_content` (mission, vision, story, milestones, team, achievements), `store_settings` (contact details, announcement, gift note), plus `indexes_version` | `_id` |
+| `pages` | Managed page overrides for privacy, terms, refund policy, shipping, care, services, contact and careers | `slug` unique |
+| `faqs`, `banners` | FAQ entries and storefront announcement strips | position/created_at and published/position |
+| `reviews` | Product reviews; the public testimonials page shows published rows only | existing review indexes |
+
+Related public and admin API routes are listed in `ROUTE_MAP.md` and `API_INVENTORY.md`; the admin
+guide is `WEBSITE_CMS.md`.
+
+## Historical D1 design (superseded)
+
 Engine: **Cloudflare D1 (SQLite)**. Source of truth: `web/migrations/0001_init.sql` and
 `web/migrations/0002_device_tokens.sql`. `web/src/lib/schema.generated.ts` is generated from those
 files by `node scripts/gen-schema.mjs` and must never be edited by hand.

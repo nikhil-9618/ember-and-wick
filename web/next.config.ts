@@ -32,6 +32,18 @@ const nextConfig: NextConfig = {
   // The MongoDB driver must stay outside the server bundle so its optional
   // native dependencies are resolved at runtime.
   serverExternalPackages: ["mongodb"],
+  // A hosted preview sits behind a reverse proxy that rewrites the Host header,
+  // so the browser Origin does not match it and Next.js rejects Server Actions.
+  // PREVIEW_HOST lists the preview hostnames; it is empty in production, so the
+  // standard same-origin check stays in force there.
+  experimental: {
+    serverActions: {
+      allowedOrigins: (process.env.PREVIEW_HOST ?? "")
+        .split(",")
+        .map((host) => host.trim())
+        .filter(Boolean),
+    },
+  },
   // Comma-separated so a preview can be reached through more than one host.
   allowedDevOrigins: (process.env.PREVIEW_HOST ?? "")
     .split(",")

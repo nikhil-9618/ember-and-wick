@@ -15,6 +15,7 @@ import type {
   AddressDoc,
   AuditLogDoc,
   BannerDoc,
+  BlogPostDoc,
   CampaignDoc,
   ClaimDoc,
   CartDoc,
@@ -26,12 +27,16 @@ import type {
   DeviceTokenDoc,
   IdempotencyKeyDoc,
   InventoryMovementDoc,
+  JobApplicationDoc,
+  JobOpeningDoc,
   LoginChallengeDoc,
+  MediaAssetDoc,
   NotificationDoc,
   OrderDoc,
   OrderItemDoc,
   OrderStatusHistoryDoc,
   PageDoc,
+  PartnerDoc,
   PasswordResetChallengeDoc,
   PaymentDoc,
   ProductDoc,
@@ -46,6 +51,7 @@ import type {
   SettingDoc,
   SignupOtpChallengeDoc,
   StaffGrantDoc,
+  TestimonialDoc,
   UserDoc,
   WebhookEventDoc,
   WishlistItemDoc,
@@ -182,6 +188,12 @@ export class Store {
   readonly campaigns: Scoped<CampaignDoc>;
   readonly production_batches: Scoped<ProductionBatchDoc>;
   readonly staff_grants: Scoped<StaffGrantDoc>;
+  readonly blog_posts: Scoped<BlogPostDoc>;
+  readonly job_openings: Scoped<JobOpeningDoc>;
+  readonly job_applications: Scoped<JobApplicationDoc>;
+  readonly partners: Scoped<PartnerDoc>;
+  readonly testimonials: Scoped<TestimonialDoc>;
+  readonly media_assets: Scoped<MediaAssetDoc>;
 
   constructor(
     readonly db: Db,
@@ -224,6 +236,12 @@ export class Store {
     this.campaigns = scoped(db.collection<CampaignDoc>("campaigns"), session);
     this.production_batches = scoped(db.collection<ProductionBatchDoc>("production_batches"), session);
     this.staff_grants = scoped(db.collection<StaffGrantDoc>("staff_grants"), session);
+    this.blog_posts = scoped(db.collection<BlogPostDoc>("blog_posts"), session);
+    this.job_openings = scoped(db.collection<JobOpeningDoc>("job_openings"), session);
+    this.job_applications = scoped(db.collection<JobApplicationDoc>("job_applications"), session);
+    this.partners = scoped(db.collection<PartnerDoc>("partners"), session);
+    this.testimonials = scoped(db.collection<TestimonialDoc>("testimonials"), session);
+    this.media_assets = scoped(db.collection<MediaAssetDoc>("media_assets"), session);
   }
 }
 

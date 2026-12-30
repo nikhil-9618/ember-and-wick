@@ -5,9 +5,10 @@ import { SiteHeaderClient } from "@/components/site/site-header-client";
 
 const NAV = [
   { href: "/shop", label: "Shop all" },
-  { href: "/shop?category=pure-beeswax", label: "Beeswax" },
-  { href: "/shop?category=gifting", label: "Gifting" },
+  { href: "/services", label: "Products" },
   { href: "/about", label: "Our story" },
+  { href: "/blog", label: "Insights" },
+  { href: "/careers", label: "Careers" },
   { href: "/faq", label: "FAQs" },
 ];
 

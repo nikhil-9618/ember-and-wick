@@ -1,3 +1,4 @@
+import { BRAND } from "../brand";
 import { randomId } from "../crypto";
 import { getDb } from "../db";
 import { insertInventoryMovement } from "./inventory";
@@ -13,6 +14,11 @@ import { insertInventoryMovement } from "./inventory";
  * public site after revalidation instead of being a dead form.
  */
 
+export interface HomepageUsp {
+  title: string;
+  text: string;
+}
+
 export interface HomepageContent {
   eyebrow: string;
   headline: string;
@@ -21,6 +27,12 @@ export interface HomepageContent {
   primaryHref: string;
   secondaryLabel: string;
   secondaryHref: string;
+  /** Company introduction block below the hero. */
+  introEyebrow: string;
+  introTitle: string;
+  introBody: string;
+  /** Unique selling points, shown in a short grid. */
+  usps: HomepageUsp[];
 }
 
 export const HOMEPAGE_DEFAULTS: HomepageContent = {
@@ -32,19 +44,33 @@ export const HOMEPAGE_DEFAULTS: HomepageContent = {
   primaryHref: "/shop",
   secondaryLabel: "Our story",
   secondaryHref: "/about",
+  introEyebrow: "Who we are",
+  introTitle: "A small candle studio with a long view.",
+  introBody:
+    "Ember & Wick is a Bengaluru studio that pours candles by hand in small batches. Our vision is simple: a home lit by clean wax, honest scents and objects worth keeping. Every candle is made from beeswax, natural soy, FSC wooden wicks and steam-distilled essential oils.",
+  usps: [
+    { title: "Clean wax only", text: "Beeswax and natural soy. No paraffin, no phthalates, no synthetic musk." },
+    { title: "Poured in small batches", text: "12 kg at a time, by hand at 62°C, then cured for seven days." },
+    { title: "Wooden wicks", text: "FSC-certified wicks that crackle gently and burn evenly." },
+    { title: "Refill and reuse", text: "Amber and ivory glass vessels you can wash and keep as brush pots or spice jars." },
+  ],
 };
 
 export interface StoreSettings {
   announcement: string;
   supportEmail: string;
   supportPhone: string;
+  supportAddress: string;
+  supportHours: string;
   giftNoteTemplate: string;
 }
 
 export const STORE_SETTINGS_DEFAULTS: StoreSettings = {
   announcement: "",
-  supportEmail: "hello@emberandwick.com",
-  supportPhone: "+91 80 4718 2200",
+  supportEmail: BRAND.supportEmail,
+  supportPhone: BRAND.supportPhone,
+  supportAddress: BRAND.address,
+  supportHours: "Mon-Sat, 10am-6pm IST",
   giftNoteTemplate:
     "Wrapped in recycled kraft with a hand-stamped card. Write the customer's note by hand, tuck it under the ribbon and initial the back.",
 };
@@ -71,7 +97,11 @@ export async function getHomepage(): Promise<HomepageContent> {
 }
 
 export async function saveHomepage(input: HomepageContent): Promise<void> {
-  await writeJsonSetting("homepage_content", { ...input } as Record<string, unknown>);
+  const usps = input.usps
+    .map((item) => ({ title: item.title.trim(), text: item.text.trim() }))
+    .filter((item) => item.title.length > 0 && item.text.length > 0)
+    .slice(0, 6);
+  await writeJsonSetting("homepage_content", { ...input, usps } as Record<string, unknown>);
 }
 
 export async function getStoreSettings(): Promise<StoreSettings> {
@@ -249,6 +279,9 @@ export const MANAGED_PAGES: { slug: string; title: string; summary: string; publ
   { slug: "refund-policy", title: "Returns & refund policy", summary: "The return window and how refunds are paid.", publicPath: "/refund-policy" },
   { slug: "shipping", title: "Shipping & delivery", summary: "Dispatch times, couriers and delivery estimates.", publicPath: "/pages/shipping" },
   { slug: "care", title: "Candle care guide", summary: "How to trim, burn and store a wooden-wick candle.", publicPath: "/pages/care" },
+  { slug: "services", title: "Products & services", summary: "What we make, how we price it and how we work with customers.", publicPath: "/services" },
+  { slug: "contact", title: "Contact us", summary: "How to reach the studio and what to expect when you write.", publicPath: "/contact" },
+  { slug: "careers", title: "Careers", summary: "Working at the studio and how we hire.", publicPath: "/careers" },
 ];
 
 export async function listPages(): Promise<ManagedPage[]> {
