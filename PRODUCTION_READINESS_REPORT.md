@@ -211,6 +211,17 @@ Run on 22 December 2026 before deploy:
 | Media Library | PNG upload via browser file input returned 201; public URL served `image/png` (68 bytes); delete removed it and the public URL returned 404 (browser fetch showed a cached 200, curl showed 404) |
 | Anonymous access | `/admin/*` redirects to login; admin media API returns 401 without a session |
 
+- Live production check (30 December 2026, commit `bc00717` on `https://www.emberandwick.cv`,
+signed in as the owner admin through `/admin/login` in the browser):
+
+| Area | Result |
+| --- | --- |
+| Insights (Blog) | Live add, edit, delete passed with real clicks; public `/blog` and `/blog/[slug]` showed the add and edit, then returned 404 after delete |
+| Careers | Live job opening add, edit, delete passed with real clicks; public `/careers` and `/careers/[slug]` showed the add and edit, then returned 404 after delete |
+| Sign-out | Real Sign out button worked; `/api/v1/auth/logout` returned 200, then `/admin` redirected to `/admin/login` |
+
+  The test records were deleted after the check, so no test data remains in production.
+
 ### 8.3 Notes and gaps
 
 - Two preview-only env settings were added so the admin forms work behind the hosted preview proxy,
@@ -221,10 +232,13 @@ Run on 22 December 2026 before deploy:
 - In the browser run, blog edit and delete were sent with the form's `requestSubmit()` because the
   test driver's auto-scroll put the button under the sticky site header; the real server action
   ran. All other forms were driven with real mouse or keyboard input.
-- Not verified: live production deploy, mobile viewport layout, visual review of the admin screens,
-  and actual delivery of the job-application owner email (Resend path, owner inbox not readable).
+- Not verified: live production add, edit and delete for the other CMS areas (About, Homepage,
+  Settings, FAQs, Pages & Policies, Partners, Testimonials, Media Library), mobile viewport
+  layout, visual review of the admin screens, and actual delivery of the job-application owner
+  email (Resend path, owner inbox not readable).
 - The preview database is a local MongoDB (`/tmp/ew-mongo-data`, port 27018) with seed data; it is
-  not production data and the local server is still running for the preview panel.
-- Changes are uncommitted and not deployed; the live site still runs the previous build.
+  not production data.
+- Deployed: commit `bc00717` is live on `https://www.emberandwick.cv` (Vercel deployment READY
+  and promoted).
 - `POST /api/v1/auth/totp` is no longer an API route; the path falls through to the site's
   not-found response. `/admin/settings` without a session redirects (307) to `/admin/login`.

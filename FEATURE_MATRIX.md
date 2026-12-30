@@ -221,4 +221,4 @@ Ten public pages backed by MongoDB and an admin CMS. Full owner guide: `WEBSITE_
 | Role-based access | Existing | `cms` capability in `web/src/lib/permissions.ts` (Super Admin, Marketing/Content Manager); every page and action re-checks it server-side; `TRUSTED_ORIGINS`/`PREVIEW_HOST` are preview-only |
 | Validation before publish | Existing | Zod schemas in `web/src/lib/validation.ts` (`blogPostSchema`, `jobOpeningSchema`, `jobApplicationSchema`, `partnerSchema`, `testimonialSchema`, `mediaLinkSchema`) plus server-action field checks |
 | Browser verification against a real database | Existing | 30 Dec 2026: production build + disk-backed MongoDB replica set; add/edit/delete passed for blog, careers, partners, testimonials, FAQs, media, about, homepage, settings and Pages & Policies (see `WEBSITE_CMS.md`) |
-| Deployed to production | Not started | Changes are local and uncommitted; live site still shows the previous build |
+| Deployed to production | Existing | Commit `bc00717` is live on `https://www.emberandwick.cv`; live blog and job opening add, edit and delete passed on 30 Dec 2026 (see `WEBSITE_CMS.md`) |

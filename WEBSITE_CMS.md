@@ -134,5 +134,28 @@ Notes from the run:
   rewrites the Host header; without them the admin sign-in (API) and all admin forms (Server
   Actions) were rejected as cross-origin in the preview. They are preview-only and empty in
   production.
-- Not checked: the live production deployment, mobile viewports, and real email delivery of job
-  application alerts (owner alert email uses the existing Resend path and is not observed here).
+- Not checked: mobile viewports, and real email delivery of job application alerts (owner
+  alert email uses the existing Resend path and is not observed here).
+
+### Live production check (30 December 2026)
+
+Commit `bc00717` is live on `https://www.emberandwick.cv`. Signed in as the owner admin through
+`/admin/login` in the browser, all on the live site:
+
+| Area | Add | Edit | Delete | Public page reflects change |
+| --- | --- | --- | --- | --- |
+| Insights (Blog) | Pass | Pass | Pass (404 after delete) | Yes |
+| Careers openings | Pass | Pass | Pass (404 after delete) | Yes |
+
+- Blog post `live-test-article-20261230-1508`: add returned `Article added.` and the post showed
+  on `/blog` and `/blog/[slug]`. Edit returned `Article saved.`; admin and public pages showed the
+  new title and excerpt, and the old title was gone. Delete returned `Article deleted.`; the post
+  left `/admin/blog` and `/blog`, and `/blog/[slug]` returned 404.
+- Job opening `live-test-role-20261230-1512`: add returned `Job opening added.` and the role
+  showed on `/careers` and `/careers/[slug]`. Edit returned `Job opening saved.`; admin and
+  public pages showed the new title and description, and the old title was gone. Delete returned
+  `Job opening deleted.`; the role left `/admin/careers` and `/careers`, and `/careers/[slug]`
+  returned 404.
+- All forms were used with real clicks in the browser. Sign-out used the real Sign out button;
+  `/api/v1/auth/logout` returned 200, and `/admin` then redirected to `/admin/login`.
+- No test records remain in production.
