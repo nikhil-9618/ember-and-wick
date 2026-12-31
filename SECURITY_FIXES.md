@@ -34,7 +34,7 @@ Branch: `security/hardening`. Every entry lists the files changed and the behavi
 
 **Before:** `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and `Strict-Transport-Security` were set. There was no CSP.
 
-**After (updated 12 December 2026):** the middleware in `web/src/middleware.ts` generates a per-request nonce, sets it on the `x-nonce` request header so Next.js stamps its framework scripts, and sends one enforced `Content-Security-Policy` header:
+**After (updated 31 December 2026):** the middleware in `web/src/middleware.ts` generates a per-request nonce, sets it on the `x-nonce` request header and on a `Content-Security-Policy` request header. Next.js reads the nonce from the request `Content-Security-Policy` header and stamps its framework and inline scripts with it. The middleware also sends one enforced `Content-Security-Policy` response header:
 
 `default-src 'self'; script-src 'self' 'nonce-…' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'`, plus `frame-ancestors 'self'` on real deployments.
 
